@@ -1006,6 +1006,27 @@ def grab(body: RigBody) -> List[Key]:
     ]
 
 
+def grab_dash(body: RigBody) -> List[Key]:
+    """Plant the forward boot and close the hands below the visor."""
+    step = {"far": (9.0, 0.0, 0.0), "near": (-4.0, 0.0, 12.0)}
+    return [
+        Key(at=0.0, near=(142.0, 112.0, 0.0), far=(61.0, 17.0), torso=9.0, head=3.0,
+            lunge=2.0, drop=2.0, feet={"far": (3.0, 3.0, -12.0)}, blade=0.0, turn="open"),
+        Key(at=0.09, near=(89.0, 35.0, 0.0), far=(35.0, 9.0), torso=14.0, head=5.0,
+            lunge=5.0, drop=3.0, feet={"far": (7.0, 1.0, -6.0)}, blade=0.0, turn="profile"),
+        Key(at=0.18, near=(31.0, 13.0, 0.0), far=(18.0, 4.0), torso=22.0, head=5.0,
+            lunge=10.0, drop=5.0, shoulder=7.0, feet=step, blade=0.0, turn="profile",
+            squint=0.35, ease="out", face="fierce"),
+        Key(at=0.31, near=(26.0, 11.0, 0.0), far=(25.0, 6.0), torso=23.0, head=6.0,
+            lunge=10.0, drop=5.5, shoulder=7.0, feet=step, blade=0.0, turn="profile", squint=0.3),
+        Key(at=0.53, near=(51.0, 24.0, 0.0), far=(35.0, 16.0), torso=16.0, head=4.0,
+            lunge=7.0, drop=4.0, feet={"far": (7.0, 0.0, 0.0)}, blade=0.0, turn="profile"),
+        Key(at=0.78, near=(95.0, 58.0, 0.0), far=(72.0, 50.0), torso=6.0,
+            lunge=2.0, drop=1.5, blade=0.0, turn="open"),
+        rest(body, 1.0),
+    ]
+
+
 def grab_hold(body: RigBody) -> List[Key]:
     """Holding a grabbed body out front, arms locked. Loops on its own clock."""
     keys = []
@@ -1376,6 +1397,7 @@ STRIKES: Dict[str, Callable[[RigBody], List[Key]]] = {
     "air_up": calm(air_up),
     "air_down": calm(air_down),
     "grab": grab,
+    "grab_dash": grab_dash,
     "grab_hold": grab_hold,
     "pummel": pummel,
     "throw_forward": throw_forward,

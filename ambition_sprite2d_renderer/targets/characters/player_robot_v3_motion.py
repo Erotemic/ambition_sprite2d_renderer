@@ -149,6 +149,7 @@ ROBOT_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("final_smash", 12, 72),
     # Grab / throw / victim reactions.
     ("grab", 7, 46),
+    ("grab_dash", 14, 40),
     ("grab_hold", 8, 90),
     ("pummel", 5, 40),
     ("grab_release", 5, 60),
@@ -457,6 +458,7 @@ POSE_ALIASES: Final[dict[str, str]] = {
     "air_land": "land",
     "final_smash": "charge",
     "grab": "interact",
+    "grab_dash": "interact",
     "pet": "interact",
     "grab_hold": "aim",
     "pummel": "attack_down",
