@@ -21,7 +21,7 @@ VARIANTS = 6
 CELL = (80, 56)
 
 #: Skins of soil, with roots and bones in it, and skins of rock.
-SOIL = ("forest", "primeval", "hobford", "hobford_woods", "evil_forest", "ninja_village")
+SOIL = ("forest", "primeval", "hobford", "hobford_woods", "evil_forest", "ninja_village", "art_lawn", "art_umber")
 ROCK = ("cave", "cove", "mine_lode", "frontier", "frontier_siding", "frontier_works")
 
 Point = tuple[float, float]

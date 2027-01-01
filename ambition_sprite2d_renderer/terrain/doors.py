@@ -2788,6 +2788,12 @@ DOORS: dict[str, tuple[Draw, dict]] = {
     # picture; a door of the pages in pale wood; a stone door in the caves.
     "art": (plank, _colours((226, 176, 64), (118, 64, 196), (38, 26, 66), (232, 54, 172), (255, 236, 190))),
     "art_sketchbook": (plank, _colours((226, 196, 140), (232, 226, 210), (92, 94, 110), (92, 94, 110), (255, 250, 236))),
+    "art_city": (stone, _colours((222, 216, 230), (52, 78, 190), (36, 34, 74), (236, 184, 72), (255, 236, 190))),
+    "art_lawn": (plank, _colours((232, 222, 190), (106, 164, 78), (50, 46, 38), (236, 184, 72), (255, 236, 190))),
+    "art_marble": (stone, _colours((240, 236, 240), (150, 116, 92), (62, 54, 74), (196, 150, 110), (255, 240, 210))),
+    "art_violet": (stone, _colours((176, 158, 204), (84, 60, 126), (38, 26, 62), (214, 190, 236), (255, 226, 190))),
+    "art_crimson": (stone, _colours((250, 226, 194), (160, 34, 52), (62, 16, 30), (246, 196, 88), (255, 226, 160))),
+    "art_umber": (plank, _colours((176, 126, 80), (110, 74, 48), (44, 28, 22), (226, 170, 72), (255, 220, 150))),
     "art_inkfall": (stone, _colours((70, 50, 120), (40, 24, 80), (14, 8, 34), (246, 70, 200), (255, 170, 236))),
     # The four quarters: the cover of a book in red leather and gold; a door
     # of organ pipes in brass; a stage door with its star; a workshop door of

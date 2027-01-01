@@ -4838,6 +4838,12 @@ DECOR: dict[str, tuple[tuple[Draw, ...], dict]] = {
     # what a person who draws leaves; in the caves, ink and crystals.
     "art": ((paint_pots, brush_jar, crayon_stubs, bush, paint_pots, crayon_stubs), _palette((38, 26, 66), (120, 100, 160), (232, 226, 240), (176, 130, 84), (150, 148, 172), (40, 200, 236), (232, 54, 172), (255, 210, 50))),
     "art_sketchbook": ((crumpled_paper, pencil_cup, crayon_stubs, crumpled_paper, rock, pencil_cup), _palette((92, 94, 110), (190, 180, 160), (246, 241, 228), (226, 196, 140), (160, 160, 172), (40, 200, 236), (236, 82, 170), (240, 200, 70))),
+    "art_city": ((planter, paint_pots, flowers, planter, crate, bush), _palette((40, 32, 62), (190, 184, 206), (246, 242, 248), (132, 92, 74), (84, 82, 110), (84, 140, 92), (232, 62, 150), (255, 226, 160))),
+    "art_lawn": ((flowers, grass_tuft, bush, flowers, flowers, grass_tuft), _palette((44, 36, 40), (186, 176, 160), (244, 238, 220), (146, 98, 64), (92, 92, 104), (112, 184, 72), (232, 92, 140), (255, 226, 130))),
+    "art_marble": ((rock, rock, grass_tuft, rock, flowers, rock), _palette((54, 46, 70), (206, 200, 214), (250, 248, 250), (150, 116, 92), (108, 104, 124), (132, 158, 120), (196, 150, 110), (255, 240, 210))),
+    "art_violet": ((flowers, bush, rock, flowers, grass_tuft, candle_stub), _palette((36, 26, 56), (162, 146, 190), (226, 216, 240), (110, 84, 120), (84, 74, 110), (130, 106, 176), (214, 190, 240), (255, 222, 170))),
+    "art_crimson": ((crate, planter, crate, bush, planter, paint_pots), _palette((46, 16, 28), (206, 176, 156), (250, 230, 204), (150, 92, 62), (92, 76, 88), (96, 140, 82), (246, 196, 88), (255, 226, 160))),
+    "art_umber": ((grass_tuft, rock, crate, bush, grass_tuft, rock), _palette((42, 28, 22), (164, 144, 122), (226, 208, 180), (128, 86, 54), (90, 82, 78), (150, 118, 56), (224, 130, 62), (255, 214, 140))),
     "art_inkfall": ((ink_bottle, crystal, rock, mushrooms, ink_bottle, crystal), _palette((14, 8, 34), (58, 38, 102), (226, 214, 240), (96, 64, 160), (70, 50, 120), (60, 220, 250), (246, 70, 200), (255, 170, 236))),
     # The four quarters: the things a writer leaves, a musician, an actor
     # and a maker.
