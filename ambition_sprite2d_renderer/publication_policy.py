@@ -49,3 +49,21 @@ def shared_part_owners() -> dict[str, str]:
         raise ValueError("Each shared part page pair needs two distinct forms")
     return owners
 
+
+def look_owners() -> dict[str, str]:
+    """Map each look that is only other colours to the character that publishes it."""
+    from .targets.characters._cast.swaps import RECOLOURED, looks_of
+    return {look: target for target in RECOLOURED for look in looks_of(target)}
+
+
+def form_owners() -> dict[str, str]:
+    """Map each target that is published with another one to that one."""
+    return shared_part_owners() | look_owners()
+
+
+def forms_of(owners: dict[str, str]) -> dict[str, list[str]]:
+    forms: dict[str, list[str]] = {}
+    for form, primary in owners.items():
+        forms.setdefault(primary, []).append(form)
+    return forms
+

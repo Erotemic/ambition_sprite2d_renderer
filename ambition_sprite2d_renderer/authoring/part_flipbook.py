@@ -44,6 +44,7 @@ from typing import Any, Callable, Collection, Dict, Iterable, List, Mapping, Opt
 from PIL import Image
 
 from .. import performance
+from . import recolour
 from .facing_rows import FacingRows
 from .rig import smoothstep
 
@@ -95,6 +96,10 @@ class PartRaster:
     #: How much of each paint slot a pixel has (`part_paint`), for a part whose
     #: character gives it colours.
     mask: Optional[Image.Image] = None
+    #: The colours that a look can change (`recolour`), and what the picture is
+    #: made of: pictures of two families look alike in one look only.
+    paint: Optional[Callable] = None
+    family: frozenset = frozenset()
 
 
 @dataclass
@@ -440,6 +445,12 @@ class PartFlipbook:
         table = parse_ron(ron_path.read_text())
         if not isinstance(table, dict):
             raise ValueError(f"{ron_path} needs a part table struct")
+        if (changed := table.get("recolour")) is not None:
+            base = ron_path.with_name(f"{changed['base']}_parts.ron")
+            if not base.exists() and resolve_page is not None:
+                base = resolve_page(base.name)
+            book = cls.from_published(base, placement, resolve_page=resolve_page)
+            return recolour.painted(book, table, lambda name: resolve_page(name) if resolve_page else ron_path.parent / name)
         published = table.get("placement")
         if published is not None:
             published = published.lower()
@@ -912,6 +923,8 @@ class PaintedPart:
     on_head: bool = False
     joined: bool = False
     resample_local: bool = False
+    paint: Optional[Callable] = None
+    family: frozenset = frozenset()
 
 
 @dataclass
@@ -979,6 +992,16 @@ def _bound_tracks(ops):
     return tracks
 
 
+def _joined_paint(a, b, image: Image.Image) -> dict:
+    """The paint of ``b`` pasted over ``a`` (``PaintRecord.joined``)."""
+    if a.paint is None and b.paint is None:
+        return {}
+    bx, by = (round(p) - round(q) for p, q in zip(a.pivot, b.pivot))
+    x0, y0 = min(0, bx), min(0, by)
+    return {"paint": recolour.stacked(a.paint, b.paint, b.sprite, image.size, (-x0, -y0), (bx - x0, by - y0)),
+            "family": a.family | b.family}
+
+
 def _rigid_runs(ops: list, record: "PaintRecord", pose_tracks: frozenset[str]) -> list:
     """``ops`` of a supersampled canvas with each run of consecutive parts
     placed alike (the same whole-pixel point, turn, squash and frame opacity,
@@ -1012,7 +1035,7 @@ def _rigid_runs(ops: list, record: "PaintRecord", pose_tracks: frozenset[str]) -
                     name = last.name
                 elif op.name in pose_tracks:
                     name = op.name
-                out[-1] = replace(last, sprite=sprite, pivot=pivot, name=name, joined=True)
+                out[-1] = replace(last, sprite=sprite, pivot=pivot, name=name, joined=True, **_joined_paint(last, op, sprite))
                 continue
         out.append(op)
         last_key = k
@@ -1416,6 +1439,8 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
                 bound="part_parent" in kwargs,
                 parent=kwargs.get("part_parent"),
                 resample_local=kwargs.get("resample_local", False),
+                paint=kwargs.get("paint"),
+                family=kwargs.get("family", frozenset()),
             )
         )
         if paint:
@@ -1525,10 +1550,19 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
             detail = min(factor, reductions.detail)
             pivot = tuple((at + 3 * factor + offset) * detail / factor - cut
                           for at, offset, cut in zip(snapped, phase, trim))
+            paint_mask = op.paint
+            if paint_mask is not None:
+                reach = 3 * factor
+                wide, high = (math.ceil((side + at) / factor) * factor + 2 * reach for side, at in zip(op.sprite.size, phase))
+                paint_mask = recolour.reduced(
+                    paint_mask, (wide, high), (reach + phase[0], reach + phase[1]),
+                    (wide // factor * detail, high // factor * detail), reduce,
+                    (*trim, trim[0] + sprite.width, trim[1] + sprite.height))
             target.append(
                 replace(
                     op,
                     sprite=sprite,
+                    paint=paint_mask,
                     pivot=pivot,
                     scale_x=op.scale_x / detail,
                     scale_y=op.scale_y / detail,
@@ -2262,18 +2296,18 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     filters = set()
     reductions = _PartReductions(part_detail)
 
-    def intern(name: str, image: Image.Image, pivot: Tuple[float, float]) -> int:
+    def intern(name: str, image: Image.Image, pivot: Tuple[float, float], paint=None, family=frozenset()) -> int:
         # Store a small digest, not a second copy of every raster. Equality
         # still checks bytes: a digest collision must never merge two parts.
         raw = image.tobytes()
-        key = (image.mode, image.size, pivot, hashlib.sha256(raw).digest())
+        key = (image.mode, image.size, pivot, family, hashlib.sha256(raw).digest())
         bucket = part_index.setdefault(key, [])
         for index in bucket:
             if parts[index].image.tobytes() == raw:
                 return index
         index = len(parts)
         bucket.append(index)
-        parts.append(PartRaster(f"{name}{index}", image.copy(), pivot))
+        parts.append(PartRaster(f"{name}{index}", image.copy(), pivot, paint=paint, family=family))
         return index
 
     painted_sample = set()
@@ -2378,7 +2412,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
                         supersampled.add(len(draws))
                     draws.append(
                         PartDraw(
-                            intern("part", sprite, pivot),
+                            intern("part", sprite, pivot, op.paint, op.family),
                             (at[0] - feet[0], at[1] - feet[1]),
                             math.radians(op.degrees),
                             (op.scale_x, op.scale_y),
@@ -3053,7 +3087,7 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
         )
 
     parts = list(flipbook.parts)
-    index = {(p.image.size, p.pivot, p.image.tobytes()): i for i, p in enumerate(parts)}
+    index = {(p.image.size, p.pivot, p.image.tobytes(), p.family): i for i, p in enumerate(parts)}
     composites: Dict[Tuple[int, int, Tuple[float, float]], Optional[int]] = {}
 
     def composite(a_part: int, b_part: int, offset: Tuple[float, float]) -> Optional[int]:
@@ -3076,11 +3110,15 @@ def _merge_rigid_neighbours(flipbook: "PartFlipbook") -> "PartFlipbook":
         image.alpha_composite(a.image, (-x0, -y0))
         image.alpha_composite(b.image, (bx - x0, by - y0))
         pivot = (a.pivot[0] - x0, a.pivot[1] - y0)
-        found = index.get((image.size, pivot, image.tobytes()))
+        made = {"family": a.family | b.family}
+        if a.paint or b.paint:
+            made["paint"] = recolour.stacked(a.paint, b.paint, b.image, image.size, (-x0, -y0), (bx - x0, by - y0))
+        key_of = (image.size, pivot, image.tobytes(), made["family"])
+        found = index.get(key_of)
         if found is None:
             found = len(parts)
-            parts.append(PartRaster(f"{a.name}+{b.name}", image, pivot))
-            index[(image.size, pivot, image.tobytes())] = found
+            parts.append(PartRaster(f"{a.name}+{b.name}", image, pivot, **made))
+            index[key_of] = found
         composites[key] = found
         return found
 
@@ -3257,6 +3295,8 @@ def _share_transformed_parts(flipbook: "PartFlipbook") -> "PartFlipbook":
         """The first part seen with pixels ``key`` that part i can be drawn
         from under ``op`` (keeping a tracked part's pivot: `_pivot_kept`)."""
         for match in seen.get(key, ()):
+            if parts[i].family != parts[match].family:
+                continue
             # A raster turn changes the angle used by the pose tween.
             if i in pose_parts and op is not None:
                 continue
@@ -3642,7 +3682,7 @@ def _near_sources(flipbook: "PartFlipbook", distinct=frozenset()) -> Dict[int, t
             continue
         size = tuple(sorted(crops[j].size))
         candidates = [i for dw in (-1, 0, 1) for dh in (-1, 0, 1)
-                      for i in by_size.get((size[0] + dw, size[1] + dh), ())]
+                      for i in by_size.get((size[0] + dw, size[1] + dh), ()) if parts[i].family == parts[j].family]
         best = None
         ra = np.asarray(crops[j], dtype=np.float32) if candidates else None
         for i in candidates:
@@ -3779,7 +3819,8 @@ def _split_symmetric_parts(flipbook: "PartFlipbook", rendered, distinct=frozense
             bordered.paste(cut, (0, 0))
             cut = bordered
             halves[i] = len(new_parts)
-            new_parts.append(PartRaster(f"{parts[i].name}/half", cut, parts[i].pivot))
+            paint = parts[i].paint and recolour.cut(parts[i].paint, parts[i].image, cut)
+            new_parts.append(PartRaster(f"{parts[i].name}/half", cut, parts[i].pivot, paint=paint, family=parts[i].family))
         clips = {}
         for row, (duration, frames) in flipbook.clips.items():
             out_frames = []

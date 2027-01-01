@@ -13,6 +13,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Tuple
 
+from . import recolour
+
 #: Sheet pixels per world unit at the full tier.
 TEXELS_PER_WORLD_UNIT = 3.4
 REFERENCE_WIDTH = 1920
@@ -231,6 +233,8 @@ def _limit_rasters(book, ratio):
             continue
         factors[index] = tuple(new / old for new, old in zip(size, part.image.size))
         part.image = part.image.resize(size, Image.Resampling.LANCZOS)
+        if part.paint is not None:
+            part.paint = recolour.resized(part.paint, size)
         part.pivot = tuple(p * f for p, f in zip(part.pivot, factors[index]))
     if factors:
         for _, frames in book.clips.values():

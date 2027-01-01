@@ -214,18 +214,47 @@ def figure(a, view, pose, *, coat=True):
     return out, v
 
 
+#: One pixel of a draft is this many pixels of the picture, and the window has this many draft pixels more on each side.
+DRAFT, AROUND_DRAFT = 8, 3
+
+
+def raster(svg: str, reach: tuple, scale: float, box: tuple | None = None) -> Image.Image:
+    """The ``reach`` of a part at ``scale`` pixels for one of her units, or the pixels ``box`` of it.
+
+    The time is that of the pixels, also of the empty ones, and a part covers a small share of its reach. So give the box."""
+    x, y, w, h = reach
+    left, top, right, bottom = box or (0, 0, math.ceil(w * scale), math.ceil(h * scale))
+    W, H = right - left, bottom - top
+    text = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x + left / scale!r} {y + top / scale!r} {W / scale!r} {H / scale!r}" width="{W}" height="{H}">'
+            f'<g stroke-linejoin="round" stroke-linecap="round">{svg}</g></svg>')
+    return Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=text, width=W)))).convert("RGBA")
+
+
+def _window(svg: str, reach: tuple, scale: float) -> tuple | None:
+    """A box of the reach that has all of the part in it, from a small draft."""
+    w, h = (math.ceil(side * scale) for side in reach[2:])
+    small = tuple(math.ceil(side / DRAFT) * DRAFT / scale for side in (w, h))
+    found = raster(svg, (*reach[:2], *small), scale / DRAFT).getchannel("A").getbbox()
+    if found is None:
+        return None
+    left, top, right, bottom = found
+    return (max(0, (left - AROUND_DRAFT) * DRAFT), max(0, (top - AROUND_DRAFT) * DRAFT),
+            min(w, (right + AROUND_DRAFT) * DRAFT), min(h, (bottom + AROUND_DRAFT) * DRAFT))
+
+
 @lru_cache(maxsize=4096)
 def picture(svg: str, reach: tuple, scale: float):
-    """The picture of a part at ``scale`` pixels for one of her units, and its pivot in it."""
+    """The picture of a part, and its pivot in it."""
     x, y, w, h = reach
-    W, H = math.ceil(w * scale), math.ceil(h * scale)
-    text = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {y} {W / scale:.6f} {H / scale:.6f}" width="{W}" height="{H}">'
-            f'<g stroke-linejoin="round" stroke-linecap="round">{svg}</g></svg>')
-    im = Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=text, width=W)))).convert("RGBA")
+    window = _window(svg, reach, scale)
+    if window is None:
+        return None
+    im = raster(svg, reach, scale, window)
     box = im.getchannel("A").getbbox()
     if box is None:
         return None
-    if box[0] == 0 or box[1] == 0 or box[2] == im.width or box[3] == im.height:
+    box = tuple(at + window[axis % 2] for axis, at in enumerate(box))
+    if box[0] == 0 or box[1] == 0 or box[2] == math.ceil(w * scale) or box[3] == math.ceil(h * scale):
         raise ValueError(f"a part is larger than its reach {reach}")
     box = (box[0] - 1, box[1] - 1, box[2] + 1, box[3] + 1)
-    return im.crop(box), (-x * scale - box[0], -y * scale - box[1])
+    return im.crop(tuple(at - window[axis % 2] for axis, at in enumerate(box))), (-x * scale - box[0], -y * scale - box[1])

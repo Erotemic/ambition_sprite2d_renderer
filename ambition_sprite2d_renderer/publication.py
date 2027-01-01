@@ -16,7 +16,7 @@ import time
 from . import artifacts, performance, wardrobes
 from .build_selection import BuildMode
 from .publication_budget import enter_budget
-from .publication_policy import policy, shared_part_owners, target_policy
+from .publication_policy import form_owners, forms_of, look_owners, policy, target_policy
 from .publication_receipt import BuildReceipt
 from .publication_worker import _worker, worker_spec, worker_recipe, validate_metadata
 from .publication_store import Store, TIERS, MANAGED_ROOTS, copy_digest, digest, identity, relative, write_json
@@ -80,9 +80,9 @@ def names_in(scope: str | None, requested=(), *, receipt=None) -> tuple[list[str
             for name in missing:
                 receipt.record(f"target:{name}", "refused", error=error)
         raise ValueError(error)
-    owners = shared_part_owners()
-    companions = {primary: companion for companion, primary in owners.items()}
-    selected_pairs = {form for name in names for form in (owners.get(name, name), companions.get(name, name))}
+    owners = form_owners()
+    companions = forms_of(owners)
+    selected_pairs = {form for name in names for form in (owners.get(name, name), *companions.get(name, ()))}
     unknown = selected_pairs - report.targets.keys()
     if unknown:
         raise ValueError(f"Unregistered shared part forms: {', '.join(sorted(unknown))}")
@@ -102,7 +102,7 @@ def names_in(scope: str | None, requested=(), *, receipt=None) -> tuple[list[str
     for name in names:
         primary = owners.get(name, name)
         visit(primary)
-        if companion := companions.get(primary):
+        for companion in companions.get(primary, ()):
             visit(companion)
     names = ordered
     return names, report
@@ -329,7 +329,7 @@ def pack_parents(report) -> dict[str, str]:
     full = TIERS["full"]
     paths = {f"{full}/{stem}_spritesheet.yaml" for stem in stems}
     owners = {}
-    shared = shared_part_owners()
+    shared = form_owners()
     for name, target in report.targets.items():
         for logical in definition(target)["required"]:
             if logical in paths:
@@ -507,6 +507,7 @@ def select_reusable(store, selected, names, sources, chain, hashes, mode):
     """
     stats = {"selected_checked": 0, "history_checked": 0, "history_unrelated": 0, "history_invalid": 0,
              "history_reused": 0, "history_seconds": 0.0}
+    forms = forms_of(form_owners())
     count = None
     if mode in {BuildMode.LOOSE, BuildMode.POSSIBLY_STALE}:
         count = readers(store.bundle(key)["recipe"] for unit, key in selected["bundles"].items()
@@ -522,6 +523,9 @@ def select_reusable(store, selected, names, sources, chain, hashes, mode):
         nonlocal kept_loose
         recipe = manifest["recipe"]
         if manifest["unit"] != unit or recipe is None or recipe.get("quality") is not True:
+            return False
+        # A bundle made before a look was published with its character lacks it.
+        if not set(forms.get(unit.removeprefix("target:"), ())) <= set(recipe.get("forms", ())):
             return False
         # Art accepted before the tier directories has paths that no reader opens.
         if any(path.startswith("sprites") and not path.startswith(tuple(root + "/" for root in TIERS.values()))
@@ -645,9 +649,10 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
     mode = BuildMode.from_flags(loose=loose, missing_only=missing_only,
                                 possibly_stale_only=possibly_stale_only, force=force)
     names, report = names_in(scope, requested, receipt=receipt)
-    owners = shared_part_owners()
-    companions = {primary: companion for companion, primary in owners.items()}
+    owners = form_owners()
+    companions = forms_of(owners)
     names = [name for name in names if name not in owners]
+    looks = look_owners()
     performance.event("coordinator.discovery", build_started, targets=len(names))
     if report.failures and not requested:
         raise ValueError(f"Target discovery failed: {report.failures}")
@@ -710,8 +715,12 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
                 with tempfile.TemporaryDirectory(prefix="ambition-art-build-") as temporary:
                     work = Path(temporary)
                     spec = worker_spec(target, snapshot, work, repo_root())
-                    if companion := companions.get(name):
-                        spec["companion"] = worker_spec(report.targets[companion], snapshot, work / "companion", repo_root())
+                    for form in companions.get(name, ()):
+                        made = worker_spec(report.targets[form], snapshot, work / form, repo_root())
+                        if form in looks:
+                            spec.setdefault("looks", []).append(made)
+                        else:
+                            spec["companion"] = made
                     if mode != BuildMode.FORCE:
                         reused = reusable_sheet(store, selected["bundles"].get("target:" + name),
                                                 spec, snapshot_sources, chain, original)
@@ -828,7 +837,7 @@ def inventory(*, deep=False, requested=None, include_atlases=True) -> dict:
     hashes = Digests(RENDERER / ".cache/publication-inputs.json", deep=deep)
     store = Store(store_root())
     selected = store.selected()
-    owners = shared_part_owners()
+    owners = form_owners()
     count = readers(store.bundle(key)["recipe"] for uid, key in selected["bundles"].items() if uid.startswith("target:"))
     units = {}
     for name, target in report.targets.items():
@@ -948,7 +957,7 @@ def adopt_existing(asset_root: Path, *, scope="runtime") -> dict:
     names, report = names_in(scope)
     store = Store(store_root())
     selected = store.selected()
-    shared = shared_part_owners()
+    shared = form_owners()
     replacements = {}
     for name in names:
         if name in shared:
@@ -1162,4 +1171,8 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Load the code of the last steps now, under its own name. A run is hours
+    # long, and a file that is edited in that time must not be read at its end.
+    from ambition_sprite2d_renderer import publication, quality  # noqa: F401
+    from ambition_sprite2d_renderer.authoring import part_paint, part_wardrobe  # noqa: F401
+    raise SystemExit(publication.main())

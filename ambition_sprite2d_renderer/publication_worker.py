@@ -11,6 +11,7 @@ import sys
 import time
 
 from . import artifacts, performance, wardrobes
+from .authoring import recolour
 from .publication_policy import policy, target_policy
 from .publication_store import TIERS, copy_digest, identity, relative, write_json
 
@@ -80,8 +81,19 @@ def _worker(spec: dict) -> int:
     read_record.start(root, [work, root / "tools/ambition_sprite2d_renderer/generated"])
     files, sheet = _render_products(spec, work)
     forms = {}
+    if spec.get("looks"):
+        forms[spec["target"]["name"]] = sorted(files)
+        token = recolour.sheet_of_the_base.set(work / "render")
+        try:
+            for look in spec["looks"]:
+                own, _ = _render_products(look, Path(look["work"]))
+                # The looks of one character read the same masks.
+                forms[look["target"]["name"]] = sorted(own)
+                files.update(own)
+        finally:
+            recolour.sheet_of_the_base.reset(token)
     if companion := spec.get("companion"):
-        other, _ = _render_products(companion, work / "companion")
+        other, _ = _render_products(companion, Path(companion["work"]))
         if overlap := files.keys() & other.keys():
             raise ValueError(f"Both forms produce {sorted(overlap)}")
         names = spec["target"]["name"], companion["target"]["name"]
@@ -209,7 +221,7 @@ def _render_products(spec: dict, work: Path) -> tuple[dict, dict | None]:
                 row[1] = wardrobes.MEMBER_ROLE
     runtime_sources = {Path(row[0]).resolve() for row in files.values()}
     for path in rendered.rglob("*"):
-        if path.is_file() and path.resolve() not in runtime_sources:
+        if path.is_file() and path.resolve() not in runtime_sources and path.parent.name != recolour.LOOKS:
             files[f"review/{path.relative_to(rendered).as_posix()}"] = [str(path), "review", "full"]
     if sheet and not spec.get("static_prop") and output_root == "sprites":
         table = rendered / f"{target.name}_spritesheet.ron"

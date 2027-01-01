@@ -10,9 +10,12 @@ from __future__ import annotations
 from dataclasses import replace
 from functools import lru_cache, partial
 from importlib import import_module
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
+from ...authoring import recolour
 from ._cast.palette import colours, worn
-from ._cast.swaps import SWAPS
+from ._cast.swaps import RECOLOURED, SWAPS
 
 #: The name in ``SWAPS``, and the target that wears it. The forms of one character wear the same palettes.
 WHO = [
@@ -40,6 +43,16 @@ def _actor(who: str, target: str, palette: str):
     return replace(plain, name=f"{target}_{palette}", palette=colours(prefix, sets[palette]))
 
 
+def _recoloured(target: str, look: str, out_dir: Path) -> list[Path]:
+    """The sheet of a look: the sheet of its character, and a table of colours."""
+    source = recolour.sheet_of_the_base.get()
+    if source is not None:
+        return list(recolour.copied_sheet(target, look, source, out_dir).values())
+    with TemporaryDirectory(prefix="ambition-look-") as made:
+        _module(target).actor(target).render(Path(made))
+        return list(recolour.copied_sheet(target, look, Path(made), out_dir).values())
+
+
 def _painted(what: str, who: str, target: str, palette: str, out_dir, **opts):
     prefix, sets = SWAPS[who]
     if target in BY_NAME:
@@ -47,6 +60,8 @@ def _painted(what: str, who: str, target: str, palette: str, out_dir, **opts):
         module = _module(target)
         with worn(colours(prefix, sets[palette])):
             return getattr(module, what)(out_dir, target=f"{target}_{palette}", **opts)
+    if what == "render" and target in RECOLOURED:
+        return _recoloured(target, f"{target}_{palette}", Path(out_dir))
     actor = _actor(who, target, palette)
     return actor.render(out_dir, opts.get("rows")) if what == "render" else getattr(actor, what)(out_dir)
 

@@ -8,22 +8,24 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from functools import partial
 from typing import Callable
 
 from PIL import Image
 
 from .framing import Framing
 from . import stride
-from ....authoring import rigdoc
+from ....authoring import recolour, rigdoc
 from ....authoring.canvas_detail import canvas_detail
 from ....authoring.part_flipbook import publish_rig_flipbook
 from ....authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
 from ....authoring.rigdoc import normalize_render_padding
 from ....authoring.sheet_build import build_sheet, canonical_render_only
-from .._alice_v3.parts import picture
+from .._alice_v3.parts import picture, raster
 from .motion import Kept
-from .palette import worn
+from .palette import C, colours, worn
 from .rig import Pose
+from .swaps import SWAPS, RECOLOURED, looks_of
 
 #: A turn, frame by frame: (view, mirrored). It ends in the facing that it is drawn for.
 TURN = (("quarter", True), ("side", True), ("front", False), ("side", False), ("quarter", False))
@@ -59,11 +61,18 @@ class Actor:
     palette: dict = field(default_factory=dict)     # colours that this look changes (``palette.colours``)
 
     def __post_init__(self):
-        if self.palette:
-            drawn = self.figure
-            def painted(*a, **k):
-                with worn(self.palette): return drawn(*a, **k)
-            self.figure = painted
+        # An actor made from another one (`replace`) starts from its plain figure.
+        drawn = getattr(self.figure, "plain", self.figure)
+        self.looks = {} if self.palette else {name: colours(SWAPS[RECOLOURED[self.name]][0], palette) for name, palette in looks_of(self.name).items()}
+        self.marks = recolour.Marks({name: C[name] for look in self.looks.values() for name in look}) if self.looks else None
+        wears = self.marks.colours if self.marks else self.palette
+        if not wears:
+            self.figure = drawn
+            return
+        def painted(*a, **k):
+            with worn(wears): return drawn(*a, **k)
+        painted.plain = drawn
+        self.figure = painted
 
     # ---- drawing
 
@@ -88,13 +97,19 @@ class Actor:
         size_px = (int(self.frame[0] + left + right) * S, int(self.frame[1] + top + bottom) * S); canvas = rigdoc.raster_input_canvas(size_px) if to_read else Image.new("RGBA", size_px)
         for parts, v, size, tint in figures:
             for part in parts:
-                made = picture(part.svg, part.reach, S / self.scale * size)
+                svg, k = self.marks.real(part.svg) if self.marks else part.svg, S / self.scale * size
+                made = picture(svg, part.reach, k)
                 if made is None: continue
-                im, pivot = made
+                im, pivot = made; paint = {}
+                if self.marks and self.marks.in_art(part.svg):
+                    left_of, above = round(-part.reach[0] * k - pivot[0]), round(-part.reach[1] * k - pivot[1])
+                    paint = dict(family=self.marks.family(part.svg), paint=partial(
+                        self.marks.amounts, part.svg, partial(raster, reach=part.reach, scale=k),
+                        (left_of, above, left_of + im.width, above + im.height), 1.0 - tint[3] if tint else 1.0))
                 if tint:
                     flat = Image.new("RGBA", im.size, tint[:3] + (255,)); flat.putalpha(im.getchannel("A")); im = Image.blend(im, flat, tint[3])
                 x, y = self.on_frame(v, part.point); x = self.frame[0] / 2 + (x - self.frame[0] / 2) * size; y = self.ground + (y - self.ground) * size
-                rigdoc.blit_rotated(canvas, im, pivot, ((x + left) * S, (y + top) * S), part.angle, part_name=part.track)
+                rigdoc.blit_rotated(canvas, im, pivot, ((x + left) * S, (y + top) * S), part.angle, part_name=part.track, **paint)
         if to_read: return canvas.resize((canvas.width // ss, canvas.height // ss), Image.Resampling.BOX)
         return canvas if ss == 1 else rigdoc.downsampled_canvas(canvas, (canvas.width // ss, canvas.height // ss))
 
@@ -143,6 +158,9 @@ class Actor:
         if self.ground_steps:
             travel = stride.travel(self.pixels / self.scale, sprint=any(r[0] == "sprint" for r in rows))
         book = publish_rig_flipbook(self.name, rows, self.frame_of, outputs, transform, out_dir, gait_cycle_px=travel)
+        if self.looks and outputs.get("flipbook") is not None:
+            (out_dir / recolour.LOOKS).mkdir(exist_ok=True)
+            recolour.write(outputs["flipbook"], self.marks, self.looks, out_dir / recolour.LOOKS)
         return [Path(outputs[k]) for k in KEYS if outputs.get(k)] + list(book.values())
 
     def render_canonical(self, out_dir):

@@ -35,6 +35,14 @@ SWAPS = {
     "earl": ("ge_", dict(red=dict(blue="#8e1f2c", blue_lt="#d2545a", red="#2f56c0"), green=dict(blue="#2b5a3a", blue_lt="#64a878"), amber=dict(blue="#b5781c", blue_lt="#eebb58", gold="#fff0a8"), white=dict(blue="#c8cede", blue_lt="#f2f5fb", black="#3a3f58", gold="#d9961e"))),
     "mallory": ("ml_", _mallory), "chaos": ("mf_", _chaos), "heart": ("mf_", {k: dict(red=_chaos[k]["red"] if k != "ivory" else "#3f8a7c") | v for k, v in _heart.items()}),
 }
+#: The targets that are drawn once for all their palettes: a palette is published
+#: as masks and colours (``authoring/recolour.py``), and not as its own pictures.
+RECOLOURED = {"eve_v2": "eve"}
 _forms = ("crimson", "azure", "jade", "amber")
 TEAMS = {"alice": ("rose", "sapphire", "meadow", "honey"), "bob": ("ember", "arctic", "forest", "amber"), "eve": ("ember", "sea", "moss", "sun"), "fia": ("crimson", "navy", "olive", "gold"), "galwah": ("wine", "royal", None, "amber"),
          "oiler": ("brick", None, "jade", "amber"), "earl": ("red", None, "green", "amber"), "mallory": _forms, "chaos": _forms, "heart": _forms}
+
+
+def looks_of(target):
+    """The looks of ``target`` that are only other colours: name of the target -> palette."""
+    return {f"{target}_{name}": palette for name, palette in SWAPS[RECOLOURED[target]][1].items()} if target in RECOLOURED else {}
