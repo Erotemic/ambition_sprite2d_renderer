@@ -125,6 +125,7 @@ PCA_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("blink_in", 5, 42),
     # Grab / throw / victim reactions.
     ("grab", 7, 58),
+    ("grab_dash", 11, 52),
     ("grab_hold", 8, 88),
     ("pummel", 5, 54),
     ("grab_release", 5, 58),
@@ -377,6 +378,7 @@ POSE_ALIASES: Final[dict[str, str]] = {
     "air_land": "land_recovery",
     "final_smash": "special",
     "grab": "interact",
+    "grab_dash": "interact",
     "grab_hold": "aim",
     "pummel": "jab",
     "grab_release": "interact",

@@ -273,6 +273,7 @@ ATTACK_HITBOXES = {
     "final_smash": _diamond_attack(64, 91, 61, 80, active=[4, 5, 6, 7, 8, 9]),
     "parry": _diamond_attack(64, 88, 35, 49, active=[2, 3]),
     "grab": _lens_attack(69, 78, 31, 31, active=[2, 3]),
+    "grab_dash": _lens_attack(76, 78, 34, 31, active=[2, 3]),
     "pummel": _diamond_attack(69, 90, 17, 19, active=[2]),
     "throw_forward": _lens_attack(75, 68, 53, 47, active=[4, 5]),
     "throw_back": _lens_attack(0, 72, 54, 45, active=[4, 5]),
@@ -375,6 +376,7 @@ STRIKES = {
     # A stomp: the cells drop below his tucked feet.
     "air_down": Strike(("near_leg_foot", "far_leg_foot"), (2, 3, 4), reach=16.0, radius=7.0, toward=90.0),
     "grab": Strike(("near_arm_hand", "far_arm_hand"), (2, 3), reach=3.0, radius=6.0),
+    "grab_dash": Strike(("near_arm_hand", "far_arm_hand"), (2, 3), reach=3.0, radius=6.0),
     "pummel": Strike(("near_arm_hand",), (2,), reach=3.0, radius=6.0),
     "throw_forward": Strike(("near_arm_hand", "far_arm_hand"), (4, 5), reach=10.0, radius=7.0),
     "throw_up": Strike(("near_arm_hand", "far_arm_hand"), (4, 5), reach=10.0, radius=7.0),
