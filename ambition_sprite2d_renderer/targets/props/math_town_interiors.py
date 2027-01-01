@@ -488,26 +488,40 @@ def office_map_shelves(c: Canvas, k: Kit, w: float, h: float) -> None:
 # ---- The Observatory ---------------------------------------------------------------
 
 
-def obs_dome(c: Canvas, k: Kit, w: float, h: float) -> None:
+def obs_dome(c: Canvas, k: Kit, w: float, bottom: float) -> None:
     """The inside of the dome over the drum: its ribs, the panels between
     them, and its slit open on the night from the crown down to the drum."""
     cx = w / 2
+    h = 260
     # The top of the drum's wall in the corners beside the dome, in shadow.
     c.put(c.mask(box(0, 0, w, h)), (150, 130, 108))
     c.tone(c.mask(box(0, 0, w, h)) * np.clip(1 - c.y / h, 0, 1), -0.35)
     shell = c.mask(lambda p: p.ellipse(cx, h, w / 2, h)) * c.mask(box(0, 0, w, h))
     c.paint(shell, c.ramp([(0, (120, 128, 140)), (h, (196, 200, 206))]))
     c.tone(shell * (c.noise("dome panels", 8, 4, 2) - 0.5), 0.08)
-    # The slit: a band from the crown down, open on the night.
-    slit = c.mask(box(cx - 26, 0, cx + 26, h)) * shell
-    night_view(c, slit, cx - 26, 0, cx + 26, h)
-    # The ribs: arcs from the drum to the crown (lines in the section).
-    ribs = c.mask(lambda p: [p.line([(cx + math.sin(a) * (w / 2) * math.cos(t), h - math.cos(a) * 0 - h * math.sin(t)) for t in np.linspace(0, math.pi / 2, 16)], 2.2) for a in (math.radians(v) for v in (-70, -45, -22, 22, 45, 70))])
-    c.put(ribs * shell * (1 - c.mask(box(cx - 28, 0, cx + 28, h))), (90, 96, 110))
-    # The edges of the slit, and the drum's cornice at the foot.
-    c.put(c.mask(lambda p: [p.line([(cx - 27, 0), (cx - 27, h)], 3.0), p.line([(cx + 27, 0), (cx + 27, h)], 3.0)]) * shell, (70, 76, 90))
+    # The ribs follow the meridians of the dome.
+    for angle in (-70, -45, -22, 22, 45, 70):
+        radius = math.sin(math.radians(angle)) * cx
+        arc = [(cx + radius * math.cos(t), h * (1 - math.sin(t))) for t in np.linspace(0, math.pi / 2, 32)]
+        for width, colour in ((5, (78, 90, 112)), (1, (208, 212, 220))):
+            c.put(c.mask(lambda p: p.line(arc, width)) * shell, colour)
     c.put(c.mask(box(0, h - 7, w, h)), (226, 220, 206))
     c.put(c.mask(box(0, h - 2, w, h)), (150, 140, 124))
+
+    # The axis of the telescope crosses the drum at x = 594. The
+    # shutters open below the drum so the observer can see the stars.
+    left = [(cx - 22, 0), (436, 100), (438, h), (382, bottom - 30), (398, bottom - 8)]
+    right = [(cx + 22, 0), (578, 52), (692, 121), (706, h), (647, bottom - 30), (620, bottom - 8)]
+    opening = left + right[::-1]
+    visible = np.maximum(shell, c.mask(box(0, h - 1, w, bottom)))
+    sky = c.mask(lambda p: p.poly(opening)) * visible
+    night_view(c, sky, 370, 0, 710, bottom)
+    for x, y, radius in ((538, 146, 6), (597, 194, 4), (516, 335, 5), (565, 361, 3), (612, 307, 4)):
+        c.put(c.mask(lambda p: [p.line([(x - radius, y), (x + radius, y)], 1),
+                                p.line([(x, y - radius), (x, y + radius)], 1)]), STAR)
+
+    for width, colour in ((15, (55, 60, 76)), (10, BRASS), (5, (114, 78, 43)), (2, BRASS_LIGHT)):
+        c.put(c.mask(lambda p: p.line(opening, width)) * visible, colour)
 
 
 #: The dark contour of the observatory's instruments.
@@ -672,7 +686,7 @@ PIECES: Dict[str, Tuple[float, float, Callable]] = {
     "math_office_cabinet": (70, 120, office_cabinet),
     "math_office_theodolite": (60, 90, office_theodolite),
     "math_office_map_shelves": (380, 300, office_map_shelves),
-    "math_obs_dome": (800, 260, obs_dome),
+    "math_obs_dome": (800, 416, obs_dome),
     "math_obs_telescope": (240, 300, obs_telescope),
     "math_obs_platform": (420, 260, obs_platform),
     "math_obs_chart": (140, 100, obs_chart),
