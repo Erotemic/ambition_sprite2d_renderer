@@ -227,7 +227,7 @@ def _render_selected(book, chosen, out, jobs, force):
     if not include_library:
         root = ROOT.parent
     files = source_files(root=root, include_library=include_library)
-    chain = {"sha256": identity(toolchain())}
+    chain = toolchain()
     routes, failures = _resolve_routes(book, chosen, root)
     hashes = Digests()
     pending = [key for key in chosen if key in routes and (
