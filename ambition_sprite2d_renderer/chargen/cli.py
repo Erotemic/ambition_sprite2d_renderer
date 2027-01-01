@@ -145,6 +145,18 @@ def _cmd_applies(args) -> int:
     return 0
 
 
+def _cmd_views(args) -> int:
+    import csv
+    import sys
+    from .view_report import rows
+
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    writer.writerow(("target", "row", "views"))
+    for row in rows(args.targets):
+        writer.writerow(row)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="chargen", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -185,6 +197,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap = sub.add_parser("applies", help="measure which knobs each head species draws (the studio's cache)")
     ap.add_argument("--jobs", type=int, default=6)
     ap.set_defaults(func=_cmd_applies)
+    views = sub.add_parser("views", help="list the drawings that each chargen row uses as CSV")
+    views.add_argument("targets", nargs="*", help="sprite target names (default: all supported)")
+    views.set_defaults(func=_cmd_views)
     b = sub.add_parser("bases", help="list the bases and their body ranges, and the families")
     b.set_defaults(func=_cmd_bases)
     return p

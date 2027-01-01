@@ -150,6 +150,11 @@ def make_render(name: str, parts: Callable, metadata: dict, *, grip: str, own_pr
         return publish_sheet(load_spec(name, wear), out_dir, rigs, target=target or name, metadata=metadata, rows=rows, grip=grip,
                              published=lambda sheet: _PUBLISHED.__setitem__(name, sheet))
 
+    def source_rows():
+        lib = library(build_figure(load_spec(name, wear)), grip, own_props, name)
+        return lib, [row for row in rows_of(name) if row in COMPOSED or row in lib]
+
+    render.source_rows = source_rows
     return render
 
 
