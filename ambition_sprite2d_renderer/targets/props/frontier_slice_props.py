@@ -1562,26 +1562,30 @@ def caboose(c, k):
     """Brakeman's red caboose, with the existing cupola and roof walks."""
     k.ground = RAIL
     colour = (150, 46, 38)
-    car_body(c, 32, 480, 512, colour, "caboose")
-    c.put(c.mask(box(32, 512, 480, 523)), (72, 38, 32))
-    deck_edge(c, 32, 480, 512, (201, 135, 111))
+    # The rear deck is open at the rail crossing.
+    car_body(c, 32, 128, 608, colour, "rear_deck")
+    deck_edge(c, 32, 128, 608, RAIL_EDGE)
+    c.put(c.mask(lambda p: p.line([(40, 608), (40, 558), (128, 558)], 4)), RAIL_INK)
+    c.put(c.mask(box(39, 556, 128, 558)), RAIL_EDGE)
+    c.put(c.mask(box(41, 580, 128, 583)), RAIL_IRON)
+    car_body(c, 128, 480, 512, colour, "caboose")
+    c.put(c.mask(box(128, 512, 480, 523)), (72, 38, 32))
+    deck_edge(c, 128, 480, 512, (201, 135, 111))
     # Three trimmed, inset windows and a narrow band of gold paint.
-    for cx in (110, 250, 400):
+    for cx in (185, 300, 415):
         c.put(c.mask(box(cx - 23, 544, cx + 23, 594)), (64, 38, 32))
         k.window(cx, 548, 36, 40, "rect", lit=0.5, frame=RAIL_CREAM, tag=("cab_w", cx))
         c.put(c.mask(box(cx - 24, 590, cx + 24, 594)), (190, 141, 99))
-    c.put(c.mask(box(40, 602, 472, 604)), (194, 149, 91), 0.85)
+    c.put(c.mask(box(136, 602, 472, 604)), (194, 149, 91), 0.85)
     planks(c, None, 160, 448, 300, 512, colour, step=10, vertical=True, tag="cupola")
     c.put(c.mask(box(152, 444, 308, 452)), (60, 30, 26))
     c.put(c.mask(box(160, 506, 300, 512)), (77, 42, 34))
     deck_edge(c, 160, 300, 448, (210, 140, 120))
     for cx in (195, 265):
         k.window(cx, 466, 30, 26, "rect", lit=0.6, frame=RAIL_CREAM, tag=("cupola_w", cx))
-    # Caged rear marker lamp and handrail.
-    c.put(c.mask(box(30, 524, 43, 542)), RAIL_INK)
-    c.put(c.mask(lambda p: p.ellipse(36, 531, 4.5, 6)), (205, 56, 35))
-    c.put(c.mask(lambda p: p.line([(32, 524), (40, 524), (40, 542)], 1.5)), RAIL_EDGE)
-    c.light(c.mask(lambda p: p.ellipse(36, 531, 13, 12), blur=5), (255, 94, 51), 0.3)
+    # A red reflector marks the end post.
+    c.put(c.mask(box(32, 562, 48, 578)), RAIL_INK)
+    c.put(c.mask(lambda p: p.ellipse(40, 570, 5, 6)), (205, 56, 35))
     c.put(c.mask(lambda p: p.line([(461, 539), (461, 604)], 3.0)), RAIL_EDGE)
     wheels(c, 32, 480, tag="caboose")
     car_lettering(c, 330, 630, "N9-00")
