@@ -100,7 +100,42 @@ def chalk_lunch(c, kit):
     stroke(SALT, (84, 18), (86, 7), (90, 4))
 
 
+def salt_spring(c, kit):
+    """Intergrown halite cubes with a broad top for a bounce."""
+    edge = (65, 54, 99)
+    white = (255, 253, 243)
+    violet = (152, 127, 185)
+    rose = (245, 195, 202)
+    mint = (128, 223, 204)
+
+    def cube(x, y, r, h, shade, face):
+        left, right, end = x - r, x + r, y + h
+        d = r * 0.32
+        polygon(c, edge, (left, y+d), (x, y), (right, y+d),
+                (right, end-d), (x, end), (left, end-d))
+        polygon(c, face, (left+1, y+d), (x, y+1), (right-1, y+d),
+                (right-1, end-d-1), (x, end-1), (left+1, end-d-1))
+        polygon(c, shade, (x, y+2*d), (right-1, y+d), (right-1, end-d-1), (x, end-1))
+        polygon(c, white, (left+1, y+d), (x, y+1), (right-1, y+d), (x, y+2*d))
+        # Thin square terraces on the front face.
+        if r >= 9:
+            polygon(c, white, (left+2, y+d+2), (x-2, y+2*d+1),
+                    (left+4, y+d+4), (left+2, end-d-2))
+            polygon(c, SALT, (x+2, y+2*d+1), (x+4, y+2*d), (x+2, end-3))
+            polygon(c, shade, (left+4, end-d-2), (x-2, end-5), (x-2, end-3))
+
+    cube(14, 9, 13, 30, violet, rose)
+    cube(50, 7, 13, 30, violet, rose)
+    cube(32, 0, 19, 46, (96, 164, 189), (203, 250, 235))
+    cube(12, 28, 12, 22, (103, 153, 187), mint)
+    cube(50, 27, 14, 24, violet, (226, 209, 238))
+    cube(31, 36, 10, 18, violet, rose)
+    polygon(c, edge, (22, 25), (32, 16), (42, 25), (42, 31), (32, 23), (22, 31))
+    polygon(c, white, (23, 25.5), (32, 17.5), (41, 25.5), (41, 29), (32, 21.5), (23, 29))
+
+
 PIECES = {
+    "salt_spring": Piece((0, 0, 64, 54), salt_spring, px=4),
     "salt_chalk_lunch": Piece((0, 0, 118, 36), chalk_lunch, px=2),
     "boss_door_frame": Piece((0, 0, 80, 140), boss_door_frame, px=2),
     "salt_carrot_root": Piece((0, 0, 30, 262), lambda c, k: root(c, 262, False), px=2),
