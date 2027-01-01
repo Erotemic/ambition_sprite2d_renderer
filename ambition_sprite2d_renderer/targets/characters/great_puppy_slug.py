@@ -631,8 +631,9 @@ def render_frame(animation: str, frame_idx: int, nframes: int) -> Image.Image:
 
 def render(out_dir: str | Path, **opts) -> List[Path]:
     del opts
-    contacts = {row: ("head", (126.5 * K.out[0] / FRAME_SIZE[0], y * K.out[1] / FRAME_SIZE[1]))
-                for row, y in (("rest", 66.5), ("petted", 62.5))}
+    # Scratch the cheek just below the muzzle. The tongue moves beside the hand.
+    contacts = {row: ("head", (120.5 * K.out[0] / FRAME_SIZE[0], y * K.out[1] / FRAME_SIZE[1]))
+                for row, y in (("rest", 77.5), ("petted", 73.5))}
     return K.render(TARGET_NAME, ROWS, _render_frame, out_dir, ACTOR_METADATA, BODY_BOX, pose_contacts=contacts)
 
 
