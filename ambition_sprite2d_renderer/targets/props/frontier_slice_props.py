@@ -1664,13 +1664,16 @@ def loading_car(x0, x1, gangway_end, colour, tag, roof=480, load="crates"):
     return draw
 
 
-def loading_car_outside(x0, x1, colour, tag, roof=480):
+def loading_car_outside(x0, x1, colour, tag, roof=480, platform=0):
     """The near side of a loading car, over the cutaway that `loading_car`
     draws. Its ladder, gangway and wheels are the cutaway's."""
     def draw(c, k):
         k.ground = RAIL
         car_body(c, x0, x1, roof, colour, tag)
         # The sill and the couplers on it are the cutaway's.
+        if platform:
+            for left in (x0, x1 - platform):
+                c.cut(c.mask(box(left, roof, left + platform, 608)))
         c.alpha = np.where(c.y < UNDER - 16, c.alpha, 0).astype(c.alpha.dtype)
         car_lettering(c, x0 + 36, 626, "N9-0" + tag[-1])
         c.put(c.mask(box(x0 + 36, 641, x0 + 84, 643)), RAIL_CREAM, 0.5)
@@ -2708,14 +2711,14 @@ PIECES: Dict[str, Piece] = {
     "frontier_box_car_2_outside": Piece((1074, 470, 1656, 720), loading_car_outside(1088, 1568, BOXCAR_BROWN, "box2")),
     "frontier_box_car_3_outside": Piece((1490, 486, 2088, 720), loading_car_outside(1504, 2000, OCHRE_CAR, "box3", roof=496)),
     "frontier_box_car_4": Piece((350, 470, 858, 720), loading_car(364, 844, None, BOXCAR_RED, "box4")),
-    "frontier_box_car_4_outside": Piece((350, 470, 858, 720), loading_car_outside(404, 804, BOXCAR_RED, "box4")),
+    "frontier_box_car_4_outside": Piece((350, 470, 858, 720), loading_car_outside(364, 844, BOXCAR_RED, "box4", platform=40)),
     "frontier_rustler": Piece((720, 168, 2400, 720), rustler, px=1.0, body=(744, 202, 2400, 720)),
     "frontier_rustler_smoke": TL.body((1690, 206, 2100, 412), TL.loop(rustler_smoke), px=1.5, frames=16, frame_ms=110),
     # The loose crates (moving platforms' pictures).
     "frontier_loose_crate": Piece((0, 0, 64, 64), loose_crate),
     # frontier_clinker_yard
     "frontier_box_car_5": Piece((350, 470, 858, 720), loading_car(364, 844, None, BOXCAR_BROWN, "box5")),
-    "frontier_box_car_5_outside": Piece((350, 470, 858, 720), loading_car_outside(404, 804, BOXCAR_BROWN, "box5")),
+    "frontier_box_car_5_outside": Piece((350, 470, 858, 720), loading_car_outside(364, 844, BOXCAR_BROWN, "box5", platform=40)),
     "frontier_yard_tracks": Piece((0, 1240, 2400, 1420), yard_tracks, px=1.0),
     "frontier_tipple_shed": Piece((2120, 334, 2404, 1410), tipple_shed, px=1.0),
     # frontier_clinker_works
