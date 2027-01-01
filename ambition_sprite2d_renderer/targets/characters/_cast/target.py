@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from pathlib import Path
-from functools import partial
 from typing import Callable
 
 from PIL import Image
@@ -21,7 +21,7 @@ from ....authoring.part_flipbook import publish_rig_flipbook
 from ....authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
 from ....authoring.rigdoc import normalize_render_padding
 from ....authoring.sheet_build import build_sheet, canonical_render_only
-from .._alice_v3.parts import picture, raster
+from .._alice_v3.parts import marked
 from .motion import Kept
 from .palette import C, colours, worn
 from .rig import Pose
@@ -30,6 +30,20 @@ from .swaps import SWAPS, RECOLOURED, looks_of
 #: A turn, frame by frame: (view, mirrored). It ends in the facing that it is drawn for.
 TURN = (("quarter", True), ("side", True), ("front", False), ("side", False), ("quarter", False))
 KEYS = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
+
+
+@lru_cache(maxsize=None)
+def marks_of(target):
+    """The marks of the colours that the looks of ``target`` change, and those colours for each look. ``(None, {})`` if it has no such looks."""
+    looks = {name: colours(SWAPS[RECOLOURED[target]][0], palette) for name, palette in looks_of(target).items()}
+    return recolour.Marks({name: C[name] for look in looks.values() for name in look}, looks) if looks else None, looks
+
+
+def write_looks(outputs, out_dir, marks, looks):
+    """The table of each look, and the masks that they share, beside the sheet in ``outputs``."""
+    if looks and outputs.get("flipbook") is not None:
+        (Path(out_dir) / recolour.LOOKS).mkdir(exist_ok=True)
+        recolour.write(outputs["flipbook"], marks, looks, Path(out_dir) / recolour.LOOKS)
 
 
 def breathe(t):
@@ -63,16 +77,19 @@ class Actor:
     def __post_init__(self):
         # An actor made from another one (`replace`) starts from its plain figure.
         drawn = getattr(self.figure, "plain", self.figure)
-        self.looks = {} if self.palette else {name: colours(SWAPS[RECOLOURED[self.name]][0], palette) for name, palette in looks_of(self.name).items()}
-        self.marks = recolour.Marks({name: C[name] for look in self.looks.values() for name in look}) if self.looks else None
-        wears = self.marks.colours if self.marks else self.palette
-        if not wears:
+        self.marks, self.looks = (None, {}) if self.palette else marks_of(self.name)
+        self.wears = self.marks.colours if self.marks else self.palette        # what the pen draws with, in place of the plain colours
+        if not self.wears:
             self.figure = drawn
             return
         def painted(*a, **k):
-            with worn(wears): return drawn(*a, **k)
+            with worn(self.wears): return drawn(*a, **k)
         painted.plain = drawn
         self.figure = painted
+
+    def dressed(self, other):
+        """``other``, a form that is drawn in a row of this one, in the colours of this one."""
+        return replace(other, name=self.name, palette=self.palette)
 
     # ---- drawing
 
@@ -97,15 +114,9 @@ class Actor:
         size_px = (int(self.frame[0] + left + right) * S, int(self.frame[1] + top + bottom) * S); canvas = rigdoc.raster_input_canvas(size_px) if to_read else Image.new("RGBA", size_px)
         for parts, v, size, tint in figures:
             for part in parts:
-                svg, k = self.marks.real(part.svg) if self.marks else part.svg, S / self.scale * size
-                made = picture(svg, part.reach, k)
+                made = marked(part, S / self.scale * size, self.marks, 1.0 - tint[3] if tint else 1.0)
                 if made is None: continue
-                im, pivot = made; paint = {}
-                if self.marks and self.marks.in_art(part.svg):
-                    left_of, above = round(-part.reach[0] * k - pivot[0]), round(-part.reach[1] * k - pivot[1])
-                    paint = dict(family=self.marks.family(part.svg), paint=partial(
-                        self.marks.amounts, part.svg, partial(raster, reach=part.reach, scale=k),
-                        (left_of, above, left_of + im.width, above + im.height), 1.0 - tint[3] if tint else 1.0))
+                im, pivot, paint = made
                 if tint:
                     flat = Image.new("RGBA", im.size, tint[:3] + (255,)); flat.putalpha(im.getchannel("A")); im = Image.blend(im, flat, tint[3])
                 x, y = self.on_frame(v, part.point); x = self.frame[0] / 2 + (x - self.frame[0] / 2) * size; y = self.ground + (y - self.ground) * size
@@ -158,9 +169,7 @@ class Actor:
         if self.ground_steps:
             travel = stride.travel(self.pixels / self.scale, sprint=any(r[0] == "sprint" for r in rows))
         book = publish_rig_flipbook(self.name, rows, self.frame_of, outputs, transform, out_dir, gait_cycle_px=travel)
-        if self.looks and outputs.get("flipbook") is not None:
-            (out_dir / recolour.LOOKS).mkdir(exist_ok=True)
-            recolour.write(outputs["flipbook"], self.marks, self.looks, out_dir / recolour.LOOKS)
+        write_looks(outputs, out_dir, self.marks, self.looks)
         return [Path(outputs[k]) for k in KEYS if outputs.get(k)] + list(book.values())
 
     def render_canonical(self, out_dir):

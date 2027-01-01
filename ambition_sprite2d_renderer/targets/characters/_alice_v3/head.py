@@ -16,6 +16,7 @@ import io, math
 from dataclasses import dataclass, field, replace
 from PIL import Image
 
+from ....authoring.recolour import is_mark
 from .._cast.palette import C, register
 
 # ---- measures ---------------------------------------------------------------
@@ -106,6 +107,12 @@ SHADE = dict(hair_sh=.8, hair_lt=1, red=1, skin_sh=.42, coat_sh=.4, boot_sh=.35,
 def mix(a, b, k):
     a, b = C.get(a, a), C.get(b, b); return '#' + ''.join(f'{round(int(a[i:i + 2], 16) * (1 - k) + int(b[i:i + 2], 16) * k):02x}' for i in (1, 3, 5))
 
+def shaded(d, fill, shade, k):
+    """A path in ``mix(fill, shade, k)``. Two marks (``recolour``) have no mix: one is then drawn over the other, with ``k`` as its opacity."""
+    a, b = C.get(fill, fill), C.get(shade, shade)
+    if a != b and 0 < k < 1 and (is_mark(a) or is_mark(b)): return f'<path d="{d}" fill="{a}"/><path d="{d}" fill="{b}" fill-opacity="{k}"/>'
+    return f'<path d="{d}" fill="{mix(fill, shade, k)}"/>'
+
 class OnFace:
     """What is drawn inside is cut to the outline of the face, and the outline is drawn again over it. So no eye,
     brow or mouth can leave her face, whatever the expression."""
@@ -122,7 +129,7 @@ class Pen:
         d = smooth(pts); Pen.count += 1; k = f'k{Pen.count}'
         self.out.append(f'<path d="{d}" fill="{C.get(fill, fill)}"/>')
         if shades:
-            self.out.append(f'<clipPath id="{k}"><path d="{d}"/></clipPath><g clip-path="url(#{k})">' + ''.join(f'<path d="{smooth(p)}" fill="{mix(fill, f, SHADE.get(f, .45))}"/>' for p, f in shades) + '</g>')
+            self.out.append(f'<clipPath id="{k}"><path d="{d}"/></clipPath><g clip-path="url(#{k})">' + ''.join(shaded(smooth(p), fill, f, SHADE.get(f, .45)) for p, f in shades) + '</g>')
         if line: self.out.append(f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="{self.line}"/>')
     def mark(self, pts, colour=INK, width=None):
         self.out.append(f'<path d="{smooth(pts, False)}" fill="none" stroke="{C.get(colour, colour)}" stroke-width="{width or self.fine}"/>')
