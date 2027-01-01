@@ -280,6 +280,16 @@ _row("grab", 0.32, 6, _strike(
                _lunge(-28.0, 22.0), {"body_tilt": 12.0, "root_x": 4.0}),
     follow={"off_upper": -60.0, "off_fore": -70.0, "body_tilt": 6.0},
 ))
+# Carry the sword behind the hip. The free hand takes the collar.
+_row("grab_dash", 0.553, 11, _strike(
+    0.553, (0.103, 0.153),
+    windup=_merge(_lunge(-16.0, 30.0), {"off_upper": 14.0, "off_fore": -68.0, "body_tilt": 16.0, "sword_upper": 48.0, "weapon": 73.0}),
+    hit=_merge(_lunge(-46.0, 38.0), {"off_upper": -79.0, "off_fore": -79.0,
+               "sword_upper": 82.0, "sword_fore": 64.0, "weapon": 166.0,
+               "body_tilt": 20.0, "root_x": 6.0, "mouth_open": 0.6}),
+    follow=_merge(_lunge(-32.0, 26.0), {"off_upper": -50.0, "off_fore": -98.0,
+                  "sword_upper": 52.0, "sword_fore": 22.0, "weapon": 112.0, "body_tilt": 8.0}),
+))
 # The pummel: the pommel to the held one's head.
 _row("pummel", 0.13, 3, _held(
     0.13,
