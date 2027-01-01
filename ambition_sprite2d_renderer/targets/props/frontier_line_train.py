@@ -110,6 +110,17 @@ def coach(tag, number):
         freight_gangway(c, x1, x1 + GANGWAY)
         with ink(c) as p:
             join(p, x1)
+            # The top of the brake wheel is the step between the roofs.
+            x, y = x1 + GANGWAY / 2, 556
+            p.line([(x, FLOOR), (x, y)], RAIL_INK, 6)
+            p.line([(x - 1, FLOOR - 1), (x - 1, y)], STEEL_LIGHT, 2)
+            rim = [(x + 10 * math.cos(t), y + 10 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 31)]
+            for spoke in range(0, 30, 5):
+                p.line([(x, y), rim[spoke]], RAIL_INK, 3)
+                p.line([(x, y), rim[spoke]], BRASS, 1.5)
+            p.line(rim, RAIL_INK, 5)
+            p.line(rim, BRASS, 2.5)
+            p.disk((x, y), 3.5, LINE_CREAM, RAIL_INK, 1.5)
             if number == 1:
                 coupler(p, x0, -1)
 
