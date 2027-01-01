@@ -2100,8 +2100,8 @@ def _victor():
     p = _person("victor", 185.0, girth=0.4)
     K, P = p.K, p.P
     skin = BROWN
-    COAT, COAT_DARK, COAT_LIGHT = (96, 118, 146, 255), (62, 78, 106, 255), (140, 162, 188, 255)
-    SCARF, SCARF_DARK, SHIRT, TROUSER, TROUSER_DARK = (232, 190, 84, 255), (176, 124, 52, 255), (240, 238, 232, 255), (62, 64, 80, 255), (42, 42, 58, 255)
+    COAT, COAT_DARK, COAT_LIGHT = (138, 53, 76, 255), (79, 31, 53, 255), (190, 100, 112, 255)
+    SCARF, SCARF_DARK, SHIRT, TROUSER, TROUSER_DARK = (126, 227, 197, 255), (28, 121, 118, 255), (240, 238, 232, 255), (62, 64, 80, 255), (42, 42, 58, 255)
     HAIR, GLASS, GLASS_DARK = (34, 30, 34, 255), (190, 232, 250, 255), (70, 110, 150, 255)
     top = p.b.neck[1] - 2.0
 
@@ -2109,7 +2109,7 @@ def _victor():
         # A long coat, buttoned, and a scarf with one end down his front.
         K.line(d, [K.at(6.0, top + 4.0), K.at(7.4 + hf * 0.6, 28.0)], COAT_DARK, 0.8)
         for y in (-20.0, -10.0, 0.0, 10.0):
-            K.oval(d, K.at(4.2, y), 1.0, 1.0, COAT_DARK)
+            K.oval(d, K.at(4.2, y), 1.0, 1.0, GOLD, COAT_DARK, 0.45)
         K.poly(d, [K.at(0.6, top + 1.0), K.at(6.4, top + 1.0), K.at(6.0, -12.0), K.at(1.6, -11.4)], SCARF)
         for y in (-22.0, -17.0):
             K.line(d, [K.at(1.2, y), K.at(6.2, y - 0.4)], SCARF_DARK, 0.7)
@@ -2154,7 +2154,7 @@ def _victor():
     def front_coat(d) -> None:
         K.line(d, [K.at(0.0, top + 4.0), K.at(0.0, 30.0)], COAT_DARK, 0.8)
         for y in (-20.0, -10.0, 0.0, 10.0):
-            K.oval(d, K.at(-2.0, y), 1.0, 1.0, COAT_DARK)
+            K.oval(d, K.at(-2.0, y), 1.0, 1.0, GOLD, COAT_DARK, 0.45)
         K.poly(d, [K.at(1.0, top + 1.0), K.at(6.0, top + 1.0), K.at(5.6, -12.0), K.at(1.6, -11.4)], SCARF)
         for y in (-22.0, -17.0):
             K.line(d, [K.at(1.2, y), K.at(5.8, y - 0.4)], SCARF_DARK, 0.7)
@@ -2277,7 +2277,7 @@ def _victor():
                             | ((np.abs(u) > 100.0) & (v < 6.0)), hair_colour=HAIR, hair_shade=mix(HAIR, WHITE, 0.15), volumes=[crop])
         # His long coat, buttoned, a line down its front, a scarf end down it,
         # a pocket, the seam at his back.
-        trunk3 = C.auto_trunk(p, [W.Down(0.0, top + 4.0, 30.0, COAT_DARK, width=0.4), W.Buttons(-11.0, -20.0, 10.0, 4, 1.0, COAT_DARK),
+        trunk3 = C.auto_trunk(p, [W.Down(0.0, top + 4.0, 30.0, COAT_DARK, width=0.4), W.Buttons(-11.0, -20.0, 10.0, 4, 1.0, GOLD),
                                   W.Strip(20.0, top + 1.0, -11.6, 2.4, SCARF), W.Across(8.0, 32.0, -22.0, SCARF_DARK, width=0.35),
                                   W.Across(8.0, 32.0, -17.0, SCARF_DARK, width=0.35), W.Across(-50.0, -15.0, 6.0, COAT_DARK),
                                   W.Down(180.0, top + 4.0, 30.0, COAT_DARK)])
