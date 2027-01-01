@@ -28,18 +28,50 @@ def _oiler(module):
                      .replace("three_quarter", "front_3q") for f in files}
 
 
+def _svg(module):
+    view = module._prepared().binding.rig_view
+    for name, _, _ in module._doc().rows():
+        yield name, {view}
+
+
+def _scout(module):
+    for name, count, _ in module.ROWS:
+        row, _ = module._row(name)
+        views = set()
+        for frame in range(count):
+            if frame in module.FRONT_FRAMES.get(row, ()):
+                views.add("front")
+            elif row in module.BACK_ROWS or frame in module.BACK_FRAMES.get(row, ()):
+                views.add("back")
+            elif row in module.PURE_SIDE_ROWS:
+                views.add("side")
+            else:
+                views.add("front_3q")
+        yield name, views
+
+
 def rows(targets=()):
     """Use the same motion libraries and view selection as publication."""
     from ..targets.characters import (
         alice_v2, bob_v2, clause, eve_sculpted, fia, floyd, geppetto,
         mallory_analyst, mallory_heart_of_gold, mallory_malice, oiler,
-        townsfolk, wren, wren_hooded,
+        townsfolk, wren, wren_hooded, director, medic, officer, officer_buff,
+        performer, player_robot_v3, player_robot_v3_costumes, pointed_polygon, projectile_polygon,
+        pugnacious_polygon, void_pointed_polygon, void_projectile_polygon,
+        void_pugnacious_polygon,
     )
     named = {m.TARGET_NAME: m for m in (
         eve_sculpted, floyd, mallory_analyst, mallory_heart_of_gold, mallory_malice,
     )}
     band = {m.TARGET_NAME: m for m in (clause, geppetto, wren, wren_hooded)}
     custom = {bob_v2.TARGET_NAME: (bob_v2, _bob), oiler.TARGET_NAME: (oiler, _oiler)}
+    for name in (player_robot_v3.TARGET_NAME, *player_robot_v3_costumes.TARGETS):
+        custom[name] = (player_robot_v3, _scout)
+    for module in (director, medic, officer, officer_buff, performer, pointed_polygon,
+                   projectile_polygon, pugnacious_polygon):
+        custom[module.TARGET_NAME] = (module, _svg)
+    for module in (void_pointed_polygon, void_projectile_polygon, void_pugnacious_polygon):
+        custom[module.VOID.target] = (module.VOID.source, _svg)
     available = (named.keys() | fia.TARGETS.keys() | townsfolk.TARGETS.keys()
                  | band.keys() | custom.keys() | {alice_v2.TARGET_NAME})
     missing = sorted(set(targets) - available)
