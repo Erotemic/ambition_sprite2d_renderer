@@ -186,6 +186,7 @@ BEATS = {
     'air_down': (0.12, 0.335, 0.58),
     'special_side': (0.29, 0.528, 0.72),
     "grab": (0.12, 0.34, 0.62),
+    "grab_dash": (0.09, 0.20, 0.51),
     "pummel": (0.10, 0.30, 0.60),
     "getup_attack": (0.14, 0.34, 0.62),
     "ledge_attack": (0.14, 0.34, 0.62),
@@ -586,6 +587,14 @@ register("grab", action({"lean": -8, "quill": 0, "book": 0,
                          "nu": -39, "ne": 74},
                         GRAB, {"lean": 5, "nu": 27, "ne": 11},
                         sway=1), 7, 68)
+register("grab_dash", action(
+    {**GRAB, "lean": 10, "nu": 104, "ne": 28, "fu": 24, "fe": -46,
+     "nf": air("near", 5, -9, -14), "ff": ground("far", -10)},
+    {**GRAB, "lean": 26, "x": 9, "y": 7, "nu": 9, "ne": -5, "fu": -15,
+     "nf": ground("near", 31), "ff": ground("far", -25), "queue": 20},
+    {**GRAB, "lean": 16, "x": 6, "y": 6, "nu": 29, "ne": -12,
+     "ff": air("far", -13, -6, 21), "queue": 8},
+    sway=1, flutter=5), 11, 44)
 register("grab_hold", hold({**GRAB, "nu": 17, "ne": 40,
                             "fu": 24, "fe": 30}, sway=1), 7, 110, True)
 register("pummel", action({**GRAB, "x": -5, "nu": -55, "ne": 95},
@@ -924,7 +933,7 @@ register("tech_roll", B.clip([
 #: the lowest paint of each frame is on the ground line.
 #: The knockdown and the getups went through the floor (a body turned about
 #: its hips puts its head below them) and are planted too.
-PLANTED = ("hit_high", "hit_mid", "hit_low", "prone_face_up", "prone_face_down",
+PLANTED = ("grab_dash", "hit_high", "hit_mid", "hit_low", "prone_face_up", "prone_face_down",
            "run_stop", "tech", "tech_roll", "teeter",
            "knockdown", "getup", "getup_roll", "getup_attack")
 
