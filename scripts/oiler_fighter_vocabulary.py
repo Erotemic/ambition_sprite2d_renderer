@@ -620,6 +620,17 @@ def _rows() -> Dict[str, Row]:
         tween(K(torso=20, head=-8, y=5, x=5, near=Arm(10, 0.94), far=Arm(18, 0.92), nf=Foot(13, 0, -8), ff=Foot(-10, 0, 22)), hold, 0.5),
         hold,
     ], 50, plant="each", face="stern")
+    drive = K(torso=14, head=-6, y=3, x=-3, near=Arm(132, 0.72), far=Arm(42, 0.8),
+              nf=Foot(1, 7, -14), ff=Foot(-6, 0, 16))
+    reach = K(torso=26, head=-10, y=8, x=7, near=Arm(11, 1.0), far=Arm(-6, 0.99),
+              nf=Foot(17, 0, -4), ff=Foot(-12, 0, 32))
+    brace = K(torso=21, head=-7, y=9, x=6, near=Arm(18, 0.9), far=Arm(1, 0.91),
+              nf=Foot(15), ff=Foot(-10, 3, 30))
+    rows["grab_dash"] = Row([
+        drive, tween(drive, reach, 0.24), tween(drive, reach, 0.71), reach,
+        tween(reach, brace, 0.36), brace, tween(brace, hold, 0.42), hold,
+        *(tween(hold, STAND, u) for u in (0.18, 0.5, 0.88, 1.0)),
+    ], 65, plant="each", face="stern")
     rows["grab_hold"] = Row([
         replace(hold, torso=hold.torso + 1.0 * s, y=hold.y + 0.5 * s) for s in _cycle(4)
     ], 140, loop=True, plant="each", face="stern", blink=[0, 1, 0, 0])

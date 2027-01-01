@@ -132,6 +132,7 @@ FIGHTER_ROWS: List[Tuple[str, int, int]] = [
     ("ledge_roll", 6, 60),
     ("ledge_jump", 5, 60),
     ("grab", 5, 50),
+    ("grab_dash", 12, 65),
     ("grab_hold", 4, 140),
     ("pummel", 4, 50),
     ("throw_forward", 6, 60),

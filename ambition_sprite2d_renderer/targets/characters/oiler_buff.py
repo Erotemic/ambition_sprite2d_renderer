@@ -33,7 +33,7 @@ BRAWLER_ROWS = {
     'throw_forward': (8, 46), 'throw_back': (10, 50), 'throw_up': (8, 50), 'throw_down': (8, 50),
 }
 #: His own rows, which the caster has no use for.
-OWN_ROWS = ('jab_2', 'jab_3', 'special_air', 'special_air_side', 'grab_dash')
+OWN_ROWS = ('jab_2', 'jab_3', 'special_air', 'special_air_side')
 #: A charging smash draws its own windup, frozen (Melee's model), so he has
 #: no shared ``smash_charge`` row: it would show one smash's windup for all.
 BASE_ROWS = [(name, *BRAWLER_ROWS.get(name, (frames, ms))) for name, frames, ms in oiler.BASE_ROWS

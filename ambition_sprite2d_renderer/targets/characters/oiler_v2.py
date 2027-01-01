@@ -55,6 +55,14 @@ SHARED = {
 #: The strike of a row is at the same frames as in the kept motion, and it goes to the same side: the hit areas of the game are there.
 MOVES = {
     **LEDGES, **SHARED,
+    "grab_dash": (
+        Key(0, BACK_LOW, GUARD_FAR, STEP, 10, 18),
+        Key(2, OUT_LOW, OUT, SPLIT, 19, 34),
+        Key(3, OUT, OUT_HIGH, LUNGE, 23, 40),
+        Key(5, OUT_LOW, OUT, SPLIT, 18, 48),
+        Key(7, TUCKED, GUARD_FAR, STEP, 9, 24),
+        Key(11, **REST),
+    ),
     "jab": (Key(0, COCKED, GUARD_FAR, STAND, -4), Key(1, OUT, TUCKED, STEP, 7), Key(3, OUT, TUCKED, STEP, 8), Key(5, OUT_LOW, TUCKED, STEP, 3), Key(7, **REST)),
     "attack_side": (Key(0, COCKED, OUT, STEP, -7), Key(1, OUT, BACK, LUNGE, 12), Key(3, OUT, BACK, LUNGE, 11), Key(5, OUT_LOW, BACK_LOW, STEP, 6), Key(7, **REST)),
     "attack_up": (Key(0, BACK_LOW, OUT_LOW, STEP, 8, 26), Key(1, BACK, OUT_HIGH, STEP, 0), Key(2, BACK_LOW, UP, STAND, -7), Key(3, BACK_LOW, UP, STAND, -8), Key(5, BACK_LOW, OUT_HIGH, STAND, -2), Key(7, **REST)),
