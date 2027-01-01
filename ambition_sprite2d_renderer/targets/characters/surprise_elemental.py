@@ -52,7 +52,7 @@ HOLD_END = B + REVEAL_HOLD_S / TOTAL
 # `perch` is the row for a flyer that keeps still, and `fly` for one that moves.
 # `fight_idle` is the row for a body near its foe.
 ROWS = [('idle', 44, 70), ('perch', 44, 70), ('fight_idle', 20, 65), ('fly', 20, 50), ('walk', 20, 50), ('run', 20, 40),
-        ('notice', 13, 40), ('windup', 13, 34), ('attack_side', 41, 33),
+        ('notice', 13, 40), ('windup', 13, 34), ('attack_side', 41, 33), ('attack_down', 41, 33),
         ('hit', 9, 55), ('death', 34, 55), ('death_idle', 1, 200)]
 LOOPS = {'idle', 'perch', 'fight_idle', 'fly', 'walk', 'run'}
 TRAITS = ['enemy', 'art', 'elemental', 'paper', 'surprise', 'floating']
@@ -129,7 +129,7 @@ def pose(anim, i, n, boxed=False):
     if anim == 'windup':
         c = k((0,0),(.8,1),(1,1))
         return Pose(coil=c, alarm=.12*t, open=.22*(1-c), size=SMALL+(TIGHT-SMALL)*c, ink=.92-.70*c)
-    if anim == 'attack_side':
+    if anim in ('attack_side', 'attack_down'):
         c = k((0,0),(.8*A,1),(A-.012,1),(A+.013,0),(1,0))
         return Pose(cycle=0.,
             open=k((0,.22),(.8*A,0),(A-.012,0),(A+.013,1),(HOLD_END,1),(1,.22)), coil=c,
@@ -440,11 +440,15 @@ def _creature(anim,q):
     o,c,h=q.open,q.coil,q.strike
     flow=math.sin(q.cycle); flow2=math.cos(q.cycle)
     z=q.size
+    drop = anim == 'attack_down'
     cx=CX+5*q.move+10*h-10*c-7*q.hurt
     cy=CY+3.*flow*(1-q.box)+8*c-7*h
     # It comes up out of the mouth of its box, and goes down into it.
     cy=mix((cy,0.),(BODY_BOX[3]-58-92*z*(1-q.down)-q.hop,0.),smoothstep(q.box))[0]
     tilt=7*q.move+3.5*flow-18*c+7*h-15*q.hurt+q.turn
+    if drop:
+        # Rise as the folds close. Both hands open below the mask.
+        cx,cy,tilt=CX,CY-14*c-8*h,0.
     def P(x,y):
         u,v=rot((z*x*(1+.09*c),z*y*(1-.13*c)),tilt)
         return (cx+u,cy+v)
@@ -453,9 +457,12 @@ def _creature(anim,q):
     _streamer(f,P,(1,50+4*o),q,q.cycle)
     far_closed=[(-14,32),(-27,37),(-34,30),(-30,40),(-38,42)]
     far_open=[(-18,28),(-38,18),(-46,-2),(-62,-8),(-74,-30)]
+    if drop:
+        far_closed=[(-14,32),(-39,24),(-30,12),(-42,8),(-38,0)]
+        far_open=[(-18,28),(-46,49),(-29,45+18*h),(-42,57+23*h),(-21,60+38*h)]
     far=[mix(a,b,o) for a,b in zip(far_closed,far_open)]
     _ribbon(f,P,far,[8,8,9,8,6],TEAL,NAVY)
-    _hand(f,P,far[-1],.62+.34*o,206+28*o,.86+.24*o,True)
+    _hand(f,P,far[-1],.62+.34*o,(250-146*o if drop else 206+28*o),.86+.24*o,True)
     # The crest is a fan in the order of the rainbow. The short leaves between
     # the long ones are seen when it opens.
     for j,(a,b,color,dark) in enumerate(((-152,-160,ROSE,BERRY),(-121,-124,SUN,OCHRE),(-88,-88,CORAL,(176,56,92,255)),(-55,-52,CYAN,TEAL),(-24,-16,VIOLET,PURPLE))):
@@ -485,11 +492,14 @@ def _creature(anim,q):
         near_open=[(22,31),(44+4*h,41-6*h),(54+11*h,28-10*h),(70+13*h,41-14*h),(88+25*h,31-12*h)]
     else:
         near_open=[(22,31),(44,42),(56,22),(74,32),(92+12*h,14)]
+    if drop:
+        near_closed=[(-x,y) for x,y in far_closed]
+        near_open=[(-x,y) for x,y in far_open]
     near=[mix(a,b,o) for a,b in zip(near_closed,near_open)]
     _ribbon(f,P,near,[8,9,10,9,7],ROSE,BERRY)
     _ruff(f,P,o,c,q.cycle,True)
     _face(f,P,q)
-    _hand(f,P,near[-1],.62+.46*o,-14-6*h-26*c,.86+.19*o)
+    _hand(f,P,near[-1],.62+.46*o,(-70+146*o if drop else -14-6*h-26*c),.86+.19*o)
 
     # A handful of paper chips with motion tied to the unfolding. These are
     # visual accents, not collision geometry. Use a short, strong ink swoosh.
@@ -500,7 +510,11 @@ def _creature(anim,q):
             size=(4.0+2.0*(j%3))*life
             pts=[add((x,y),rot(v,a+130*u)) for v in [(-size,-size*.42),(size*.8,-size*.42),(size,size*.42),(-size*.65,size*.65)]]
             _fill(f,P,pts,col,INK,.8)
-        if h>.18:
+        if h>.18 and drop:
+            for side in (-1,1):
+                x,y=side*56,near[-1][1]
+                _fill(f,P,[(x-3,y-24*h),(x+2,y-17*h),(x,y+4)],SUN,None)
+        elif h>.18:
             # Accent the moving hand without placing rays ahead of the hitbox.
             # The parallel tapered strokes follow the direction of extension.
             for j,(dx,dy) in enumerate(((0,-26),(8,-33),(-4,28))):
