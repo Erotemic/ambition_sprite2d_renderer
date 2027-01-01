@@ -99,7 +99,8 @@ def test_every_member_is_checked_and_old_bundles_keep_their_bytes(tmp_path):
     assert original.read_bytes() == b"old"
     assert store.paths()["sprites/one.png"].read_bytes() == b"new"
     store.paths()["sprites/one.png"].write_bytes(b"damaged")
-    assert store.integrity(second) == [{"code": "changed-output", "path": "sprites/one.png"}]
+    assert not store.integrity(second), "a selection does not read the pictures again"
+    assert store.integrity(second, deep=True) == [{"code": "changed-output", "path": "sprites/one.png"}]
 
 
 @pytest.mark.parametrize("missing", [False, True])

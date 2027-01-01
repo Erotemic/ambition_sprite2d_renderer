@@ -214,7 +214,7 @@ class Store:
                     raise
                 # The staged bytes match this bundle's recorded digests.
                 # Replace each damaged member atomically at its existing path.
-                defects = {defect["path"] for defect in self.integrity(key)}
+                defects = {defect["path"] for defect in self.integrity(key, deep=True)}
                 for logical, row in rows.items():
                     member = row["path"]
                     target = destination / member
@@ -265,10 +265,15 @@ class Store:
                     linked += 1
         return {"linked": linked}
 
-    def integrity(self, key: str, *, deep: bool = True, hashes=None) -> list[dict]:
+    def integrity(self, key: str, *, deep: bool = False, hashes=None) -> list[dict]:
+        """The members of a bundle that are absent.
+
+        Only ``deep`` reads each picture again to compare its digest. Do not use
+        it to select work: for the whole cast it read 8 GB before the first
+        sprite was drawn. It is for `audit`, and for a bundle under repair."""
         return self._integrity(key, self.bundle(key), deep=deep, hashes=hashes)
 
-    def _integrity(self, key: str, manifest: dict, *, deep: bool = True, hashes=None) -> list[dict]:
+    def _integrity(self, key: str, manifest: dict, *, deep: bool = False, hashes=None) -> list[dict]:
         """Check members of a manifest that the caller has already verified."""
         defects = []
         for logical, item in manifest["files"].items():
@@ -291,7 +296,7 @@ class Store:
         digest: the deep check that selection does not make. For a release or
         a doubt, not for each publication."""
         return {unit: defects for unit, key in sorted(self.selected()["bundles"].items())
-                if (defects := self.integrity(key, hashes=hashes))}
+                if (defects := self.integrity(key, deep=True, hashes=hashes))}
 
     def publish(self, replacements: dict[str, str], base, *, replace: bool = False, only_missing=False,
                 refresh_units=(), observe=None, require_base=False) -> dict:

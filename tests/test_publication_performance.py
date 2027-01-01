@@ -83,14 +83,14 @@ def test_portrait_edit_can_restore_an_accepted_sheet(tmp_path):
     assert not retry.exists()
 
 
-def test_history_reuse_is_deterministic_and_checks_payloads(tmp_path):
+def test_history_reuse_is_deterministic_and_skips_absent_files(tmp_path):
     store = Store(tmp_path / "store")
     current = sorted([accept(store, tmp_path, "one", value, recipe()) for value in (b"a", b"b", b"c")])
     stale = accept(store, tmp_path, "one", b"stale", possibly_stale())
     selected = store.publish({"target:one": stale}, None)
-    # A damaged first candidate cannot hide another valid historical bundle.
+    # An absent file of the first candidate cannot hide another valid historical bundle.
     first = store.bundle(current[0])["files"]["sprites/full/one.png"]["path"]
-    (store.root / "bundles" / current[0] / first).write_bytes(b"damaged")
+    (store.root / "bundles" / current[0] / first).unlink()
     bad = store.root / "bundles" / ("0" * 64)
     bad.mkdir()
     (bad / "manifest.json").write_text("not json")
