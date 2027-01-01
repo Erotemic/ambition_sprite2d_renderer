@@ -225,11 +225,12 @@ def lake(p):
 
 @picture
 def shore(p):
-    p.form("M 14,96 Q 40,66 92,66 Q 120,68 132,96 Z", GRASS)
-    p.form("M 100,97 Q 108,80 150,80 Q 184,80 188,97 Z", (20, 92, 132), lambda: p.line("M 124,90 q 8,-6 16,0 t 16,0 t 16,0", 3, CYAN))
-    p.form(poly([(54, 72), (60, 20), (76, 20), (82, 72)]), PAPER, lambda: [p.fill(box(40, y, 100, y + 11), BLUE) for y in (30, 52)])
-    p.form(box(56, 8, 80, 22, 3), LAMP)
-    p.form(poly([(52, 10), (68, -4), (84, 10)]), BLUE)
+    """The road comes down a green bluff, in steps, to the water."""
+    p.form("M 96,97 Q 104,80 150,79 Q 186,79 190,97 Z", (20, 92, 132), lambda: [p.line(f"M {x},{y} q 7,-6 14,0 t 14,0", 3, CYAN) for x, y in ((122, 88), (152, 92))])
+    p.form("M 10,97 V 48 Q 12,40 24,40 H 64 V 54 H 86 V 68 H 108 V 82 H 128 V 97 Z", (176, 122, 84), lambda: [
+        p.line(f"M {a},{y} H {b}", 11, GRASS) for a, b, y in ((8, 64, 42), (64, 86, 56), (86, 108, 70), (108, 130, 84))])
+    p.form(box(32, 20, 39, 42), WOOD, ink=3)
+    p.crown(35, 16, 18, (246, 156, 186))
 
 
 @picture
@@ -411,9 +412,15 @@ def workshop_deeps(p):
 
 
 @picture
-def bar(p):
-    p.form("M 62,20 H 138 L 104,60 V 84 H 124 V 92 H 76 V 84 H 96 V 60 Z", GLASS, lambda: p.fill(poly([(72, 32), (128, 32), (100, 62)]), MAGENTA))
-    p.form(oval(126, 20, 10), LEAF, ink=3, shade=2)
+def cafe(p):
+    """A cup of coffee, with a brush in it by mistake."""
+    p.rod("M 92,52 L 126,10", WOOD, 4, 2.6)
+    p.form("M 118,20 C 116,8 126,2 134,0 C 136,10 132,20 123,25 Z", MAGENTA, ink=3, shade=2)
+    p.form("M 132,46 C 158,42 158,74 128,72 L 130,64 C 144,66 146,52 131,54 Z", PAPER, ink=3)
+    p.form("M 62,40 H 134 C 134,66 126,84 98,84 C 70,84 62,66 62,40 Z", PAPER, lambda: p.fill(box(60, 40, 136, 49), (118, 76, 52)))
+    p.form("M 44,86 H 152 Q 146,96 98,96 Q 50,96 44,86 Z", CYAN)
+    for x in (74, 88):
+        p.line(f"M {x},32 q -7,-8 0,-15 q 7,-7 0,-14", 4, PAPER)
 
 
 @picture

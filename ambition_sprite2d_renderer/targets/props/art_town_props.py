@@ -639,7 +639,7 @@ def old_trunk(top):
 
 HOUSES: Dict[str, House] = {
     "ultramarine_a": House("ultramarine", 144, 2, -1, mural=True), "ultramarine_b": House("ultramarine", 112, 3, 1),
-    "ultramarine_salon": House("ultramarine", 224, 2, 1, mural=True, board=True), "ultramarine_bar": House("ultramarine", 176, 2, -1, portal=0, board=True),
+    "ultramarine_salon": House("ultramarine", 224, 2, 1, mural=True, board=True), "ultramarine_cafe": House("ultramarine", 176, 2, -1, portal=0, board=True),
     "lawngreen_a": House("lawngreen", 128, 1, -1), "lawngreen_b": House("lawngreen", 176, 2, 1, mural=True),
     "offwhite_press": House("offwhite", 224, 2, -1, portal=0, board=True), "offwhite_rival": House("offwhite", 160, 3, 1, board=True), "offwhite_books": House("offwhite", 128, 2, 1),
     "crimson_a": House("crimson", 128, 2, -1), "crimson_b": House("crimson", 160, 3, 1),
