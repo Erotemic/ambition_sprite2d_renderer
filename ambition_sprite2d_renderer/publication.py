@@ -932,6 +932,9 @@ def inventory(*, deep=False, requested=None, include_atlases=True) -> dict:
             has_tier = any(p.startswith(TIERS[tier] + "/") for p in members)
             unit["status"]["tiers"][tier] = {"state": state if has_tier else "missing", "missing": [], "components": {}}
         units[unit["id"]] = unit
+    # A library with no atlas sources publishes no atlas.
+    if include_atlases and units.keys().isdisjoint(pack_parents(report).values()):
+        include_atlases = False
     for tier in TIERS if include_atlases else ():
         uid = "atlas:"+tier
         key = selected["bundles"].get(uid)
