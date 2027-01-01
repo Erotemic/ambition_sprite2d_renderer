@@ -1632,7 +1632,7 @@ def generate_parallax_variants(
     from ambition_sprite2d_renderer.content_library import parallax_dir, quality_role
     published = {}
     selected_outputs = os.environ.get("AMBITION_QUALITY_OUTPUTS")
-    selected_outputs = json.loads(selected_outputs) if selected_outputs is not None else None
+    selected_outputs = json.loads(Path(selected_outputs).read_text()) if selected_outputs is not None else None
     if tier_roots and selected_outputs is None:
         from .publication import store_root
         from .publication_store import Store
