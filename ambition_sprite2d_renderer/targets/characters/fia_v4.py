@@ -145,8 +145,7 @@ class Fia(Actor):
     def earlier(self):
         """The form that she changes from, in the same palette (``cast_swaps``)."""
         name = self.name if self.name in BEFORE else self.name.rsplit("_", 1)[0]
-        before = actor(BEFORE[name])
-        return replace(before, palette=self.palette) if self.palette else before
+        return self.dressed(actor(BEFORE[name]))
 
     def change(self, index, count):
         """Into this look from the look before it."""

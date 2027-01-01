@@ -37,7 +37,8 @@ SWAPS = {
 }
 #: The targets that are drawn once for all their palettes: a palette is published
 #: as masks and colours (``authoring/recolour.py``), and not as its own pictures.
-RECOLOURED = {"eve_v2": "eve"}
+RECOLOURED = {"alice_v3": "alice", "bob_v2": "bob", "eve_v2": "eve", "fia_v4": "fia", "galwah_v2": "galwah", "oiler_v2": "oiler", "oiler_buff_v2": "oiler",
+              "mallory_v2": "mallory", "mallory_malice_v2": "chaos", "mallory_heart_of_gold_v2": "heart"}
 _forms = ("crimson", "azure", "jade", "amber")
 TEAMS = {"alice": ("rose", "sapphire", "meadow", "honey"), "bob": ("ember", "arctic", "forest", "amber"), "eve": ("ember", "sea", "moss", "sun"), "fia": ("crimson", "navy", "olive", "gold"), "galwah": ("wine", "royal", None, "amber"),
          "oiler": ("brick", None, "jade", "amber"), "earl": ("red", None, "green", "amber"), "mallory": _forms, "chaos": _forms, "heart": _forms}

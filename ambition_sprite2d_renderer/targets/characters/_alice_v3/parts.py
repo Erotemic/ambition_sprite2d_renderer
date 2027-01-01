@@ -11,7 +11,7 @@ from __future__ import annotations
 import io
 import math
 from dataclasses import dataclass, replace
-from functools import lru_cache
+from functools import lru_cache, partial
 from types import SimpleNamespace
 
 import resvg_py
@@ -240,6 +240,20 @@ def _window(svg: str, reach: tuple, scale: float) -> tuple | None:
     left, top, right, bottom = found
     return (max(0, (left - AROUND_DRAFT) * DRAFT), max(0, (top - AROUND_DRAFT) * DRAFT),
             min(w, (right + AROUND_DRAFT) * DRAFT), min(h, (bottom + AROUND_DRAFT) * DRAFT))
+
+
+def marked(part: Part, scale: float, marks=None, share: float = 1.0):
+    """``picture`` of ``part``, and what a recording needs to know of its colours (``recolour.Marks``).
+
+    With ``marks``, the part is drawn with a mark for each colour that a look can change. The picture has the real colours.
+    ``share``: how much of the colours stays when a flash of light covers the part."""
+    made = picture(marks.real(part.svg) if marks else part.svg, part.reach, scale)
+    if made is None or not marks or not marks.in_art(part.svg):
+        return made and (*made, {})
+    image, pivot = made
+    left, top = (round(-part.reach[axis] * scale - pivot[axis]) for axis in (0, 1))
+    amounts = partial(marks.amounts, part.svg, partial(raster, reach=part.reach, scale=scale), (left, top, left + image.width, top + image.height), share)
+    return image, pivot, dict(family=marks.family(part.svg), paint=amounts)
 
 
 @lru_cache(maxsize=4096)

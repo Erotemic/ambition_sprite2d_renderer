@@ -19,7 +19,7 @@ from . import galwah as V1
 from ._alice_v3.parts import Part
 from ._cast.figure import drawn
 from ._cast.rig import way
-from ._cast.target import KEYS, TURN, Actor
+from ._cast.target import KEYS, TURN, Actor, write_looks
 from ._galwah_v2 import drawing, items, motion, moves, parts
 
 TARGET_NAME = "galwah_v2"
@@ -169,6 +169,7 @@ class Galwah(Actor):
                               actor_metadata=self.actor(), body_metrics_fn=self.body_metrics, pose_bodies="authored", sheet_tuning={"collision_scale": self.collision_scale}, animation_key_map={n: n for n in names},
                               attack_hitboxes={r: h for r, h in self.attack_hitboxes().items() if r in names}, pose_tracks=self.body_tracks([r[0] for r in rows]))
         book = publish_rig_flipbook(self.name, rows, self.frame_of, outputs, transform, out_dir)
+        write_looks(outputs, out_dir, self.marks, self.looks)
         return [Path(outputs[k]) for k in KEYS if outputs.get(k)] + list(book.values())
 
 

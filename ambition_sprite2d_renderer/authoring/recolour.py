@@ -44,15 +44,23 @@ _COLOUR = re.compile(r"(?<!\()#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b")
 _NAMED = re.compile(r'(?:fill|stroke|stop-color)="(?!none|url|#)')
 
 
-class Marks:
-    """The marks of the colours ``old`` (name -> hex) that a look can change."""
+def is_mark(colour: str) -> bool:
+    return _MARK.fullmatch(colour) is not None
 
-    def __init__(self, old: Mapping[str, str]) -> None:
-        self.old = dict(sorted(old.items()))
-        self.names = list(self.old)
+
+class Marks:
+    """The marks of the colours ``old`` (name -> hex) that one of ``looks`` can change.
+
+    Names that have one colour in the character and in each look are one mark, with the first name."""
+
+    def __init__(self, old: Mapping[str, str], looks: Mapping[str, Mapping[str, str]]) -> None:
+        first: Dict[tuple, str] = {}
+        same = {name: first.setdefault((old[name], *(look.get(name, old[name]) for look in looks.values())), name) for name in sorted(old)}
+        self.names = list(first.values())
+        self.old = {name: old[name] for name in self.names}
         if len(self.names) > 256:
             raise ValueError("a character can change 256 colours")
-        self.colours = {name: f"#01f0{index:02x}" for index, name in enumerate(self.names)}
+        self.colours = {name: f"#01f0{self.names.index(shown):02x}" for name, shown in same.items()}
         self.real = lru_cache(maxsize=4096)(self._real)
         self.in_art = lru_cache(maxsize=4096)(self._in_art)
 

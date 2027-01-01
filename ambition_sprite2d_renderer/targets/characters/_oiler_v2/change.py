@@ -5,7 +5,6 @@ fly off, and nothing is left on his chest.
 Back again: the big body draws in, light covers it, it shrinks, and the thin man straightens his coat.
 """
 import math
-from dataclasses import replace
 
 from .._alice_v3.parts import Part
 from .._cast.drawing import c
@@ -25,11 +24,6 @@ COLLAR = Pose(arms=((70, -70), (110, -110)), hands=("fist", "fist"))
 
 def ramp(t, a, b):
     k = max(0.0, min(1.0, (t - a) / (b - a))); return k * k * (3 - 2 * k)
-
-
-def _dressed(other, actor):
-    """The other form in the match colours of this one."""
-    return replace(other, palette=actor.palette) if actor.palette else other
 
 
 def _coat_half(p):
@@ -89,7 +83,7 @@ def _tear(look, v, k):
 def to_buff(thin, buff):
     """The row on the sheet of ``buff``. ``thin`` and ``buff`` give the two actors."""
     def frames(actor, t):
-        other = _dressed(thin(), actor); small = THIN_TO_BUFF
+        other = actor.dressed(thin()); small = THIN_TO_BUFF
         if t < .06: return [(*other.posed("idle", 0.0), small, None)]
         if t < .36:
             # He draws in, shakes, and swells, and then his clothes give way.
@@ -97,13 +91,13 @@ def to_buff(thin, buff):
             if pull > .05:
                 # Under his hands, which hold the two edges.
                 hands = next((n for n, part in enumerate(parts) if "arm" in part.track or "hand" in part.track), len(parts))
-                with worn(actor.palette or {}):
+                with worn(actor.wears):
                     parts = [*parts[:hands], _tear(look, v, pull), *parts[hands:]]
             return [(parts, v, small * (1 + .05 * ramp(t, .08, .2) + .10 * pull + (.012 if round(t * 17) % 2 else 0)), None)]
         if t < .86:
             # Out of them all at once, a little too large, and then he settles.
             grow = 1.07 - .19 * (1 - ramp(t, .34, .46)) - .07 * ramp(t, .50, .66); parts, v = actor.figure(actor.look("angry"), "front", ROAR)
-            with worn(actor.palette or {}):
+            with worn(actor.wears):
                 rags = _pieces(other.look("calm"), v, (t - .33) / .50) if t < .83 else []
             return [([*parts, *rags], v, grow, (255, 250, 236, .55) if t < .40 else None)]
         return [(*actor.posed("idle", 0.0), 1.0, None)]
@@ -113,7 +107,7 @@ def to_buff(thin, buff):
 def to_thin(thin, buff):
     """The row on the sheet of ``thin``."""
     def frames(actor, t):
-        other = _dressed(buff(), actor); big = 1 / THIN_TO_BUFF
+        other = actor.dressed(buff()); big = 1 / THIN_TO_BUFF
         if t < .08: return [(*other.posed("idle", 0.0), big, None)]
         if t < .52:
             light = ramp(t, .20, .36); shrink = ramp(t, .30, .52); body = other.figure(other.look("calm"), "front", GATHER); return [(*body, big * (1 - .2 * shrink), LIGHT + (light,) if light else None)]

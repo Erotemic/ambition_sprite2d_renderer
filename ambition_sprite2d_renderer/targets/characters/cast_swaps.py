@@ -32,15 +32,18 @@ def _module(target: str):
     return import_module(f"{__package__}.{target}")
 
 
-@lru_cache(maxsize=None)
-def _actor(who: str, target: str, palette: str):
+def _plain(target: str):
     module = _module(target)
     try:
-        plain = module.actor(target)
+        return module.actor(target)
     except TypeError:
-        plain = module.actor()
+        return module.actor()
+
+
+@lru_cache(maxsize=None)
+def _actor(who: str, target: str, palette: str):
     prefix, sets = SWAPS[who]
-    return replace(plain, name=f"{target}_{palette}", palette=colours(prefix, sets[palette]))
+    return replace(_plain(target), name=f"{target}_{palette}", palette=colours(prefix, sets[palette]))
 
 
 def _recoloured(target: str, look: str, out_dir: Path) -> list[Path]:
@@ -49,19 +52,19 @@ def _recoloured(target: str, look: str, out_dir: Path) -> list[Path]:
     if source is not None:
         return list(recolour.copied_sheet(target, look, source, out_dir).values())
     with TemporaryDirectory(prefix="ambition-look-") as made:
-        _module(target).actor(target).render(Path(made))
+        (_module(target) if target in BY_NAME else _plain(target)).render(Path(made))
         return list(recolour.copied_sheet(target, look, Path(made), out_dir).values())
 
 
 def _painted(what: str, who: str, target: str, palette: str, out_dir, **opts):
+    if what == "render" and target in RECOLOURED:
+        return _recoloured(target, f"{target}_{palette}", Path(out_dir))
     prefix, sets = SWAPS[who]
     if target in BY_NAME:
         # The module puts its colours in the table when it is loaded.
         module = _module(target)
         with worn(colours(prefix, sets[palette])):
             return getattr(module, what)(out_dir, target=f"{target}_{palette}", **opts)
-    if what == "render" and target in RECOLOURED:
-        return _recoloured(target, f"{target}_{palette}", Path(out_dir))
     actor = _actor(who, target, palette)
     return actor.render(out_dir, opts.get("rows")) if what == "render" else getattr(actor, what)(out_dir)
 

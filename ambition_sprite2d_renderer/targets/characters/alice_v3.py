@@ -27,6 +27,9 @@ from . import alice_v2 as V2
 from ._alice_v2_contacts import CONTACT_CUES
 from ._alice_v2_motion import ROWS as BASE_ROWS
 from ._alice_v3 import body, face as face_module, motion, parts
+from ._alice_v3.parts import marked
+from ._cast.palette import worn
+from ._cast.target import marks_of, write_looks
 from ._svg_fighter_effects import compose_rig_frame
 
 ROWS = (*BASE_ROWS, *motion.CHAIRS)
@@ -59,8 +62,8 @@ def on_frame(v, p):
 class AliceDocument:
     """Her motion with the interface that the effects, the hit shapes and the frame composer read from a rig document."""
 
-    def __init__(self, rows: Sequence[str] = ROWS, view: str | None = None, *, coat=True):
-        self.coat = coat
+    def __init__(self, rows: Sequence[str] = ROWS, view: str | None = None, *, coat=True, marks=None):
+        self.coat, self.marks = coat, marks
         self.view = view
         self.frame = dict(width=FRAME_W, height=FRAME_H, center_x=FRAME_CX, ground_y=FRAME_GROUND, render_scale=RENDER_SCALE)
         self.clips = {}
@@ -90,7 +93,8 @@ class AliceDocument:
                     pose = body.Pose()
             if view == "back" and clip != "climb":
                 pose = replace(pose, pole=None)
-            self._solved[key] = parts.figure(motion.look_at(clip, t), view, pose, coat=self.coat)
+            with worn(self.marks.colours if self.marks else {}):
+                self._solved[key] = parts.figure(motion.look_at(clip, t), view, pose, coat=self.coat)
             if len(self._solved) > 400:
                 self._solved.popitem(last=False)
         return self._solved[key]
@@ -126,11 +130,11 @@ class AliceDocument:
         canvas = Image.new("RGBA", ((FRAME_W + left + right) * S, (FRAME_H + top + bottom) * S))
         drawn, v = self.figure(clip, t)
         for part in drawn:
-            made = parts.picture(part.svg, part.reach, S / SCALE)
+            made = marked(part, S / SCALE, self.marks)
             if made is None:
                 continue
             x, y = on_frame(v, part.point)
-            rigdoc.blit_rotated(canvas, made[0], made[1], ((x + left) * S, (y + top) * S), part.angle, part_name=part.track)
+            rigdoc.blit_rotated(canvas, made[0], made[1], ((x + left) * S, (y + top) * S), part.angle, part_name=part.track, **made[2])
         if ss == 1:
             return canvas
         return rigdoc.downsampled_canvas(canvas, (canvas.width // ss, canvas.height // ss))
@@ -165,10 +169,10 @@ def effects(doc, animation, frame_count):
 class AliceSheet:
     """Her rows as frames, with her effects."""
 
-    def __init__(self, rows: Sequence[str] = ROWS, *, coat=True) -> None:
+    def __init__(self, rows: Sequence[str] = ROWS, *, coat=True, marks=None) -> None:
         self.names = list(rows)
-        self.doc = AliceDocument(dict.fromkeys([*rows, "idle"]), coat=coat)
-        self.turned = {k: AliceDocument(("idle",), v, coat=coat) for k, v in TURN_VIEW.items()}
+        self.doc = AliceDocument(dict.fromkeys([*rows, "idle"]), coat=coat, marks=marks)
+        self.turned = {k: AliceDocument(("idle",), v, coat=coat, marks=marks) for k, v in TURN_VIEW.items()}
         self.track_parents = dict(V2.TRACK_PARENTS)
 
     def body_tracks(self) -> List[str]:
@@ -264,7 +268,8 @@ def render(out_dir: str | Path, *, rows: Sequence[str] = ROWS, target=TARGET_NAM
     del opts
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    sheet = AliceSheet(rows, coat=target != "alice_v3_knit")
+    marks, looks = marks_of(target)
+    sheet = AliceSheet(rows, coat=target != "alice_v3_knit", marks=marks)
     hits = V2.attack_hitboxes(sheet)
     frame_transform: dict = {}
     outputs = build_sheet(
@@ -282,6 +287,7 @@ def render(out_dir: str | Path, *, rows: Sequence[str] = ROWS, target=TARGET_NAM
 
     made = publish_rig_flipbook(target, sheet.rows(), sheet.render_frame, outputs, frame_transform, out_dir,
                                 landmarks=contacts, gait_cycle_px=travel(sheet.names))
+    write_looks(outputs, out_dir, marks, looks)
     keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
     return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(made.values())
 

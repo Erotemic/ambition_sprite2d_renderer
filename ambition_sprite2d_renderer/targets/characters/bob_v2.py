@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 from collections import OrderedDict
 from dataclasses import replace
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 from typing import Dict, List, Sequence, Tuple
 
@@ -18,6 +18,8 @@ from PIL import Image
 
 from ...authoring import rigdoc
 from ._cast import stride
+from ._cast.palette import worn
+from ._cast.target import marks_of, write_looks
 from ...authoring.canvas_detail import canvas_detail
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
@@ -26,6 +28,7 @@ from ...authoring.sheet_build import build_sheet, canonical_render_only
 from ...chargen.sheets import COMPOSED
 from . import bob as V1
 from ._alice_v3.body import turn
+from ._alice_v3.parts import marked
 from ._bob_motion import BOB_ROWS
 from ._bob_v2 import drawing, items, motion, parts
 from ._svg_fighter_effects import compose_rig_frame
@@ -86,8 +89,8 @@ def tool_joint(v):
 class BobDocument:
     """His motion with the interface that the effects and the frame composer read from a rig document."""
 
-    def __init__(self, rows: Sequence[str] | None = None, view: str | None = None):
-        self.view = view
+    def __init__(self, rows: Sequence[str] | None = None, view: str | None = None, marks=None):
+        self.view, self.marks = view, marks
         self.frame = dict(width=FRAME_W, height=FRAME_H, center_x=FRAME_CX, ground_y=FRAME_GROUND, render_scale=RENDER_SCALE)
         self.clips = {}
         for row in rows or [r[0] for r in ROWS]:
@@ -106,7 +109,8 @@ class BobDocument:
         if key not in self._solved:
             pose, view = motion.pose_at(clip, t)
             pose = stride.on_path(pose, clip, t)
-            self._solved[key] = parts.figure(motion.look_at(clip, t), self.view or view, pose)
+            with worn(self.marks.colours if self.marks else {}):
+                self._solved[key] = parts.figure(motion.look_at(clip, t), self.view or view, pose)
             if len(self._solved) > 400:
                 self._solved.popitem(last=False)
         return self._solved[key]
@@ -133,11 +137,11 @@ class BobDocument:
         canvas = Image.new("RGBA", ((FRAME_W + left + right) * S, (FRAME_H + top + bottom) * S))
         drawn, v = self.figure(clip, t)
         for part in drawn:
-            made = parts.picture(part.svg, part.reach, S / SCALE)
+            made = marked(part, S / SCALE, self.marks)
             if made is None:
                 continue
             x, y = on_frame(v, part.point)
-            rigdoc.blit_rotated(canvas, made[0], made[1], ((x + left) * S, (y + top) * S), part.angle, part_name=part.track)
+            rigdoc.blit_rotated(canvas, made[0], made[1], ((x + left) * S, (y + top) * S), part.angle, part_name=part.track, **made[2])
         if ss == 1:
             return canvas
         return rigdoc.downsampled_canvas(canvas, (canvas.width // ss, canvas.height // ss))
@@ -146,6 +150,11 @@ class BobDocument:
 @lru_cache(maxsize=1)
 def _doc() -> BobDocument:
     return BobDocument()
+
+
+@lru_cache(maxsize=1)
+def _marked_doc(marks) -> BobDocument:
+    return BobDocument(marks=marks)
 
 
 RELEASE = 5.0 / 9.0                                            # when the packet leaves his hand in ``packet_toss``
@@ -174,19 +183,21 @@ def effects(doc, animation, frame_count):
     return back, before
 
 
-def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Image:
+def render_frame(animation: str, frame_idx: int, frame_count: int, marks=None) -> Image.Image:
+    """``marks``: for the sheet of a character with looks (``_cast.target.marks_of``)."""
+    doc = _marked_doc(marks) if marks else _doc()
     if animation in COMPOSED:
         turned, mirrored = COMPOSED[animation][frame_idx % len(COMPOSED[animation])]
         view = TURN_VIEW[turned]
-        im = _turned(view).render_at(TURN_ROW.get(view, "idle"), 0.0)
+        im = _turned(view, marks).render_at(TURN_ROW.get(view, "idle"), 0.0)
         return rigdoc.mirrored_canvas(im) if mirrored else im
-    behind, front = effects(_doc(), animation, frame_count)
-    return compose_rig_frame(_doc(), animation, frame_idx, frame_count, behind=behind, front=front, fx_pieces=True)
+    behind, front = effects(doc, animation, frame_count)
+    return compose_rig_frame(doc, animation, frame_idx, frame_count, behind=behind, front=front, fx_pieces=True)
 
 
 @lru_cache(maxsize=None)
-def _turned(view):
-    return BobDocument(("idle", "idle_front", "idle_side"), view)
+def _turned(view, marks=None):
+    return BobDocument(("idle", "idle_front", "idle_side"), view, marks)
 
 
 # --- hit shapes -----------------------------------------------------------------------------------------------------------------
@@ -363,11 +374,14 @@ def render(out_dir: str | Path, *, rows: Sequence[str] | None = None, target=TAR
     out_dir.mkdir(parents=True, exist_ok=True)
     made, size = rows_of(rows), (FRAME_W * RENDER_SCALE, FRAME_H * RENDER_SCALE)
     frame_transform: dict = {}
-    outputs = build_sheet(parts=True, frame_transform_out=frame_transform, target=target, rows=made, render_fn=render_frame, out_dir=out_dir, frame_size=size, auto_crop=False,
+    marks, looks = marks_of(target)
+    draw = partial(render_frame, marks=marks)
+    outputs = build_sheet(parts=True, frame_transform_out=frame_transform, target=target, rows=made, render_fn=draw, out_dir=out_dir, frame_size=size, auto_crop=False,
                           actor_metadata=actor_metadata(), body_metrics_fn=body_metrics, pose_bodies="authored", sheet_tuning={"collision_scale": 2.08},
                           animation_key_map={n: n for n, _, _ in made}, attack_hitboxes=attack_hitboxes(), pose_tracks=body_tracks(made))
     travel = stride.travel(RENDER_SCALE / SCALE, sprint=True)
-    flipbook = publish_rig_flipbook(target, made, render_frame, outputs, frame_transform, out_dir, gait_cycle_px=travel)
+    flipbook = publish_rig_flipbook(target, made, draw, outputs, frame_transform, out_dir, gait_cycle_px=travel)
+    write_looks(outputs, out_dir, marks, looks)
     keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
     return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(flipbook.values())
 
