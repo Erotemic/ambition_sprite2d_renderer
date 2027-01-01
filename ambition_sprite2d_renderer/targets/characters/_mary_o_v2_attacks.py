@@ -92,6 +92,7 @@ ACTIVE = {
     "pipe_drop": (0.62, 0.16, 0.25),
     "pipe_dive": (0.41, 0.09, 0.19),
     "grab": (0.31, 0.07, 0.12),
+    "grab_dash": (0.5433, 0.1033, 0.1533),
 }
 
 
@@ -265,6 +266,12 @@ _KEYS: Dict[str, List[Tuple[float, Pose]]] = {
         recover=P(bob=-1.0, leg_front_angle=45, leg_back_angle=-32, arm_front_angle=148, arm_back_angle=-22),
     ),
     # The grab: both hands out at chest height.
+    "grab_dash": _strike(
+        "grab_dash",
+        windup=P(body_lean=0.7, arm_front_angle=-30, arm_back_angle=52, leg_front_angle=40, leg_back_angle=-24),
+        out=P(body_lean=1.6, bob=0.6, arm_front_angle=82, arm_back_angle=102, leg_front_angle=44, leg_back_angle=-42),
+        follow=P(body_lean=0.9, bob=0.15, arm_front_angle=62, arm_back_angle=78, leg_front_angle=30, leg_back_angle=-22),
+    ),
     "grab": _strike(
         "grab",
         windup=P(body_lean=-0.4, arm_front_angle=40, arm_back_angle=30),
