@@ -324,9 +324,17 @@ def manifold_shrinkwrap(i: int, n: int):
     return X.keys(shot(i, n), [(0.0, P()), (0.25, WRAPPED), (0.85, WRAPPED), (1.0, P())])
 
 
+@X.row
+def transform(i: int, n: int):
+    from . import jeff_hinter_armored as armor
+
+    return armor.transform_armor(n - 1 - i, n)
+
+
+TRANSFORM = ("transform", 18, 82)
 X.alias(block="manifold_shrinkwrap", taunt="shout_14")
 X.rows = [("idle", 8, 145), ("walk", 8, 105), ("talk", 8, 108), ("interact", 10, 92), ("hint", 10, 92), ("visualize_2d", 12, 92), ("shout_14", 12, 78),
-          ("shout_3", 12, 78), ("manifold_shrinkwrap", 16, 82), ("block", 16, 82), ("taunt", 12, 78)]
+          ("shout_3", 12, 78), ("manifold_shrinkwrap", 16, 82), ("block", 16, 82), ("taunt", 12, 78), TRANSFORM]
 
 # ---- From the front ------------------------------------------------------------
 
@@ -530,6 +538,11 @@ def _effects(ctx) -> List[Stamp]:
     if _BARE[0]:
         return out
     anim, i, n, u = ctx.anim, ctx.i, ctx.n, ctx.u
+    if anim == "transform":
+        from . import jeff_hinter_armored as armor
+
+        closing = shot(n - 1 - i, n)
+        return manifold(ctx, armor.fit(closing)) if closing >= 0.1 else []
     if anim == "hint" and 0.3 <= u <= 0.85:
         out.append((R.glyph(K, "!", 9.0, HOT, HOT_DARK), (ctx.hand[0] + 6.0, ctx.hand[1] - 17.0), "hint", 0.0))
     elif anim == "visualize_2d" and u >= 0.2:
@@ -558,11 +571,25 @@ def _effects(ctx) -> List[Stamp]:
 X.effects = _effects
 
 ROWS = X.rows
-_render_frame = X.render_frame
+_plain_frame = X.render_frame
+
+
+def _render_frame(anim: str, i: int, n: int, *, native: bool = False):
+    if anim == "transform":
+        from . import jeff_hinter_armored as armor
+
+        return armor.X.render_frame(anim, n - 1 - i, n, native=native)
+    return _plain_frame(anim, i, n, native=native)
+
+
+X.render_frame = _render_frame
 _publish, main, render_canonical = R.entry_points(X, ACTOR_METADATA, DISPLAY_NAME)
 
 
 def render(out_dir, **opts):
+    from . import jeff_hinter_armored as armor
+
+    armor.warm_transform()
     warm_outlines(X, ("manifold_shrinkwrap", "block"))
     return _publish(out_dir, **opts)
 

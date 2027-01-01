@@ -291,12 +291,9 @@ def transform_armor(i: int, n: int):
 
 
 X.poses["transform"] = transform_armor
-# The man of the other sheet makes the same moves: he is drawn for the frames
-# before the lock.
-base.X.poses["transform"] = transform_armor
 X.alias(taunt="shout_14")
 X.rows = [("idle", 8, 145), ("walk", 8, 105), ("talk", 8, 108), ("interact", 10, 92), ("hint", 10, 92), ("visualize_2d", 12, 92), ("shout_14", 12, 78),
-          ("shout_3", 12, 78), ("manifold_shrinkwrap", 16, 82), ("transform", 18, 82), ("block", 10, 82), ("taunt", 12, 78)]
+          ("shout_3", 12, 78), ("manifold_shrinkwrap", 16, 82), base.TRANSFORM, ("block", 10, 82), ("taunt", 12, 78)]
 
 # ---- From the front --------------------------------------------------------------
 
@@ -363,8 +360,6 @@ def _effects(ctx) -> List[Stamp]:
     if anim == "transform":
         if base._BARE[0]:
             return []
-        if u < LOCK:
-            return base.manifold(ctx, fit(u)) if u >= 0.1 else []
         # It is on him: the mesh goes as the plates come.
         out: List[Stamp] = base.manifold(ctx, 1.0, show=shade(u), solid=0.0)
         if 0.82 <= u < 0.97:
@@ -374,7 +369,6 @@ def _effects(ctx) -> List[Stamp]:
 
 
 X.effects = _effects
-base.X.effects = lambda ctx, _own=base.X.effects: _effects(ctx) if ctx.anim == "transform" else _own(ctx)
 
 _armored_frame = X.render_frame
 
@@ -385,13 +379,14 @@ def _render_frame(anim: str, i: int, n: int, *, native: bool = False):
     if anim != "transform":
         return _armored_frame(anim, i, n, native=native)
     u = shot(i, n)
-    person, frame = (base.X, base.X.render_frame) if u < LOCK else (X, _armored_frame)
+    if u < LOCK:
+        return base._plain_frame(anim, n - 1 - i, n, native=native)
     strength = shade(u)
-    kit = person.K
+    kit = X.K
     kit.tint = (GLOW, strength) if strength > 0.0 else None
     kit.tint_skip = ("manifold", "lock")
     try:
-        return frame(anim, i, n, native=native)
+        return _armored_frame(anim, i, n, native=native)
     finally:
         kit.tint = None
 
@@ -402,14 +397,15 @@ ROWS = X.rows
 _publish, main, render_canonical = R.entry_points(X, ACTOR_METADATA, DISPLAY_NAME)
 
 
+def warm_transform():
+    # Read both outlines before the flipbook records the parts of a frame.
+    base.warm_outlines(X, ("transform",))
+    base.warm_outlines(base.X, ("transform",))
+
+
 def render(out_dir, **opts):
-    # The outline of each frame the surface is fitted to, read before the
-    # part flipbook records a frame.
-    base.warm_outlines(X, ("manifold_shrinkwrap", "transform"))
-    base.warm_outlines(base.X, ())
-    frames = dict((name, n) for name, n, _ms in X.rows)["transform"]
-    for i in range(frames):
-        base.outline_of(base.X, "transform", i, frames)
+    warm_transform()
+    base.warm_outlines(X, ("manifold_shrinkwrap",))
     return _publish(out_dir, **opts)
 
 

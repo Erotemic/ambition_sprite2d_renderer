@@ -136,8 +136,7 @@ def test_an_idle_row_is_one_the_game_knows():
 def test_the_armored_hinter_is_the_man_of_the_other_sheet():
     """A character with a transform is one character with two sides: the
     armored sheet has the build, the stance and the head of the plain one,
-    and the frames of its change before the lock are frames of the plain
-    man."""
+    and the two changes meet at the same poses."""
     from ambition_sprite2d_renderer.targets.characters import jeff_hinter as plain
     from ambition_sprite2d_renderer.targets.characters import jeff_hinter_armored as armored
 
@@ -146,9 +145,12 @@ def test_the_armored_hinter_is_the_man_of_the_other_sheet():
     pose = plain.X.full(plain.X.poses["idle"](0, 8))
     assert [name for _piece, name in armored.X.head_layers(pose)][: len(plain.X.head_layers(pose))] == [name for _piece, name in plain.X.head_layers(pose)]
     frames = dict((name, n) for name, n, _ms in armored.X.rows)["transform"]
+    assert plain.TRANSFORM in plain.X.rows
     first = armored.X.render_frame("transform", 0, frames)
-    assert first.tobytes() == plain.X.render_frame("transform", 0, frames).tobytes()
-    assert armored.X.render_frame("transform", frames - 1, frames).tobytes() != first.tobytes()
+    last = armored.X.render_frame("transform", frames - 1, frames)
+    assert first.tobytes() != last.tobytes()
+    assert last.tobytes() == plain.X.render_frame("transform", 0, frames).tobytes()
+    assert first.tobytes() == plain.X.render_frame("transform", frames - 1, frames).tobytes()
 
 
 def test_a_mans_chest_does_not_stand_out_of_his_trunk():
