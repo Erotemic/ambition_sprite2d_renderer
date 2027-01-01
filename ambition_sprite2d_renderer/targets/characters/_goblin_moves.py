@@ -1363,6 +1363,20 @@ _move("grab", [
             "wa": -140.0, "nleg": g(20.0), "mouth": 0.8, "ease": "in"}),
     (1.0, GRAB_HOLD),
 ])
+# Plant the near foot. Keep the knife behind the reaching hand.
+COLLAR = {**GRAB_HOLD, "x": 6.0, "by": 9.0, "tilt": 28.0, "head": 10.0,
+          "fu": 23.0, "fl": 12.0, "nu": 154.0, "nl": 179.0, "wa": 166.0,
+          "nleg": g(23.0), "fleg": g(-20.0), "mouth": 0.8}
+_move("grab_dash", [
+    (0.0, run(0.25)),
+    (1 / 11, {"by": 8.0, "tilt": 18.0, "nu": 144.0, "nl": 169.0, "wa": 152.0,
+              "fu": 42.0, "fl": -48.0, "nleg": g(18.0, 4.0), "fleg": g(-16.0)}),
+    (2 / 11, COLLAR),
+    (3 / 11, {**COLLAR, "by": 11.0, "head": 6.0}),
+    (5 / 11, {**GRAB_HOLD, "x": 4.0, "tilt": 20.0, "nleg": g(19.0), "fleg": g(-16.0)}),
+    (8 / 11, {**GRAB_HOLD, "fu": 24.0, "fl": -38.0, "tilt": 6.0}),
+    (1.0, HOME),
+])
 _move("pummel", [
     # A bite.
     (0.0, GRAB_HOLD),

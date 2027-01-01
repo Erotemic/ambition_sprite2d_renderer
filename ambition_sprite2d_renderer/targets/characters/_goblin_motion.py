@@ -167,6 +167,7 @@ GOBLIN_ROWS: Final[tuple[tuple[str, int, int], ...]] = LEGACY_ROWS + (
     ("goblin_frenzy", 14, 70),
     # Grab / throw / victim reactions.
     ("grab", 6, 56),
+    ("grab_dash", 12, 46),
     ("grab_hold", 6, 90),
     ("pummel", 5, 52),
     ("grab_release", 4, 60),
