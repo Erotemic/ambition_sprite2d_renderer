@@ -89,8 +89,9 @@ class Digests:
 
 @lru_cache(maxsize=1)
 def toolchain() -> dict:
+    """A note of what made a product. Nothing compares it: see `publication.toolchain`."""
     versions = {"python": platform.python_version()}
-    for name in ("Pillow", "PyYAML", "numpy", "resvg-py"):
+    for name in ("Pillow", "numpy", "resvg-py"):
         try:
             versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
@@ -102,10 +103,18 @@ def key(value: dict) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+_MADE_FROM = ("version", "inputs", "directories", "parameters")
+
+
+def same_generation(one: dict, other: dict) -> bool:
+    """Whether two generations are made from the same things. The machine is not one of them."""
+    return all(one.get(name) == json.loads(json.dumps(other.get(name))) for name in _MADE_FROM)
+
+
 def generation(inputs: list[dict], directories: list[dict], parameters: dict, *, complete: bool) -> dict:
     value = {"version": VERSION, "inputs": inputs, "directories": directories,
-             "parameters": parameters, "toolchain": toolchain()}
-    return {**value, "complete": complete, "key": key(value)}
+             "parameters": parameters}
+    return {**value, "toolchain": toolchain(), "complete": complete, "key": key(value)}
 
 
 
@@ -175,8 +184,8 @@ def evaluate(plan: dict, record: dict | None, root: Path, repo: Path, hashes: Di
             reasons.append({"code": "stale-inputs", "members": own, "scope": "direct"})
         if len(own) < len(changed):
             reasons.append({"code": "stale-inputs", "members": [path for path in changed if path not in own], "scope": "shared"})
-        if evidence and (evidence.get("toolchain") != toolchain() or evidence.get("version") != VERSION):
-            reasons.append({"code": "stale-toolchain", "scope": "shared"})
+        if evidence and evidence.get("version") != VERSION:
+            reasons.append({"code": "stale-version", "scope": "shared"})
         from .provenance import read_record, provenance_root
         changed_parents = []
         for parent in known.get("parameters", {}).get("parents", []):
@@ -397,7 +406,7 @@ def conversion_evidence(inputs: list[Path], parameters: dict, *, complete=True) 
 def conversion_current(root: Path, stem: str, evidence: dict) -> bool:
     from .provenance import read_record
     record = read_record(conversion_directory(root) / f"{stem}.quality.json")
-    return bool(record and record.get("generation", {}).get("key") == evidence["key"]
+    return bool(record and same_generation(record.get("generation", {}), evidence)
                 and conversion_status(root, stem, Digests()).get("state") == "current")
 
 

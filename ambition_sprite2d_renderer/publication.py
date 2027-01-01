@@ -3,12 +3,10 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
-import importlib.metadata
 from itertools import islice
 import json
 import os
 from pathlib import Path
-import platform
 import shutil
 import subprocess
 import sys
@@ -185,44 +183,14 @@ def source_files(*, root: Path | None = None, include_library: bool = True) -> d
     return files
 
 
-def _canonical_toolchain(chain: dict) -> dict:
-    if "packages" not in chain:
-        return chain
-    # An import path can list the same package more than once.
-    versions = sorted({tuple(entry) for entry in chain["packages"]})
-    return {**chain, "packages": [list(entry) for entry in versions]}
-
-
-def toolchain_changed(recipe: dict, chain: dict) -> bool:
-    """Whether another toolchain drew this recipe. A recipe with `fonts` names
-    the font files its render used, so other installed fonts do not count: two
-    machines seldom have the same set."""
-    recorded = recipe["toolchain"]
-    if recorded == chain:
-        return False
-    recorded, chain = _canonical_toolchain(recorded), _canonical_toolchain(chain)
-    if "fonts" in recipe and "fonts" in recorded and "fonts" in chain:
-        installed: dict[str, set] = {}
-        for path, sha in chain["fonts"].items():
-            installed.setdefault(Path(path).name, set()).add(sha)
-        for name, sha in recipe["fonts"].items():
-            if sha not in installed.get(name, ()) if sha else name in installed:
-                return True
-        recorded, chain = ({k: v for k, v in one.items() if k != "fonts"} for one in (recorded, chain))
-    return recorded != chain
-
-
 def toolchain() -> dict:
-    fonts = {}
-    for directory in (Path("/usr/share/fonts"), Path("/usr/local/share/fonts"), Path.home() / ".fonts"):
-        for path in directory.rglob("*") if directory.is_dir() else []:
-            if path.is_file():
-                fonts[str(path)] = digest(path)
-    return _canonical_toolchain({
-        "python": platform.python_version(), "machine": platform.machine(),
-        "packages": [[d.metadata["Name"], d.version] for d in importlib.metadata.distributions()],
-        "fonts": fonts,
-    })
+    """The versions that drew a bundle: a note for a person who reads it.
+
+    ⛔ Nothing compares this. Another machine, Python, package or font does not
+    make a sprite stale (Jon, 2027-01-01): it cost full renders of the cast for
+    pictures that were the same. Keep it cheap: do not list packages or fonts."""
+    from .products import toolchain as versions
+    return versions()
 
 
 #: An input that at most this many accepted bundles read is specific to them.
@@ -268,7 +236,7 @@ def recipe_state(recipe: dict | None, files: dict[str, Path], chain: dict, hashe
     """`current` only when every recorded input is unchanged: the strict guarantee.
 
     Each reason has a `scope`: `direct` when the unit's own inputs changed, or
-    `shared` when only shared renderer code, the toolchain or the set of source
+    `shared` when only shared renderer code or the set of source
     files changed. A unit stale only for shared reasons is possibly stale: it
     may well render the same pixels (`stale_scope`).
 
@@ -282,10 +250,6 @@ def recipe_state(recipe: dict | None, files: dict[str, Path], chain: dict, hashe
     if recipe is None:
         return "unknown", [{"code": "unknown-inputs", "scope": "direct"}]
     changed = []
-    if toolchain_changed(recipe, chain):
-        changed.append({"code": "changed-toolchain", "scope": "shared"})
-        if first_change:
-            return "stale", changed
     if "listings" not in recipe:
         if recipe["membership"] != identity(sorted(files)):
             changed.append({"code": "changed-source-membership", "scope": "shared"})
@@ -808,8 +772,6 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
             if moved:
                 print(f"art: {len(moved)} source(s) changed during generation; their bundles are stale: "
                       + ", ".join(moved[:10]), file=sys.stderr)
-            if toolchain() != chain:
-                print("art: the rendering toolchain changed during generation; the new bundles are stale", file=sys.stderr)
     candidate = selected["bundles"] | replacements
     if maintain_atlases:
         started = time.monotonic()

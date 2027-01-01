@@ -14,6 +14,13 @@ def recipe(chain=None, **extra):
     return {"inputs": {}, "listings": {}, "toolchain": chain or {}, "quality": True, **extra}
 
 
+def possibly_stale():
+    """A recipe that only a shared change made stale."""
+    old = recipe(membership="other files")
+    del old["listings"]
+    return old
+
+
 def accept(store, tmp_path, name, value, rec, root="sprites/full"):
     source = tmp_path / "payload"
     source.write_bytes(value)
@@ -79,7 +86,7 @@ def test_portrait_edit_can_restore_an_accepted_sheet(tmp_path):
 def test_history_reuse_is_deterministic_and_checks_payloads(tmp_path):
     store = Store(tmp_path / "store")
     current = sorted([accept(store, tmp_path, "one", value, recipe()) for value in (b"a", b"b", b"c")])
-    stale = accept(store, tmp_path, "one", b"stale", recipe({"python": "old"}))
+    stale = accept(store, tmp_path, "one", b"stale", possibly_stale())
     selected = store.publish({"target:one": stale}, None)
     # A damaged first candidate cannot hide another valid historical bundle.
     first = store.bundle(current[0])["files"]["sprites/full/one.png"]["path"]
@@ -120,7 +127,7 @@ def test_history_without_a_tier_directory_is_not_reused(tmp_path, mode):
 def test_loose_and_possibly_stale_modes(tmp_path):
     store = Store(tmp_path / "store")
     current = accept(store, tmp_path, "one", b"current", recipe())
-    stale = accept(store, tmp_path, "one", b"stale", recipe({"python": "old"}))
+    stale = accept(store, tmp_path, "one", b"stale", possibly_stale())
     selected = store.publish({"target:one": stale}, None)
     reused, pending, loose, stats = select(store, selected, BuildMode.LOOSE)
     assert reused == {"target:one": stale} and not pending and loose == 1
@@ -145,29 +152,6 @@ def test_cache_is_bounded_and_returns_independent_values(tmp_path):
     uncached = Store(store.root, manifest_cache_bytes=1)
     uncached.bundle(keys[-1])
     assert not uncached._bundles
-
-
-def test_first_change_does_not_hash_obviously_stale_inputs(tmp_path):
-    path = tmp_path / "source"
-    path.write_bytes(b"new")
-    rec = recipe({"python": "old"}, inputs={"source": "old"})
-    class Hashes:
-        def file(self, path):
-            pytest.fail("an incompatible toolchain cannot be current")
-    state, reasons = publication.recipe_state(rec, {"source": path}, {}, Hashes(), first_change=True)
-    assert state == "stale" and [r["code"] for r in reasons] == ["changed-toolchain"]
-    state, reasons = publication.recipe_state(rec, {"source": path}, {})
-    assert [r["code"] for r in reasons] == ["changed-toolchain", "changed-input"]
-
-
-def test_repeated_package_metadata_does_not_make_a_receipt_stale():
-    package = ["ambition-sprite2d-renderer", "0.3.0"]
-    chain = {"python": "3.12", "packages": [package]}
-    record = recipe({**chain, "packages": [package, package]})
-    assert publication.recipe_state(record, {}, chain) == ("current", [])
-    changed = {**chain, "packages": [["ambition-sprite2d-renderer", "0.4.0"]]}
-    state, reasons = publication.recipe_state(record, {}, changed)
-    assert state == "stale" and [reason["code"] for reason in reasons] == ["changed-toolchain"]
 
 
 def test_source_snapshot_hashes_the_copied_bytes(tmp_path):
