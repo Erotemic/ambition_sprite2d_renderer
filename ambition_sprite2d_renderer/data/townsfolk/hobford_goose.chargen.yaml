@@ -2,6 +2,8 @@ schema: ambition-chargen-v1
 name: Goose
 base: average_male
 family: toon
+walk_view: front_3q
+run_view: front_3q
 seed: 2719
 body:
   height_cm: 164

@@ -3,6 +3,8 @@ schema: ambition-chargen-v1
 name: Sir Cumference
 base: heavy_male
 family: toon
+walk_view: front_3q
+run_view: front_3q
 seed: 314
 body:
   height_cm: 178

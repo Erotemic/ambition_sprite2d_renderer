@@ -2,6 +2,8 @@ schema: ambition-chargen-v1
 name: Mara Bell
 base: average_female
 family: toon
+walk_view: front_3q
+run_view: front_3q
 seed: 742
 body:
   height_cm: 166

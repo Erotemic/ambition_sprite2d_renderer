@@ -2,6 +2,8 @@ schema: ambition-chargen-v1
 name: Sable Reed
 base: slim_female
 family: toon
+walk_view: front_3q
+run_view: front_3q
 seed: 775
 body:
   height_cm: 161

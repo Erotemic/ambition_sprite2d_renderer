@@ -3,6 +3,8 @@ name: Anvil
 base: broad_male
 seed: 3172
 family: toon
+walk_view: front_3q
+run_view: front_3q
 body:
   head: 0.201
   height_cm: 132
