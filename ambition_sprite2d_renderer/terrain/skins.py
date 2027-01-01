@@ -187,6 +187,19 @@ SKINS: tuple[Skin, ...] = (
     # The Inkfall Caverns: violet rock under living ink that runs down the
     # edge and glows, and drops of it under each block.
     Skin("art_inkfall", "rock", (58, 38, 102), (20, 12, 44), (110, 80, 170), (60, 220, 250), "ink", (246, 70, 200), "drips", "slab"),
+    # The towns of the Art dimension (`docs/planning/game/art-country.md`).
+    # The capital: pale stone under a kerb of deep blue tile.
+    Skin("art_city", "block", (212, 206, 222), (104, 98, 140), (246, 242, 248), (236, 184, 72), "edge", (56, 82, 196), "lip", "slab"),
+    # The garden city and the farms: warm earth under a lawn that is too green.
+    Skin("art_lawn", "earth", (142, 100, 78), (70, 44, 46), (190, 146, 108), (255, 214, 92), "grass", (126, 204, 70), "roots", "plank"),
+    # The marble canyons and the mountains.
+    Skin("art_marble", "marble", (218, 212, 222), (128, 120, 152), (250, 248, 252), (196, 150, 110), "edge", (252, 250, 246), "lip", "slab"),
+    # The town of the philosophers: violet stone under heather.
+    Skin("art_violet", "block", (134, 114, 166), (56, 44, 86), (186, 168, 216), (226, 196, 244), "grass", (158, 122, 204), "roots", "slab"),
+    # The film town: red brick under a kerb of cream.
+    Skin("art_crimson", "brick", (154, 54, 62), (68, 20, 34), (208, 104, 94), (246, 196, 88), "edge", (250, 226, 194), "lip", "slab"),
+    # The town in the wood: brown earth under fallen leaves.
+    Skin("art_umber", "earth", (116, 78, 52), (48, 30, 24), (166, 122, 82), (244, 190, 104), "grass", (186, 118, 54), "roots", "plank"),
     # The four quarters of the Art dimension (`backgrounds/art_quarters.py`).
     # The Story Stacks: books that lie in stacks, their spines to the view,
     # under the gilt edges of their pages; ribbons of bookmarks hang under

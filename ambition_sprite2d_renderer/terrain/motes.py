@@ -966,6 +966,12 @@ MOTES = {
     # the pages; drops of ink that glow as they rise from the falls.
     "art": (_petal, (246, 110, 196)),
     "art_sketchbook": (_speck, (110, 112, 128)),
+    "art_city": (_petal, (92, 132, 236)),
+    "art_lawn": (_petal, (255, 236, 150)),
+    "art_marble": (_speck, (236, 232, 244)),
+    "art_violet": (_petal, (206, 176, 244)),
+    "art_crimson": (_dot, (255, 214, 150)),
+    "art_umber": (_petal, (226, 140, 62)),
     "art_inkfall": (_glow, (255, 120, 220)),
     # The four quarters: letters that float off the pages; small notes that
     # glow; confetti in the light of the stage; sparks from the kilns.
@@ -1156,6 +1162,12 @@ SHADOWS = {
     "hub_clean": (60, 60, 80),
     "art": (40, 24, 70),
     "art_sketchbook": (120, 112, 100),
+    "art_city": (56, 50, 92),
+    "art_lawn": (58, 52, 44),
+    "art_marble": (92, 84, 114),
+    "art_violet": (40, 28, 64),
+    "art_crimson": (64, 22, 34),
+    "art_umber": (52, 34, 26),
     "art_inkfall": (8, 2, 20),
     "art_stacks": (60, 38, 28),
     "art_resonance": (6, 8, 24),
