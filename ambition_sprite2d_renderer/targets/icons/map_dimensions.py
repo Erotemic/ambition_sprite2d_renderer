@@ -274,19 +274,26 @@ def art(p):
 
 @emblem
 def boss(p):
+    """The stage of the final tour, before the show: one microphone."""
     p.sky((26, 18, 48), (96, 40, 96))
-    for x, x1 in ((44, 88), (156, 112)):
-        p.beam(x, -4, 6, x1, 124, 44, LAMP, .3)
+    for x, x1, tone in ((30, 74, PINK), (170, 126, CYAN), (100, 100, LAMP)):
+        p.beam(x, -4, 5, x1, 120, 40, tone, .28)
+    p.rod("M -6,12 H 206", STEEL, 4, 2)
+    for x, tone in ((30, PINK), (65, GOLD), (100, LAMP), (135, GOLD), (170, CYAN)):
+        p.form(box(x - 7, 10, x + 7, 24, 3), (62, 60, 84), ink=3)
+        p.fill(oval(x, 24, 5, 3), tone)
     p.floor((120, 70, 78), 116)
-    p.form(oval(100, 120, 46, 10), (210, 150, 90), ink=3)
-    p.form("M 64,112 L 58,66 L 80,86 L 100,50 L 120,86 L 142,66 L 136,112 Z", GOLD)
-    p.form(box(62, 102, 138, 116, 3), GOLD, ink=3)
-    for x, y, c in ((58, 64, RED), (100, 48, CYAN), (142, 64, RED), (82, 109, RED), (100, 109, CYAN), (118, 109, RED)):
-        p.form(oval(x, y, 5), c, ink=2.6, shade=1.4, lit=1.2)
-    for side in (-1, 1):
-        x = 100 + side * 100
-        p.form(f"M {x + side * 8},-8 H {x - side * 30} C {x - side * 34},50 {x - side * 12},84 {x - side * 20},{H + 8} H {x + side * 8} Z", (186, 38, 62),
-               lambda x=x, side=side: [p.line(f"M {x - side * k},-8 C {x - side * (k + 2)},50 {x - side * k * .5},84 {x - side * k * .7},{H + 8}", 3, (126, 22, 52)) for k in (8, 19)])
+    for x in (28, 172):
+        for y in (40, 78):
+            p.form(box(x - 21, y, x + 21, y + 38, 3), (58, 54, 78), ink=3)
+            p.form(oval(x, y + 23, 11), (96, 92, 120), ink=2.8, shade=2)
+            p.fill(oval(x, y + 23, 4.5), INK)
+            p.fill(oval(x, y + 7, 3.4), (150, 146, 176))
+    p.rod("M 100,124 V 62", STEEL, 3.4, 2.2)
+    p.form("M 78,128 Q 100,114 122,128 Z", STEEL, ink=3)
+    p.form(poly([(92, 62), (108, 62), (105, 76), (95, 76)]), (66, 62, 88), ink=3, shade=2)
+    p.form(oval(100, 50, 15), MARBLE, lambda: [p.line(d, 1.8, (150, 146, 176)) for d in ("M 84,44 H 116 M 84,52 H 116", "M 93,34 V 66 M 101,34 V 66 M 109,34 V 66")])
+    p.form(box(84, 57, 116, 64, 3), GOLD, ink=3, shade=2)
 
 
 @emblem
@@ -369,7 +376,7 @@ def automaton(p):
 
 
 @emblem
-def special_places(p):
+def history(p):
     """An hourglass before the dunes and the monuments of many ages."""
     p.sky((70, 50, 110), (246, 190, 130))
     p.sun(160, 40, 14, (255, 240, 200))
@@ -449,7 +456,7 @@ LANDS = {
     "central_hub": (("city", "city", "steps", "hills"), (84, 120, 144), (96, 112, 130)),
     "unfinished": (("steps", "city", "mesas", "steps"), (150, 160, 180), (150, 130, 116)),
     "automaton": (("steps", "city", "steps", "steps"), (110, 116, 110), (140, 104, 66)),
-    "special_places": (("mesas", "peaks", "hills", "hills"), (170, 120, 120), (176, 134, 92)),
+    "history": (("mesas", "peaks", "hills", "hills"), (170, 120, 120), (176, 134, 92)),
     "development": (("city", "steps", "city", "steps"), (70, 110, 160), (70, 100, 140)),
 }
 NIGHT = (12, 22, 28)
