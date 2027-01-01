@@ -110,7 +110,17 @@ OVERHEAD = on(feet=((-96, 0, 0), (60, -18, 34)), hips=(-34, 0), far=(-104, -82),
 SLAP = on(feet=((-212, 66, 92), (118, 0, 0)), hips=(122, 48), far=(8, 5), near=(-160, -148), lean=25, head=-8, hands=("open", "count_five"), rolls=(None, 0), scarf=70, flare=24)
 PUZZLED = on(feet=((-84, 0, 0), (52, 0, 0)), hips=(-4, 8), far=(52, -72), near=(120, 40), lean=-1, head=12, hands=("fist", "count_five"), rolls=(None, 0))
 
+COLLAR_STEP = on(feet=((-160, 20, 0), (144, -12, 48)), hips=(10, 76),
+                 far=(76, -50), near=(28, -16), lean=18, scarf=54)
+COLLAR_REACH = replace(LUNGE, hands=("open", "open"), arms=((138, 148), (17, 2)),
+                       lean=22, head=-10, scarf=70)
+COLLAR_PULL = on(feet=((-86, 16, 0), (215, 0, 0)), hips=(67, 84),
+                 far=(42, -35), near=(66, -16), hands=("open", "fist"), lean=6, scarf=18)
+
 MOVES = dict(
+    grab_dash=([(0, COLLAR_STEP), (.22, COLLAR_REACH), (.31, COLLAR_REACH),
+                (.46, replace(COLLAR_REACH, hands=("open", "fist"))),
+                (.65, COLLAR_PULL), (.80, replace(COLLAR_PULL, lean=-6)), (1, G)], "determined"),
     fight_idle=([(0, G), (.5, replace(G, root=(3, 34), arms=(ON_HIP, (51, -10)), scarf=5)), (1, G)], "determined"),
     # an advance: the front foot goes, then the back foot follows. They never cross
     fight_walk=([(0, G), (.2, replace(G, stance=((-126, 6, 0), (112, -10, 16)), root=(4, 28), scarf=8)), (.45, replace(G, stance=((-140, 10, 0), (112, 0, 0)), root=(8, 36), scarf=12)), (.7, replace(G, stance=((-112, 0, 14), (92, 0, 0)), root=(4, 28), scarf=8)), (1, G)], "determined"),
@@ -212,7 +222,7 @@ def rest(t):
 MADE = dict(taunt=(taunt, ((0, "smug"), (.55, "surprised"), (.64, "worried"), (.74, "angry"))), theorem=(theorem, ((0, "determined"), (.86, "smug"))), rest=(rest, ((0, "calm"), (.12, "worried"), (.75, "calm"))))
 
 #: (frames, milliseconds, loop).
-ROWS = dict(fight_idle=(10, 90, True), fight_walk=(8, 80, True), jab=(9, 30, False), jab_2=(9, 30, False), jab_3=(12, 32, False), attack_side=(13, 34, False), attack_up=(12, 34, False), attack_down=(11, 32, False), dash_attack=(14, 34, False),
+ROWS = dict(fight_idle=(10, 90, True), fight_walk=(8, 80, True), jab=(9, 30, False), jab_2=(9, 30, False), jab_3=(12, 32, False), attack_side=(13, 34, False), attack_up=(12, 34, False), attack_down=(11, 32, False), dash_attack=(14, 34, False), grab_dash=(10, 63, False),
             smash_forward=(18, 36, False), smash_up=(18, 36, False), smash_down=(20, 34, False), smash_forward_charge=(4, 60, True), smash_up_charge=(4, 60, True), smash_down_charge=(4, 60, True),
             air_neutral=(18, 28, False), air_forward=(12, 34, False), air_back=(12, 32, False), air_up=(14, 32, False), air_down=(14, 34, False),
             special_neutral=(20, 50, False), special_air=(20, 50, False), duel=(20, 43, False), draw=(12, 43, False), special_side=(18, 36, False), special_up=(16, 36, False), special_down=(20, 62, False), special_down_hit=(14, 36, False),
