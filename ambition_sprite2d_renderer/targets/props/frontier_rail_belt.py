@@ -1,7 +1,7 @@
 """Draw coaches, the rail viaduct, and the larger capital districts."""
 
 from ._district_props import Piece, targets
-from ._town_kit import scale
+from ._town_kit import box, scale
 from .frontier_capital import (
     BRASS, BRICK, CREAM, GLASS, GLOW, INK, IRON, PAL, PATINA, TAN, frame_door,
     glazing, lintel, masonry, truss,
@@ -11,6 +11,8 @@ from .math_town_interiors import letters
 
 
 def coach(kind):
+    panes = (121, 175, 229, 335, 389, 443)
+
     def render(c, _kit):
         def draw(a):
             color, window = {
@@ -28,18 +30,24 @@ def coach(kind):
             lintel(a, 0, 0, 608, IRON)
             a.line([(11, 67), (597, 67)], CREAM, 2.5)
             for x in (25, 497):
-                frame_door(a, x + 42, 78, 52, 52, scale(color, .69))
+                rectangle(a, x, 26, x + 78, 59, scale(color, .82))
             if kind == "luggage":
                 for center in (189, 417):
                     frame_door(a, center, 78, 109, 57, scale(color, .73))
                     for y in (38, 51, 67):
                         a.line([(center - 43, y), (center + 43, y)], scale(color, .55), 1.5)
             else:
-                for x in (121, 175, 229, 335, 389, 443):
+                for x in panes:
                     glazing(a, x, 29, 39, 29, window, 2)
             rectangle(a, 242, 68, 367, 81, IRON)
             lintel(a, 0, 82, 608, IRON)
         paint(c, (608, 112), draw)
+        if kind != "luggage":
+            for x in panes:
+                for left in (x + 3, x + 22.5):
+                    glass = c.mask(box(left, 32, left + 13.5, 55))
+                    c.cut(glass)
+                    c.put(glass, GLASS, .18)
         caption = {"passenger": "PASSENGERS", "luggage": "MAIL AND BAGGAGE", "observation": "OBSERVATION"}[kind]
         letters(c, caption, 304, 69, 8, CREAM, width=1.1, centre=True)
     return render

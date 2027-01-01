@@ -1574,7 +1574,7 @@ def caboose(c, k):
     # Three trimmed, inset windows and a narrow band of gold paint.
     for cx in (185, 300, 415):
         c.put(c.mask(box(cx - 23, 544, cx + 23, 594)), (64, 38, 32))
-        k.window(cx, 548, 36, 40, "rect", lit=0.5, frame=RAIL_CREAM, tag=("cab_w", cx))
+        k.window(cx, 548, 36, 40, "rect", lit=0.5, frame=RAIL_CREAM, opening=True, tag=("cab_w", cx))
         c.put(c.mask(box(cx - 24, 590, cx + 24, 594)), (190, 141, 99))
     c.put(c.mask(box(136, 602, 472, 604)), (194, 149, 91), 0.85)
     planks(c, None, 160, 448, 300, 512, colour, step=10, vertical=True, tag="cupola")
@@ -1582,7 +1582,7 @@ def caboose(c, k):
     c.put(c.mask(box(160, 506, 300, 512)), (77, 42, 34))
     deck_edge(c, 160, 300, 448, (210, 140, 120))
     for cx in (195, 265):
-        k.window(cx, 466, 30, 26, "rect", lit=0.6, frame=RAIL_CREAM, tag=("cupola_w", cx))
+        k.window(cx, 466, 30, 26, "rect", lit=0.6, frame=RAIL_CREAM, opening=True, tag=("cupola_w", cx))
     # A red reflector marks the end post.
     c.put(c.mask(box(32, 562, 48, 578)), RAIL_INK)
     c.put(c.mask(lambda p: p.ellipse(40, 570, 5, 6)), (205, 56, 35))
@@ -1670,8 +1670,6 @@ def loading_car_outside(x0, x1, colour, tag, roof=480):
         car_body(c, x0, x1, roof, colour, tag)
         # The sill and the couplers on it are the cutaway's.
         c.alpha = np.where(c.y < UNDER - 16, c.alpha, 0).astype(c.alpha.dtype)
-        mid = (x0 + x1) / 2
-        sliding_door(c, mid - 50, mid + 50, roof + 20, UNDER - 10, colour)
         car_lettering(c, x0 + 36, 626, "N9-0" + tag[-1])
         c.put(c.mask(box(x0 + 36, 641, x0 + 84, 643)), RAIL_CREAM, 0.5)
         # The slatted vents under the roof, at each end.
