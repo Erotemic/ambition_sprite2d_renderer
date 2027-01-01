@@ -796,6 +796,34 @@ def pj_tether(b: Body, hold: bool) -> List[Key]:
     ]
 
 
+def dash_grab(b: Body, fighter: str) -> List[Key]:
+    """Land on the lead foot, reach in the contact window and brake."""
+    sword = fighter == "pointed_polygon"
+    tether = fighter == "projectile_polygon"
+    # Keep the lead leg on its own side of the hip in each rig.
+    lead, rear = sorted(SIDES, key=lambda side: -b.facing * b.ankle_rest[side][0])
+    plant = {lead: (11., 0., 0.), rear: (-9., 4., 18.)}
+    run = Key(at=0., torso=14., head=-4., drop=4., lunge=-2.,
+              near=(131., 161., 204.) if sword else (111., 58., 32.),
+              far=(69., 8., 16.), feet={lead: (5., 6., -7.), rear: (-6., 0., 4.)})
+    # The sword stays behind the body. Reach with the empty hand.
+    if sword:
+        reach = replace(run, near=(142., 156., 194.), far=(4., -6., 0.))
+    elif tether:
+        reach = replace(pj_tether(b, False)[2], near=(44., 6., 0.), aim=-3.)
+    else:
+        reach = replace(run, near=(10., -9., 0.), far=(132., 153., 131.))
+    reach = replace(reach, at=F(2), torso=9. if tether else 23., head=-5., lunge=9., drop=7., feet=plant, ease="out")
+    brace = replace(reach, at=F(3), torso=5. if tether else 19., head=-3., drop=9., lunge=7.,
+                    feet={**plant, rear: (-8., 0., 3.)})
+    pull = replace(brace, at=F(5), near=(112., 136., 166.) if sword else (68., -16., 0.),
+                   far=(58., -12., 0.) if sword else (104., 81., 46.),
+                   torso=-5., head=-8., drop=8., lunge=1., ease="gather")
+    return [run, replace(run, at=F(1), torso=18., lunge=1., drop=7.), reach, brace, pull,
+            replace(b.rest_key(F(8)), drop=4., torso=-4., feet={lead: (5., 4., 8.)}),
+            b.rest_key(1.)]
+
+
 def pj_jab(b, a0, a1):
     return _shot(b, a0, a1, 0.0, coil_drop=2.0, coil_lean=-4.0, recoil=4.0)
 
@@ -1062,6 +1090,10 @@ def apply(fighter: str, rows: Optional[Sequence[str]] = None) -> List[str]:
         spec["note"] = "The blade points forward during the vector lunge contact window."
         write_spec(body, name, spec)
         written.append(name)
+    if not rows or "grab_dash" in rows:
+        step = {"pointed_polygon": 48, "pugnacious_polygon": 46, "projectile_polygon": 61}[fighter]
+        body.write_clip("grab_dash", dash_grab(body, fighter), ATTACK_FRAMES, step, template="grab", phase_of=F)
+        written.append("grab_dash")
     if fighter == "projectile_polygon":
         for name in ("grab", "grab_hold"):
             if rows and name not in rows:

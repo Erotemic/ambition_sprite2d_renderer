@@ -70,6 +70,7 @@ SAFE_POSE_REFERENCE = (
     "air_up",
     "air_down",
     "grab",
+    "grab_dash",
     "grab_hold",
     "pummel",
     "throw_forward",
