@@ -10,7 +10,7 @@ from .math_hotel_exterior import arch, paint, rectangle
 from .math_town_interiors import letters
 
 
-def coach(kind):
+def coach(kind, inside=False):
     panes = (121, 175, 229, 335, 389, 443)
 
     def render(c, _kit):
@@ -29,6 +29,17 @@ def coach(kind):
             rectangle(a, 596, 8, 608, 74, IRON)
             lintel(a, 0, 0, 608, IRON)
             a.line([(11, 67), (597, 67)], CREAM, 2.5)
+            if inside:
+                rectangle(a, 10, 12, 598, 80, scale(color, .57))
+                for x in (80, 261, 455):
+                    for left, direction in ((x, 1), (x + 48, -1)):
+                        back = left if direction == 1 else left + 30
+                        rectangle(a, left + 3, 63, left + 27, 78, IRON)
+                        rectangle(a, left, 60, left + 30, 66, TAN)
+                        a.line([(back, 63), (back - direction * 4, 39)], INK, 6)
+                        a.line([(back, 62), (back - direction * 4, 40)], BRASS, 3)
+                lintel(a, 0, 79, 608, IRON)
+                return
             for x in (25, 497):
                 rectangle(a, x, 26, x + 78, 59, scale(color, .82))
             if kind == "luggage":
@@ -48,6 +59,12 @@ def coach(kind):
                     glass = c.mask(box(left, 32, left + 13.5, 55))
                     c.cut(glass)
                     c.put(glass, GLASS, .18)
+        if inside:
+            return
+        if kind == "passenger":
+            # The near wall stops at the two end platforms.
+            for left in (0, 568):
+                c.cut(c.mask(box(left, 0, left + 40, 112)))
         caption = {"passenger": "PASSENGERS", "luggage": "MAIL AND BAGGAGE", "observation": "OBSERVATION"}[kind]
         letters(c, caption, 304, 69, 8, CREAM, width=1.1, centre=True)
     return render
@@ -230,7 +247,8 @@ def heights(c, _kit):
 
 
 PIECES = {
-    "frontier_belt_passenger": Piece((0, 0, 608, 112), coach("passenger")),
+    "frontier_belt_passenger": Piece((0, 0, 608, 112), coach("passenger", inside=True)),
+    "frontier_belt_passenger_outside": Piece((0, 0, 608, 112), coach("passenger")),
     "frontier_belt_luggage": Piece((0, 0, 608, 112), coach("luggage")),
     "frontier_belt_observation": Piece((0, 0, 608, 112), coach("observation")),
     "frontier_belt_rail_span": Piece((0, 0, 512, 700), rail_span),

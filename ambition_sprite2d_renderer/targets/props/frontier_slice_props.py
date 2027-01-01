@@ -1651,14 +1651,16 @@ def loading_car(x0, x1, gangway_end, colour, tag, roof=480, load="crates"):
         deck_edge(c, x0, x1, 608, PLANK_LIGHT)
         car_lettering(c, x0 + 36, 626, "N9-0" + tag[-1])
         c.put(c.mask(box(x0 + 36, 641, x0 + 84, 643)), RAIL_CREAM, 0.5)
-        # The gangway ladder is tied to the end of the roof and to the
-        # deck by short mounting brackets.
-        lx = (x1 + gangway_end) / 2 - 8
-        for yy in (roof + 10, 602):
-            c.put(c.mask(box(x1 - 5, yy, lx + 16, yy + 3)), RAIL_INK)
-            c.put(c.mask(box(x1 - 5, yy, lx + 16, yy + 1)), RAIL_EDGE)
+        if gangway_end is not None:
+            # The gangway ladder is tied to the end of the roof and to the
+            # deck by short mounting brackets.
+            lx = (x1 + gangway_end) / 2 - 8
+            for yy in (roof + 10, 602):
+                c.put(c.mask(box(x1 - 5, yy, lx + 16, yy + 3)), RAIL_INK)
+                c.put(c.mask(box(x1 - 5, yy, lx + 16, yy + 1)), RAIL_EDGE)
         wheels(c, x0, x1, tag=tag)
-        freight_gangway(c, x1, gangway_end)
+        if gangway_end is not None:
+            freight_gangway(c, x1, gangway_end)
     return draw
 
 
@@ -2705,13 +2707,15 @@ PIECES: Dict[str, Piece] = {
     "frontier_box_car_1_outside": Piece((530, 470, 1096, 720), loading_car_outside(544, 1024, BOXCAR_RED, "box1")),
     "frontier_box_car_2_outside": Piece((1074, 470, 1656, 720), loading_car_outside(1088, 1568, BOXCAR_BROWN, "box2")),
     "frontier_box_car_3_outside": Piece((1490, 486, 2088, 720), loading_car_outside(1504, 2000, OCHRE_CAR, "box3", roof=496)),
-    "frontier_box_car_4": Piece((350, 470, 858, 720), box_car(364, 844, 480, BOXCAR_RED, "box4")),
+    "frontier_box_car_4": Piece((350, 470, 858, 720), loading_car(364, 844, None, BOXCAR_RED, "box4")),
+    "frontier_box_car_4_outside": Piece((350, 470, 858, 720), loading_car_outside(404, 804, BOXCAR_RED, "box4")),
     "frontier_rustler": Piece((720, 168, 2400, 720), rustler, px=1.0, body=(744, 202, 2400, 720)),
     "frontier_rustler_smoke": TL.body((1690, 206, 2100, 412), TL.loop(rustler_smoke), px=1.5, frames=16, frame_ms=110),
     # The loose crates (moving platforms' pictures).
     "frontier_loose_crate": Piece((0, 0, 64, 64), loose_crate),
     # frontier_clinker_yard
-    "frontier_box_car_5": Piece((350, 470, 858, 720), box_car(364, 844, 480, BOXCAR_BROWN, "box5", number="N9-05")),
+    "frontier_box_car_5": Piece((350, 470, 858, 720), loading_car(364, 844, None, BOXCAR_BROWN, "box5")),
+    "frontier_box_car_5_outside": Piece((350, 470, 858, 720), loading_car_outside(404, 804, BOXCAR_BROWN, "box5")),
     "frontier_yard_tracks": Piece((0, 1240, 2400, 1420), yard_tracks, px=1.0),
     "frontier_tipple_shed": Piece((2120, 334, 2404, 1410), tipple_shed, px=1.0),
     # frontier_clinker_works
