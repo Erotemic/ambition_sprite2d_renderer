@@ -22,7 +22,7 @@ def placed(row, t):
 
 
 def test_he_publishes_every_row_of_v1():
-    assert [r[0] for r in bob_v2.rows_of()] == [r[0] for r in bob.BOB_ROWS]
+    assert {r[0] for r in bob.BOB_ROWS} <= {r[0] for r in bob_v2.rows_of()}
 
 
 @pytest.mark.parametrize("row", ROWS)

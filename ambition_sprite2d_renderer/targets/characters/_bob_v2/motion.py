@@ -136,12 +136,16 @@ def forms(row, pose, t):
 
 def clip_of(row):
     """(frames, duration_ms, loop) of a row."""
+    if row == "sprint": return 12, 40, True
     if row in MADE: return MADE[row][2], MADE[row][3], True
     if row in FRAMES: return FRAMES[row]
     k = data()["clips"][row]; return k["frames"], k["duration_ms"], k["loop"]
 
 
 def pose_at(row, t):
+    if row == "sprint":
+        pose, view = pose_at("run", t)
+        return replace(pose, lean=pose.lean + 6), view
     if row in MADE: return (_ladder if row == "climb" else _breathe)(t), MADE[row][0]
     if row in MOVES:
         pose, view = between(MOVES[row][0], t); return replace(pose, forming=forms(row, pose, t)), view
@@ -150,6 +154,7 @@ def pose_at(row, t):
 
 def look_at(row, t) -> Bob:
     """Bob with the face of ``row`` at ``t``."""
+    if row == "sprint": return look_at("run", t)
     if row in MADE:
         a, b = BLINK.get(row, (2, 2)); return Bob(face=replace(Face(), eyes=0.0 if a < t < b else 1.0))
     if row in MOVES:

@@ -31,7 +31,7 @@ from ._bob_v2 import drawing, items, motion, parts
 from ._svg_fighter_effects import compose_rig_frame
 
 TARGET_NAME = "bob_v2"
-ROWS = tuple(BOB_ROWS)
+ROWS = tuple(BOB_ROWS) + (("sprint", *motion.clip_of("sprint")[:2]),)
 SCALE = motion.SCALE
 #: The frame of v1, at two pixels for each of its pixels.
 FRAME_W, FRAME_H, FRAME_CX, FRAME_GROUND = V1.FRAME_SIZE[0], V1.FRAME_SIZE[1], V1.FEET[0], V1.GROUND_Y
@@ -366,7 +366,7 @@ def render(out_dir: str | Path, *, rows: Sequence[str] | None = None, target=TAR
     outputs = build_sheet(parts=True, frame_transform_out=frame_transform, target=target, rows=made, render_fn=render_frame, out_dir=out_dir, frame_size=size, auto_crop=False,
                           actor_metadata=actor_metadata(), body_metrics_fn=body_metrics, pose_bodies="authored", sheet_tuning={"collision_scale": 2.08},
                           animation_key_map={n: n for n, _, _ in made}, attack_hitboxes=attack_hitboxes(), pose_tracks=body_tracks(made))
-    travel = stride.travel(RENDER_SCALE / SCALE)
+    travel = stride.travel(RENDER_SCALE / SCALE, sprint=True)
     flipbook = publish_rig_flipbook(target, made, render_frame, outputs, frame_transform, out_dir, gait_cycle_px=travel)
     keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
     return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(flipbook.values())
