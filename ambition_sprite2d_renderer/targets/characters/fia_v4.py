@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from functools import lru_cache
+from functools import cached_property, lru_cache
 
 from PIL import Image
 
@@ -33,7 +33,7 @@ SHIRT = "fia_v4_shirt"
 LOOKS = {SHIRT: ("fia", "base", "fia"), "fia_v4": ("fia", "base", "fia"), "fia_v4_touched": ("fia_touched", "mid", "fia"), "fia_v4_partial_void": ("fia_partial_void", "powered", "fia"),
          "fia_v4_void": ("fia_void", "void", "fia_void"), "fia_v4_descent_void": ("fia_descent_void", "void", "fia_descent_void")}
 #: How far the air takes her hair and coat back in each move, in degrees, and how much they wave.
-STREAMS = {"walk": (7, 3), "fight_walk": (6, 3), "run": (34, 7), "dash": (42, 5), "dash_attack": (38, 4), "skid": (-16, 6), "land": (0, 5), "jump": (6, 4), "double_jump": (14, 8), "fall": (16, 6), "air_dodge": (-14, 5),
+STREAMS = {"walk": (7, 3), "fight_walk": (6, 3), "run": (34, 7), "sprint": (44, 8), "dash": (42, 5), "dash_attack": (38, 4), "skid": (-16, 6), "land": (0, 5), "jump": (6, 4), "double_jump": (14, 8), "fall": (16, 6), "air_dodge": (-14, 5),
            "air_forward": (18, 6), "air_back": (-10, 6), "air_neutral": (12, 10), "air_up": (12, 6), "air_down": (20, 5), "smash_forward": (18, 8), "smash_up": (10, 8), "smash_down": (10, 8), "jab": (6, 4), "attack_side": (8, 5),
            "fia_dragon_dash": (40, 6), "fia_rising_palm": (18, 8), "launch_horizontal": (-24, 6), "launch_up": (-8, 5), "hurt": (-10, 4), "hit_mid": (-10, 4), "hit_high": (-10, 4), "wall_slide": (14, 4), "tumble": (10, 6)}
 #: Rolls on the floor: (the part of the row that is the kept clip, where the roll starts, if it goes back). ``tuck`` has the roll.
@@ -55,6 +55,14 @@ def _apart(a, b):
 class Moves(Kept):
     """Her kept clips, with her own way to stand, and with rolls and the turn of the double jump as a ball."""
 
+    @cached_property
+    def data(self):
+        """Use the run cycle for the upper body. The foot path sets the stride."""
+        source = super().data
+        clips = source["clips"]
+        sprint = dict(clips["run"], frames=12, duration_ms=40)
+        return dict(source, clips=dict(clips, sprint=sprint))
+
     def stand(self, row, t, pose, view):
         """At rest she has the pose of her sheet: feet apart, arms down. A move goes out of it and comes back to it."""
         if view != "quarter" or not pose.grounded or row in WALKS: return pose
@@ -67,6 +75,8 @@ class Moves(Kept):
 
     def at(self, row, t):
         kept, start, back = ROLLS.get(row, (1, 0, False)); pose, view, face = super().at(row, t); pose = self.stand(row, t, pose, view)
+        if row == "sprint":
+            return replace(pose, lean=pose.lean + 6), view, face
         if t <= kept and row in ROLLS and kept: return pose, view, face
         if row in ROLLS:
             u = start + (1 - start) * (t - kept) / (1 - kept); pose = Pose(**tuck.pose(tuck.at(1 - u if back else u))); return self.on_floor(pose), "side", face
