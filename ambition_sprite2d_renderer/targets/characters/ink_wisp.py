@@ -72,7 +72,8 @@ MOUTH = '#291638'
 # The upper crown points backwards; the lower tip curls back up towards the
 # face. There is no separate neck or overlapping tube seam.
 START = (-4.,-25.)
-CONTOUR = (
+# Not `CONTOUR`: `PartScene` reads that name of a module as its outline style.
+BODY_PATH = (
     ((-8,-18),(-19,-11),(-19,1)),
     ((-20,10),(-15,16),(-8,18)),
     ((-2,20),(-4,25),(-8,30)),
@@ -84,7 +85,7 @@ CONTOUR = (
     ((21,9),(21,0),(17,-7)),
     ((13,-15),(0,-17),(-4,-25)),
 )
-CONTOUR_POINTS = tuple(path(START,*CONTOUR))
+CONTOUR_POINTS = tuple(path(START,*BODY_PATH))
 
 
 @dataclass(frozen=True)
@@ -209,7 +210,7 @@ def body(c,p):
             ((1.10,-.25),(1.09,.48),(.73,.69)),
             ((.23,1.02),(-.08,.82),(-.43,.90)),
             ((-.81,.96),(-1.09,.45),(-1.,0.))],DEEP,EDGE,.85)
-    shape(c,P,START,CONTOUR,BASE,EDGE,1.35)
+    shape(c,P,START,BODY_PATH,BASE,EDGE,1.35)
     # One broad shadow flows from the lower cheek down through the tail.
     shape(c,P,(-18,3),[((-17,13),(-10,14),(-6,18)),
         ((0,21),(-4,26),(-7,31)),((-11,38),(-5,42),(0,39)),
