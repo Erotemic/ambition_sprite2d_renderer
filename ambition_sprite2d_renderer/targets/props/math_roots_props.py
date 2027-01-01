@@ -76,6 +76,14 @@ def earth(c, x0, x1, seed):
     c.put(m * (c.noise(seed + "_strata", 4, 14, 2) > 0.62), EARTH_DARK, 0.5)
     c.tone(m * np.clip((ROOF + 120 - c.y) / 100, 0, 1), -0.35)
     c.put(c.mask(box(x0, 16, x1, ROOF)), EARTH_DARK)
+    # Both halves use the same room coordinates at the seam.
+    # Leave the ceiling, shaft and the ground under the mushrooms.
+    c.cut(c.mask(lambda p: p.poly([
+        (70, 296), (170, 174), (320, 128), (453, 162), (593, 98),
+        (737, 116), (897, 84), (1065, 143), (1240, 94), (1424, 185),
+        (1501, 305), (1446, 417), (1278, 457), (1080, 492),
+        (901, 463), (728, 491), (508, 465), (321, 510), (150, 432),
+    ])))
 
 
 def knot(c, k):

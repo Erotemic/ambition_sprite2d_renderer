@@ -141,6 +141,20 @@ def tunnel(c, k):
     c.put(rock * c.mask(lambda p: [p.poly([(16, y), (W - 16, y + rng.uniform(-30, 30)), (W - 16, y + 10), (16, y + 8)]) for y in range(80, FLOOR, 46)]), ROCK_DARK, 0.6)
     c.tone(rock * (c.noise("mine_rock", 14, 8, 3) - 0.5), 0.2)
     c.put(rock * c.mask(lambda p: [p.ellipse(rng.uniform(20, W - 20), rng.uniform(70, FLOOR - 10), rng.uniform(2, 6)) for _ in range(80)]), ROCK_LIGHT, 0.6)
+    # Veins of ore in the strata, glinting.
+    for _ in range(14):
+        vx, vy = rng.uniform(200, TWIST[0] - 40), rng.uniform(CEIL + 60, FLOOR - 60)
+        pts = [(vx + i * 14, vy + rng.uniform(-6, 6)) for i in range(6)]
+        c.put(c.mask(lambda p: p.line(pts, 2.4)), (200, 170, 90))
+        c.put(c.mask(lambda p: [p.ellipse(x_, y_, 1.4) for x_, y_ in pts[::2]]), (255, 240, 180))
+    # Keep the rail bed and the half turn on the near face.
+    # The openings between the supports look into the deep gallery.
+    c.cut(c.mask(lambda p: p.poly([
+        (174, 224), (217, 147), (320, 108), (518, 88), (681, 132),
+        (795, 122), (912, 83), (1080, 98), (1220, 146), (1302, 225),
+        (1328, 385), (1240, 520), (1102, 546), (972, 533), (819, 496),
+        (659, 519), (444, 550), (253, 508), (172, 420),
+    ])))
     # The shaft up to the woods: its timbering, an opening of light.
     s0, s1 = SHAFT
     c.put(c.mask(box(s0, 0, s1, CEIL)), (190, 200, 150))
@@ -154,12 +168,6 @@ def tunnel(c, k):
         c.put(c.mask(lambda p: (p.line([(x - 70, FLOOR), (x - 60, CEIL)], 3), p.line([(x + 54, FLOOR), (x + 44, CEIL)], 3))), mix(TIMBER, (255, 230, 190), 0.25))
         c.put(c.mask(lambda p: [p.rect(x - 80, y, x + 80, y + 14) for y in (CEIL, FLOOR - 14)]), TIMBER_DARK)
         c.put(c.mask(lambda p: [p.poly([(x + s_ * 44, CEIL + 14), (x + s_ * 44, CEIL + 40), (x + s_ * 20, CEIL + 14)]) for s_ in (-1, 1)]), TIMBER_DARK)
-    # Veins of ore in the strata, glinting.
-    for _ in range(14):
-        vx, vy = rng.uniform(200, TWIST[0] - 40), rng.uniform(CEIL + 60, FLOOR - 60)
-        pts = [(vx + i * 14, vy + rng.uniform(-6, 6)) for i in range(6)]
-        c.put(c.mask(lambda p: p.line(pts, 2.4)), (200, 170, 90))
-        c.put(c.mask(lambda p: [p.ellipse(x_, y_, 1.4) for x_, y_ in pts[::2]]), (255, 240, 180))
     # Lanterns: one hung from a cap, one stood on the floor, by turns.
     for i, x in enumerate(range(480, TWIST[0], 300)):
         y = CEIL + 26 if i % 2 == 0 else FLOOR - 22
