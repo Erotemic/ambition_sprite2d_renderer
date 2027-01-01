@@ -1266,6 +1266,13 @@ def build_library(fig: Figure, grip: str = "blade", *,
     reach = k.guard(root=(0.03, -0.05, 0), lean=18, rh=k.hand(R, 0.97, 0.25, 0.08), lh=k.hand(Lf, 0.95, 0.3, -0.05), face="determined")
     hold = k.guard(root=(0.02, -0.04, 0), lean=8, rh=k.hand(R, 0.72, 0.25, 0.08), lh=k.hand(Lf, 0.7, 0.3, -0.02), face="smug")
     add(_seq("grab", 6, 70, False, _even([guard, reach, hold]), cat="grab"))
+    load = k.guard(root=(-0.01, -0.075, 0), lean=16, rf=k.foot(R, 0.16, 0.08),
+                   lf=k.foot(Lf, -0.22), rh=k.hand(R, 0.15, 0.32), lh=k.hand(Lf, 0.6, 0.34))
+    plant = k.guard(root=(0.045, -0.085, 0), lean=23, head=(-12, 0),
+                    rf=k.foot(R, 0.34), lf=k.foot(Lf, -0.30, toe=9),
+                    rh=k.hand(R, 0.98, 0.12, 0.08), lh=k.hand(Lf, 0.80, 0.31, -0.05))
+    add(_seq("grab_dash", 10, 54, False, [(0, load), (0.22, plant), (0.36, plant),
+                                          (0.58, reach), (0.76, hold), (1, guard)], cat="grab"))
     add(_seq("grab_hold", 6, 100, True, _cycle([hold, replace(hold, lean=9)]), cat="grab"))
     add(_seq("pummel", 4, 55, False, _even([hold, replace(hold, feet={"right": k.bfoot(R, 0.55, 0.5)}, face=face_channels("angry")), hold]), cat="grab"))
     add(_seq("grab_release", 4, 70, False, _even([hold, guard]), cat="grab"))

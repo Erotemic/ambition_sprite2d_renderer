@@ -714,6 +714,19 @@ def grab(i: int, n: int) -> Pose:
 
 
 @row
+def grab_dash(i: int, n: int) -> Pose:
+    # The rear foot slides back as the scarf extends over the leading hand.
+    load = dict(GUARD, hip=(0.0, 5.0), lean=17.0, na=(-5.0, 8.0), fa=(14.0, 6.0),
+                nf=(-10.0, -3.0, 0.0), ff=(10.0, 0.0, 0.0), tail=183.0, hem=(4.0, 1.0))
+    cast = dict(grab(2, 6), hip=(5.0, 6.0), lean=21.0, head=(1.0, 0.0, -10.0),
+                nf=(-13.0, 0.0, 0.0), ff=(15.0, 0.0, 0.0), fa=(-10.0, 10.0),
+                na=(27.0, -6.0), long=1.62, hem=(6.0, 1.0))
+    catch = dict(HOLD, hip=(4.0, 4.0), lean=12.0, nf=(-10.0, 0.0, 0.0), ff=(14.0, 0.0, 0.0))
+    return keys(_shot(i, n), [(0.0, run(0, 8)), (0.08, load), (0.22, cast),
+                              (0.56, cast), (0.78, catch), (1.0, GUARD)])
+
+
+@row
 def grab_hold(i: int, n: int) -> Pose:
     _, s, _c = _loop(i, n)
     return dict(HOLD, hip=(0.0, 2.0 + 0.5 * s), lean=4.0 - 1.5 * s, tail=360.0 + 2.0 * s)
@@ -1115,6 +1128,7 @@ ROWS: List[Tuple[str, int, int]] = [
     ("special_up", 8, 80),
     ("special_down", 8, 75),
     ("grab", 6, 60),
+    ("grab_dash", 10, 54),
     ("grab_hold", 6, 110),
     ("pummel", 5, 50),
     ("throw_forward", 7, 60),

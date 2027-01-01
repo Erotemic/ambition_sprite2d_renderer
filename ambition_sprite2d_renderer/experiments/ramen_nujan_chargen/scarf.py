@@ -205,7 +205,8 @@ def _bend(row,t,loop,lead,spread,links):
     out=[]
     for i in range(links):
         o=i*SPAN+.4; along=(i+.5)/links
-        late=t-.045*i-.012*lead
+        lag = .016 if row == "grab_dash" else .045
+        late=t-lag*i-.012*lead
         hang=_row_hang(row,late%1. if loop else max(0.,late),loop)
         slack=max(0.,1.-max(0.,hang['long']-1.)*2.4)
         held=smoothstep(.35,.85,-math.sin(math.radians(hang['tail'])))

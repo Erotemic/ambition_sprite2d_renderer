@@ -35,7 +35,7 @@ def character_spec():
 
 #: Rows whose hands write, point or push: how each hand is held in them.
 POINT={'jab':'right','jab_2':'left','attack_up':'right','air_up':'right','tilt_up':'right','pummel':'right','interact':'right'}
-OPEN=('punch','attack_side','attack_down','tilt_down','dash_attack','cast','grab','grab_hold','throw_forward','throw_back',
+OPEN=('punch','attack_side','attack_down','tilt_down','dash_attack','cast','grab','grab_dash','grab_hold','throw_forward','throw_back',
       'throw_up','throw_down','block','shield_hit','parry','fall','teeter','air_down')
 #: Rows that show his face and the front of his coat. The rest are in profile.
 OBLIQUE=('jab','jab_2','punch','slash','attack_side','attack_up','attack_down','tilt_up','tilt_down','air_neutral','air_up',
