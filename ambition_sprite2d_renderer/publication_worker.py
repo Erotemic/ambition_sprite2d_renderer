@@ -326,6 +326,13 @@ def validate_metadata(files: dict, repo: Path) -> None:
     if not binary.is_file():
         print(f"art: Rust metadata check not run (no {binary})", file=sys.stderr)
         return
+    # A validator from before the last change of the format refuses good art.
+    built = binary.stat().st_mtime
+    sources = [path for crate in ("ambition_sprite_part_format", "ambition_sprite_sheet")
+               for path in (repo / "crates" / crate / "src").rglob("*.rs")]
+    if any(path.stat().st_mtime > built for path in sources):
+        print(f"art: Rust metadata check not run ({binary} is older than the sheet format)", file=sys.stderr)
+        return
     command = [str(binary), "--inspect-art"]
     for root in roots:
         command += ["--sheet-root", root]
