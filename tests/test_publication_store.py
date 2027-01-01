@@ -287,6 +287,7 @@ def test_a_target_check_does_not_require_library_atlases(tmp_path, monkeypatch, 
     monkeypatch.setattr(publication, "RENDERER", tmp_path)
     monkeypatch.setattr(publication, "store_root", lambda: store.root)
     monkeypatch.setattr(publication, "discover", lambda: SimpleNamespace(targets={"one": target}, failures=[], warnings=[]))
+    monkeypatch.setattr(publication, "pack_parents", lambda report: {"sprites/one.png": "target:one"})
     monkeypatch.setattr(publication, "library", lambda: {"producers": {"sprites": {"collection": "runtime"}}})
     monkeypatch.setattr(publication, "policy", lambda: {"collections": {"runtime": ["one"]}})
     monkeypatch.setattr(publication, "source_files", lambda: {})
