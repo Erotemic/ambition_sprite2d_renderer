@@ -207,12 +207,36 @@ def claws(p):
     p.shape(path([(1946, 720), (1990, 640), (2050, 612), (2100, 622), (2100, 664), (2050, 672), (2010, 734)]) + " Z", SHELL, 4.0, (0, 12), 4)
     _claw(p, 2092, 636, .98)
     p.shape(oval(2096, 640, 24), COPPER, 3.4, 6, 3)
-    # The plank: its top is the line of the room.
-    p.shape(box(1936, PLANK, 2310, PLANK + 15, 2), CREEL, 3.0, (0, 6), (0, 3), lambda: [p.line(f"M {x},{PLANK} v 16", 2) for x in range(1996, 2310, 62)])
+    # The claw supports the first part. The free span bends six pixels.
+    def deck(x):
+        t = max(0, min(1, (x - 2144) / 160))
+        return PLANK + 24 * t * (1 - t)
+
+    boards = [1936, 1996, 2058, 2120, 2144, 2184, 2224, 2264, 2304]
+    top = [(x, deck(x)) for x in boards]
+    bottom = [(x, y + 15) for x, y in reversed(top)]
+    p.shape(path(top + bottom) + " Z", CREEL, 3.0, (0, 6), (0, 3),
+            lambda: [p.line(f"M {x},{y} v 15", 2) for x, y in top[1:-1]])
     for x in (1944, 2300):
         p.line(f"M {x},{PLANK - 1} v 17", 7)
         p.line(f"M {x},{PLANK - 1} v 17", 3.4, ROPE)
     p.shape(box(1940, PLANK + 14, 1956, DECK, 2), TAR, 2.6, 4, 1.6)
+
+
+def shields(p):
+    """The captain chains his shields together across the end of the plank."""
+    for x in (14, 50):
+        p.line(f"M {x},0 V 1216", 8, INK)
+        p.line(f"M {x},0 V 1216", 4, IRON)
+    for i in range(19):
+        y = 64 * i
+        rim = [(3, y + 10), (32, y + 3), (61, y + 10), (58, y + 39),
+               (48, y + 53), (32, y + 61), (16, y + 53), (6, y + 39)]
+        p.shape(path(rim) + " Z", BRASS, 3.5, 5, 3)
+        inset = [(32 + .78 * (x - 32), y + 32 + .78 * (v - y - 32)) for x, v in rim]
+        p.shape(path(inset) + " Z", SHELL if i % 2 else TEAL, 2.5, 5, 2)
+        p.shape(oval(32, y + 29, 10), COPPER, 2.5, 4, 2)
+        rivets(p, [(15, y + 17), (49, y + 17), (32, y + 48)], 2.6)
 
 
 def grapple(p):
@@ -370,6 +394,7 @@ PIECES: Dict[str, Piece] = {
     "voyage_rival_hull_aft": Piece((0, 512, 640, 960), art(hull_aft)),
     "voyage_rival_hull_mid": Piece((640, 610, 1360, 960), art(hull_mid)),
     "voyage_rival_hull_bow": Piece((1360, 230, 2210, 960), art(hull_bow)),
+    "voyage_rival_shields": Piece((0, 0, 64, 1216), art(shields)),
     "voyage_rival_claws": Piece((1920, 540, 2304, 750), art(claws)),
     "voyage_rival_grapple": Piece((0, 0, 160, 120), art(grapple)),
     "voyage_rival_ladle": Piece((-4, -14, 214, 150), art(ladle)),
