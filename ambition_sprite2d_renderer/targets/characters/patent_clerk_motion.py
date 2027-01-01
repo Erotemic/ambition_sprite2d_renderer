@@ -111,6 +111,7 @@ PATENT_ROWS: Final[tuple[tuple[str, int, int], ...]] = (
     ("air_land", 6, 62),
     # Grab / throw / victim reactions.
     ("grab", 7, 62),
+    ("grab_dash", 11, 51),
     ("grab_hold", 8, 92),
     ("pummel", 5, 58),
     ("grab_release", 5, 62),

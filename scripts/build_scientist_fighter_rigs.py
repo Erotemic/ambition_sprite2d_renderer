@@ -1168,6 +1168,22 @@ def _plant_rows(doc: dict, names: Iterable[str], source_path: Path) -> None:
                 key[1] = round(key[1] + sign * lift, 4)
 
 
+def _running_grab(r, rows, *, compact):
+    """Plant the front foot as both hands close at frames two and three."""
+    return _pose(r, *rows["grab_dash"], compact=compact,
+        root_y=[1, 3, 5, 6, 6, 5, 4, 2, 1, 0, 0],
+        torso=[-5, -11, -17, -18, -16, -13, -10, -7, -4, -1, 0],
+        head=[3, 6, 9, 9, 8, 7, 5, 4, 2, 1, 0],
+        near_hand=([20, -9, -46, -47, -42, -33, -21, -10, 2, 13, 17],
+                   [-48, -54, -61, -60, -57, -54, -51, -49, -48, -49, -50], [80]*11),
+        far_hand=([-20, -33, -43, -45, -42, -35, -30, -24, -19, -15, -13],
+                  [-56, -53, -49, -50, -52, -54, -55, -54, -52, -50, -49], [100]*11),
+        far_foot=([-11, -21, -26, -26, -25, -23, -20, -16, -13, -11, -10],
+                  [4, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0], [r["far_foot_pitch"]]*11),
+        near_foot=([14, 19, 23, 23, 21, 16, 12, 9, 9, 10, 10],
+                   [0, 0, 0, 1, 3, 5, 4, 2, 0, 0, 0], [r["near_foot_pitch"]]*11))
+
+
 def _patent_clips(spec: CharacterSpec, doc: Mapping[str, object]) -> dict[str, dict]:
     """Author Patent Clerk's current full-fighter motion surface.
 
@@ -1381,6 +1397,7 @@ def _patent_clips(spec: CharacterSpec, doc: Mapping[str, object]) -> dict[str, d
         torso=[0,4,9,13,9,3,0], head=[0,-2,-4,-6,-4,-1,0],
         near_hand=([17,8,-6,-22,-31,-12,17],[-50,-54,-57,-58,-57,-53,-50],[80]*7),
         far_hand=([-13,-5,5,16,22,6,-13],[-49,-53,-56,-57,-56,-52,-49],[100]*7))
+    clips["grab_dash"] = _running_grab(r, rows, compact=True)
     add_pose("grab_hold", loop=True,
         torso=[7,8,9,8,7,6,7,8], head=[-3,-4,-5,-4,-3,-2,-3,-4],
         near_hand=([-18,-19,-20,-19,-18,-17,-18,-19],[-57,-58,-59,-58,-57,-56,-57,-58],[80]*8),
@@ -1648,7 +1665,7 @@ def _add_noether_skirt_motion(clips: Mapping[str, dict]) -> dict[str, dict]:
     flare_rows = {
         "crouch_start", "crouch", "crouch_end", "jump_squat", "jump",
         "double_jump", "fall", "fall_special", "land_light", "land_hard",
-        "dash_attack", "attack_up", "attack_down", "generator_strike",
+        "dash_attack", "grab_dash", "attack_up", "attack_down", "generator_strike",
         "smash_charge", "symmetry_break", "smash_up", "smash_down",
         "air_neutral", "air_forward", "air_back", "air_up", "air_down",
         "conservation_law", "symmetry_shift", "ethereal_lift", "invariant_field",
@@ -2353,6 +2370,7 @@ def _stargan_clips(spec: CharacterSpec, doc: Mapping[str, object]) -> dict[str, 
             near_hand=(xs[:f], ys[:f], [70,55,35,20,35,55,75,80][:f]))
 
     clips.update(_stargan_strike_clips(r, rows))
+    clips["grab_dash"] = _running_grab(r, rows, compact=False)
     clips.update(_reaction_clips(
         spec, doc, rows, (*REACTION_KEYED_ROWS, *CARL_REACTION_FALLBACKS), compact=False
     ))
@@ -2912,6 +2930,8 @@ def validate_one(spec: CharacterSpec) -> None:
     }
     parts = {str(part["name"]) for part in doc.parts}
     if spec.name == "noether":
+        required_parts.difference_update({"torso", "head"})
+        required_parts.update({"torso_shirt", "torso_bodice_near", "torso_bodice_far", "head_base", "head_features"})
         required_parts.update({"dress_back", "near_skirt", "center_skirt", "far_skirt"})
     missing = required_parts - parts
     if missing:
