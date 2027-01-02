@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Tubb'
+base: heavy_male
+family: toon
+seed: 2003
+body:
+  height_cm: 160
+  age: 0.6
+face:
+  brow: heavy
+  mouth: neutral
+  eye_shape: hooded
+hair:
+  style: buzz
+  facial: none
+palette:
+  skin: '#5cb8b0'
+  hair: '#347c78'
+outfit:
+  top: tshirt
+  sleeves: short
+  neckline: crew
+  top_color: '#d8d0ec'
+  outer: vest
+  outer_length: hip
+  outer_color: '#443c68'
+  bottom: trousers
+  bottom_color: '#54487c'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_steady_tubb
+  description: 'A resident of Steady State, in the Automaton dimension. Steady State. They look after the foot of the tree, and are teal to the ears. A dark vest; they parody no one.'
+  gear: [belt_pouch]

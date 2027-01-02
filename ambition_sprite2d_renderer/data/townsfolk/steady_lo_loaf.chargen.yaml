@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Lo Loaf'
+base: broad_male
+family: toon
+seed: 2001
+body:
+  height_cm: 166
+  age: 0.5
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#a8d868'
+  hair: '#6c9c3c'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#f4eed6'
+  outer: apron
+  outer_length: knee
+  outer_color: '#3eb2a8'
+  bottom: trousers
+  bottom_color: '#443c68'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_steady_lo_loaf
+  description: 'A resident of Steady State, in the Automaton dimension. Steady State. The baker, an automaton as green as a live cell, who makes one shape of bread and has never been asked for another. A teal apron; they parody no one.'
+  gear: [towel]
