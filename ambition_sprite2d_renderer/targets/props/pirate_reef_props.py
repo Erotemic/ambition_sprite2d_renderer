@@ -41,7 +41,6 @@ STERN = (880, 1480, 616)
 AFT = (1320, 1480, 520)
 BOW = (1760, 2300, 672)
 STUMP = (1960, 2060, 440)
-EAST_ROCKS = (2380, 2544, 640)
 SPAR = ((1456, 608), (1488, 608), (1760, 672), (1784, 672))
 SAND = (206, 186, 140)
 ROCK = (92, 96, 96)
@@ -209,8 +208,6 @@ def wreck(c, k):
     planks(c, k, x0, top, x1, top + 10, PLANK, step=5, vertical=True, tag="stump_top")
     edge_line(c, x0, x1, top, PLANK, 4)
     c.put(c.mask(lambda p: (p.line([(mx, top + 20), (b0 + 20, bd)], 1.2), p.line([(mx, top + 20), (b1 - 30, bd)], 1.2))), ROPE)
-    # The rocks at the east end.
-    rock(c, EAST_ROCKS[0], EAST_ROCKS[1], EAST_ROCKS[2], tag="east")
 
 
 PIECES: Dict[str, Piece] = {

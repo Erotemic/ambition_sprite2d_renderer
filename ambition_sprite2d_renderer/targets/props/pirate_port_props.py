@@ -747,6 +747,23 @@ def tavern_mug(c, _k):
     c.put(c.mask(lambda p: (p.rect(.8, 3.6, 10.4, 4.5), p.rect(.8, 12.4, 10.4, 13.3))) * cup, (104, 110, 120))
 
 
+def name_board(c, _k):
+    """A plank for a ship's name, or for a notice."""
+    painted_board(c, 1, 1, 299, 27, PLANK_DARK, emblem=None)
+
+
+def well_board(c, _k):
+    painted_board(c, 1, 1, 103, 25, PLANK_DARK, emblem=None)
+
+
+def arrivals_board(c, _k):
+    """A board on two tall posts: the gate ring stands between them."""
+    for x in (8, 332):
+        post(c, x, 4, 304, 7)
+        c.put(c.mask(lambda p: p.line([(x, 62), (x + (26 if x < 170 else -26), 32)], 4)), TIMBER)
+    painted_board(c, 1, 2, 339, 30, PLANK_DARK, emblem=None)
+
+
 # ---------------------------------------------------------------------------
 # The docks
 # ---------------------------------------------------------------------------
@@ -1091,6 +1108,9 @@ PIECES: Dict[str, Piece] = {
                              contacts=(("seat", TAVERN_STOOL_SEAT), ("approach", (10, TAVERN_STOOL_FLOOR)))),
     "port_tavern_meal": Piece.foreground((486, 334, 543, 352), tavern_meal, enlarged=1.25),
     "port_tavern_mug": Piece.foreground((0, 0, 16, 16), tavern_mug, enlarged=1.5),
+    "port_name_board": Piece((0, 0, 300, 28), name_board),
+    "port_well_board": Piece((0, 0, 104, 26), well_board),
+    "port_arrivals_board": Piece((0, 0, 340, 304), arrivals_board),
     "port_tavern_chart": Piece((190, 60, 684, 220), lambda c, _: tavern_chart(c)),
     "port_tavern_room": Piece((16, 32, 1008, 384), tavern_room),
     # pirate_port_docks
