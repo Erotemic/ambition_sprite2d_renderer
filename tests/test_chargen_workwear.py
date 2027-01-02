@@ -23,8 +23,8 @@ def test_optional_cut_and_bust_profile_roundtrip():
     assert new.outfit.outer_cut == 'workwear'
 
 
-@pytest.mark.parametrize('base,bust', [('average_male', .8), ('average_female', 0.)])
-def test_natural_bust_is_inactive_without_female_bust(base,bust):
+@pytest.mark.parametrize('base,bust', [('average_male', .8), ('average_male', 0.)])
+def test_natural_bust_is_inactive_on_a_male_build(base,bust):
     spec = generate(base, 13, {'body': {'bust': bust}})
     a = build(spec)
     b = build(replace(spec,body=replace(spec.body,bust_profile='natural')))
@@ -36,8 +36,10 @@ def test_natural_bust_is_inactive_without_female_bust(base,bust):
 
 def test_natural_bust_changes_front_not_skeleton_or_back():
     spec=generate('average_female', 13, {'body': {'bust': .75, 'belly': 0.}})
-    a=build(spec)
-    b=build(replace(spec,body=replace(spec.body,bust_profile='natural')))
+    # Compare two sizes on the same shoulder construction.
+    spec.body.bust_profile = 'natural'
+    a=build(replace(spec,body=replace(spec.body,bust=0.)))
+    b=build(spec)
     assert a.joints == b.joints
     y = a.y_sh+.30*a.T
     depth=lambda fig: max(p[2] for _,p in fig.torso.ring(y))

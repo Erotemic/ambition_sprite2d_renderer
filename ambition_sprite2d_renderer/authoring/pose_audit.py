@@ -29,7 +29,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .rig import sub
+from .rig import outside_polygon, sub
 from .rigdoc import RigDocument
 from .skeleton import BoneWorld
 
@@ -802,27 +802,6 @@ def _carried(point: Point, bone: str, rest: Mapping[str, BoneWorld], world: Mapp
     return (w.origin[0] + dx * math.cos(a) - dy * math.sin(a), w.origin[1] + dx * math.sin(a) + dy * math.cos(a))
 
 
-def _outside_polygon(p: Point, poly: Sequence[Point]) -> float:
-    """How far ``p`` is outside ``poly`` (0 inside)."""
-    inside = False
-    n = len(poly)
-    for i in range(n):
-        a, b = poly[i], poly[(i + 1) % n]
-        if (a[1] > p[1]) != (b[1] > p[1]):
-            x = a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
-            if p[0] < x:
-                inside = not inside
-    if inside:
-        return 0.0
-    best = math.inf
-    for i in range(n):
-        a, b = poly[i], poly[(i + 1) % n]
-        ab = sub(b, a)
-        t = max(0.0, min(1.0, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / max(1e-9, ab[0] ** 2 + ab[1] ** 2)))
-        best = min(best, _distance(p, (a[0] + ab[0] * t, a[1] + ab[1] * t)))
-    return best
-
-
 def _audit_continuity(doc: RigDocument, frames: list[FrameAudit]) -> None:
     """``doc.data["continuity"]``: places where a part carried by one bone
     must stay over a part carried by another, so the body reads as one piece
@@ -847,7 +826,7 @@ def _audit_continuity(doc: RigDocument, frames: list[FrameAudit]) -> None:
             for q in carried["points"]:
                 pt = _carried(tuple(q), str(carried["bone"]), rest, frame.world)
                 if pt is not None:
-                    worst = max(worst, min(_outside_polygon(pt, poly) for poly in polys))
+                    worst = max(worst, min(outside_polygon(pt, poly) for poly in polys))
             if worst > float(spec.get("tolerance", 0.5)):
                 frame.findings.append(
                     Finding(
