@@ -1,0 +1,41 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Corbel Stone'
+base: heavy_male
+family: toon
+seed: 1702
+body:
+  height_cm: 188
+  age: 0.6
+head:
+  species: elephant
+face:
+  brow: soft
+  mouth: neutral
+  eye_shape: hooded
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#8c8478'
+  hair: '#6c645a'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#c8b498'
+  outer: apron
+  outer_length: knee
+  outer_color: '#7a5c40'
+  bottom: trousers
+  bottom_color: '#4a4640'
+  shoes: boots
+  shoe_color: '#4a3424'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_west_corbel_stone
+  description: 'A resident of the capital of the West. The Masons'' House. An elephant, and the master of the masons who built the cliff blocks. He carved the lions. A leather apron white with dust; he parodies no one.'
+  gear: []

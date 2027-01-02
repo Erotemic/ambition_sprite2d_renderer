@@ -1,0 +1,42 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Wendell'
+base: broad_male
+family: toon
+seed: 1803
+body:
+  height_cm: 154
+  age: 0.95
+head:
+  species: tortoise
+face:
+  brow: soft
+  mouth: neutral
+  eye_shape: hooded
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#a89c68'
+  hair: '#8a7c50'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#e0d8bc'
+  outer: cardigan
+  outer_length: hip
+  outer_color: '#5c7464'
+  bottom: trousers
+  bottom_color: '#6c5c48'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#8a5a34'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_monroeville_wendell
+  description: 'A resident of Monroeville, in the Dinosaur dimension. Monroeville. A tortoise who retired here and has been going to the park ever since, which takes him most of the morning. A green cardigan; he parodies no one.'
+  gear: [elbow_patches]

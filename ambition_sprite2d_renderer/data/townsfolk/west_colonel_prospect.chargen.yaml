@@ -1,0 +1,42 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Colonel Prospect'
+base: slim_male
+family: toon
+seed: 1711
+body:
+  height_cm: 178
+  age: 0.8
+head:
+  species: goose
+face:
+  brow: heavy
+  mouth: frown
+  eye_shape: hooded
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#e8e4dc'
+  hair: '#b8b0a4'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#ece4d0'
+  outer: coat
+  outer_length: knee
+  outer_color: '#6c5c44'
+  bottom: trousers
+  bottom_color: '#4c4438'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#8a2c2c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_west_colonel_prospect
+  description: 'A resident of the capital of the West. The Civic Heights. A goose and a retired surveyor, who drew the map of the capital and has been correcting the capital ever since. A long brown coat; he parodies no one.'
+  gear: [cravat]

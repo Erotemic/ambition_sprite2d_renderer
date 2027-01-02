@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Vera Variance'
+base: average_female
+family: toon
+seed: 1905
+body:
+  height_cm: 174
+  age: 0.45
+face:
+  brow: arched
+  mouth: smirk
+  eye_shape: almond
+hair:
+  style: bun
+  facial: none
+palette:
+  skin: '#8c5c40'
+  hair: '#2c201c'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#e8ecec'
+  outer: vest
+  outer_length: hip
+  outer_color: '#40508c'
+  bottom: trousers
+  bottom_color: '#4c5064'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#e88a48'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_study_vera_variance
+  description: 'A resident of the two towns of Science. The west town. The gardener. No two plants in her boxes are of one height, and the mean is the same as over the line. An indigo vest; she parodies no one.'
+  gear: [belt_pouch]

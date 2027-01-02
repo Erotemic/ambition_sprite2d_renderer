@@ -1,0 +1,44 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Shammy'
+base: slim_female
+family: toon
+seed: 1704
+body:
+  height_cm: 166
+  age: 0.3
+head:
+  species: ram
+  horn_style: swept
+  horns: 0.5
+face:
+  brow: arched
+  mouth: smirk
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#b88a5c'
+  hair: '#5c4028'
+  eyes: '#3a2a20'
+outfit:
+  top: tshirt
+  sleeves: short
+  neckline: crew
+  top_color: '#d8e4e8'
+  outer: vest
+  outer_length: hip
+  outer_color: '#4a7c94'
+  bottom: trousers
+  bottom_color: '#4a4a5c'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#e0c050'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_west_shammy
+  description: 'A resident of the capital of the West. The South Ward. A chamois who washes the windows of the cliff blocks from the outside and sees everybody''s breakfast. A blue vest, a cloth over her shoulder; she parodies no one.'
+  gear: [towel]

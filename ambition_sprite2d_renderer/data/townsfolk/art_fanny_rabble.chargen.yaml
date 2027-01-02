@@ -1,0 +1,40 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Fanny Rabble'
+base: average_female
+family: toon
+seed: 1501
+body:
+  height_cm: 163
+  age: 0.35
+head:
+  species: rabbit
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#d8c0a4'
+  hair: '#b89878'
+  eyes: '#3a2a20'
+outfit:
+  top: blouse
+  sleeves: rolled
+  neckline: collar
+  top_color: '#e8b23c'
+  outer: none
+  bottom: trousers
+  bottom_color: '#3f5d86'
+  shoes: boots
+  shoe_color: '#6a4030'
+  hat: headscarf
+  hat_color: '#c8443c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_fanny_rabble
+  description: 'A resident of the Art dimension. Lawn Green. A rabbit who paints murals on other people''s walls, with their permission most of the time; a parody of Fanny Rabel. Rolled yellow sleeves, paint on everything, a red scarf round her ears.'
+  gear: [paint_daubs, brush_pocket]

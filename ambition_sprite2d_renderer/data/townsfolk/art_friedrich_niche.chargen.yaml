@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Friedrich Niche'
+base: average_male
+family: toon
+seed: 1524
+body:
+  height_cm: 173
+  age: 0.45
+face:
+  brow: heavy
+  mouth: frown
+  eye_shape: downturned
+hair:
+  style: swept_waves
+  facial: handlebar
+palette:
+  skin: '#e4bc9c'
+  hair: '#3c2c20'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#ece8dc'
+  outer: coat
+  outer_length: knee
+  outer_color: '#3c3444'
+  bottom: trousers
+  bottom_color: '#2c2a34'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#5a3c78'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_friedrich_niche
+  description: 'A resident of the Art dimension. Sad Purple. A philosopher with a very small readership and a very large moustache; a parody of Friedrich Nietzsche. A dark violet coat and a walking habit.'
+  gear: [cravat, notebook]

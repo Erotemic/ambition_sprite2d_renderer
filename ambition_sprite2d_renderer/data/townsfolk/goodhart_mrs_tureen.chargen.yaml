@@ -1,0 +1,42 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Mrs. Tureen'
+base: broad_female
+family: toon
+seed: 1603
+body:
+  height_cm: 160
+  age: 0.55
+head:
+  species: goose
+face:
+  brow: arched
+  mouth: smile
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#f0ece4'
+  hair: '#e0d8cc'
+  eyes: '#3a2a20'
+outfit:
+  top: blouse
+  sleeves: rolled
+  neckline: collar
+  top_color: '#d86a4c'
+  outer: apron
+  outer_length: knee
+  outer_color: '#f4ead4'
+  bottom: long_skirt
+  bottom_color: '#5c6a48'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: headscarf
+  hat_color: '#3c7068'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_mrs_tureen
+  description: 'A resident of Goodhart, the capital of Administration. The old market. A goose who sells dumplings from eleven dimensions and will not say which is which. A white apron, a green headscarf; she parodies no one.'
+  gear: [pouches]

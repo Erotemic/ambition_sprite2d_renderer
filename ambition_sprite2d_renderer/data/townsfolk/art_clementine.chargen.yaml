@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Clementine'
+base: average_female
+family: toon
+seed: 1509
+body:
+  height_cm: 158
+  age: 0.7
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: downturned
+hair:
+  style: braid
+  facial: none
+palette:
+  skin: '#a8704c'
+  hair: '#d8d4cc'
+outfit:
+  top: tunic
+  sleeves: long
+  neckline: collar
+  top_color: '#f0c860'
+  outer: vest
+  outer_length: hip
+  outer_color: '#7a9048'
+  bottom: trousers
+  bottom_color: '#6a5a3c'
+  shoes: boots
+  shoe_color: '#5a4028'
+  hat: brimmed
+  hat_color: '#c8a868'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_clementine
+  description: 'A resident of the Art dimension. Yellow Orchard. She keeps the fruit trees and prunes the ones that were painted out of proportion. A sun hat, a green vest, a white braid; she parodies no one.'
+  gear: [pouches]

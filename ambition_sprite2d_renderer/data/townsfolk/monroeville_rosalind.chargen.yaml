@@ -1,0 +1,43 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Rosalind Rex'
+base: broad_female
+family: toon
+seed: 1805
+body:
+  height_cm: 230
+  age: 0.45
+head:
+  species: alligator
+  scute_rows: four
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#a86c5c'
+  hair: '#7c4438'
+  eyes: '#3a2a20'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: collar
+  top_color: '#e8dcc0'
+  outer: cardigan
+  outer_length: hip
+  outer_color: '#4c7c88'
+  bottom: long_skirt
+  bottom_color: '#3c4460'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#e0b84c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_monroeville_rosalind
+  description: 'A resident of Monroeville, in the Dinosaur dimension. Monroeville. A very large and careful mother, who has adopted a very small rabbit. A blue cardigan with one tiny mitten pinned to it; she parodies no one.'
+  gear: [brooch, pearls]

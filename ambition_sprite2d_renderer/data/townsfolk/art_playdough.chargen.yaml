@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Playdough'
+base: heavy_male
+family: toon
+seed: 1523
+body:
+  height_cm: 170
+  age: 0.7
+face:
+  brow: heavy
+  mouth: frown
+  eye_shape: hooded
+hair:
+  style: balding
+  facial: full_beard
+palette:
+  skin: '#e8c8a4'
+  hair: '#e4ddd0'
+outfit:
+  top: tunic
+  sleeves: rolled
+  neckline: crew
+  top_color: '#ece4d0'
+  outer: apron
+  outer_length: knee
+  outer_color: '#c8b48c'
+  bottom: trousers
+  bottom_color: '#8a7a60'
+  shoes: boots
+  shoe_color: '#6a5038'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_playdough
+  description: 'A resident of the Art dimension. The Marble Canyons. A baker and philosopher who lives in a cave, and has never made a loaf as good as the one he has in mind; a parody of Plato. A floury apron and a great white beard.'
+  gear: [flour]

@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Sienna Rawlings'
+base: average_female
+family: toon
+seed: 1529
+body:
+  height_cm: 169
+  age: 0.35
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: almond
+hair:
+  style: braid
+  facial: none
+palette:
+  skin: '#a86c48'
+  hair: '#8a3c20'
+outfit:
+  top: tunic
+  sleeves: rolled
+  neckline: v
+  top_color: '#c8783c'
+  outer: apron
+  outer_length: knee
+  outer_color: '#6a4430'
+  bottom: trousers
+  bottom_color: '#4a3830'
+  shoes: boots
+  shoe_color: '#4a2c1c'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_sienna_rawlings
+  description: 'A resident of the Art dimension. Umber. She digs the earth of the town, grinds it and sells it as brown, of which she has thirty-one. A red braid, an apron the colour of her stock; she parodies no one.'
+  gear: [paint_daubs, pouches]

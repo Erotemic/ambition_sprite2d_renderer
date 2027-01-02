@@ -1,0 +1,42 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Dot Hedges'
+base: slim_female
+family: toon
+seed: 1801
+body:
+  height_cm: 112
+  age: 0.6
+head:
+  species: finch
+face:
+  brow: angled
+  mouth: neutral
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#7a94b0'
+  hair: '#4c6480'
+  eyes: '#3a2a20'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: collar
+  top_color: '#f4ecd8'
+  outer: jacket
+  outer_length: hip
+  outer_color: '#a84858'
+  bottom: skirt
+  bottom_color: '#4c3c54'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#d8b048'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_monroeville_dot_hedges
+  description: 'A resident of Monroeville, in the Dinosaur dimension. Monroeville. A finch three and a half feet tall, who is the chair of the homeowners'' association and lives over its office. A red jacket, a clipboard she can hide behind; she parodies no one.'
+  gear: [notebook, lanyard]

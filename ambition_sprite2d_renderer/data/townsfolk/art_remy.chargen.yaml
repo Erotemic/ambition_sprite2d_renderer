@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Remy'
+base: slim_male
+family: toon
+seed: 1505
+body:
+  height_cm: 170
+  age: 0.3
+head:
+  species: finch
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#7a8eb0'
+  hair: '#4a5c86'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#f6f2ea'
+  outer: apron
+  outer_length: knee
+  outer_color: '#f6f2ea'
+  bottom: trousers
+  bottom_color: '#24242c'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#24242c'
+  accessories: [bow_tie]
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_remy
+  description: 'A resident of the Art dimension. Ultramarine. The waiter of the artists'' cafe, a blue finch. He is paid in drawings and has papered a room with his wages. A white apron, a towel on his shoulder; he parodies no one.'
+  gear: [towel]

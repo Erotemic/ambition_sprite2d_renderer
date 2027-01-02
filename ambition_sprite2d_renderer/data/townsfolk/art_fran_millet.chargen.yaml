@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Fran Millet'
+base: broad_female
+family: toon
+seed: 1508
+body:
+  height_cm: 165
+  age: 0.5
+face:
+  brow: soft
+  mouth: neutral
+  eye_shape: almond
+hair:
+  style: bun
+  facial: none
+palette:
+  skin: '#c89068'
+  hair: '#4a3020'
+outfit:
+  top: blouse
+  sleeves: rolled
+  neckline: collar
+  top_color: '#e4d8bc'
+  outer: apron
+  outer_length: knee
+  outer_color: '#4a6a94'
+  bottom: long_skirt
+  bottom_color: '#7a3c30'
+  shoes: boots
+  shoe_color: '#4a3424'
+  hat: headscarf
+  hat_color: '#c84c3c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_fran_millet
+  description: 'A resident of the Art dimension. Yellow Orchard. She brings in the wheat, and holds still at evening because painters keep asking; a parody of the field workers of Jean-Francois Millet. A red headscarf, a blue apron, strong arms.'
+  gear: [belt_pouch]

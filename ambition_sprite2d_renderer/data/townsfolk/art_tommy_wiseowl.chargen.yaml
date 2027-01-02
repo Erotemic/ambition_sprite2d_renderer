@@ -1,0 +1,42 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Tommy Wiseowl'
+base: slim_male
+family: toon
+seed: 1514
+body:
+  height_cm: 178
+  age: 0.45
+head:
+  species: owl
+face:
+  brow: heavy
+  mouth: neutral
+  eye_shape: hooded
+hair:
+  style: long
+  facial: none
+palette:
+  skin: '#8a7460'
+  hair: '#1c1a20'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#f0ece4'
+  outer: jacket
+  outer_length: hip
+  outer_color: '#22222a'
+  bottom: trousers
+  bottom_color: '#3a4868'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#a02c2c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_tommy_wiseowl
+  description: 'A resident of the Art dimension. Crimson. An owl who directs, writes, pays for and stars in The Room, which is about a room; a parody of Tommy Wiseau. A black jacket, a loose red tie.'
+  gear: [necktie]

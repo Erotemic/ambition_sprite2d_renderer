@@ -1,0 +1,42 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Mrs. Mangle'
+base: broad_female
+family: toon
+seed: 1708
+body:
+  height_cm: 158
+  age: 0.6
+head:
+  species: rabbit
+face:
+  brow: straight
+  mouth: neutral
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#d8b48c'
+  hair: '#a89c90'
+  eyes: '#3a2a20'
+outfit:
+  top: blouse
+  sleeves: rolled
+  neckline: collar
+  top_color: '#c8d8dc'
+  outer: apron
+  outer_length: knee
+  outer_color: '#f0ece0'
+  bottom: long_skirt
+  bottom_color: '#5c5474'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: headscarf
+  hat_color: '#c87c8c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_west_mrs_mangle
+  description: 'A resident of the capital of the West. The Court. A rabbit who does the washing of the whole terrace, and has opinions about its socks. Rolled sleeves, a white apron, a pink headscarf; she parodies no one.'
+  gear: [pouches]

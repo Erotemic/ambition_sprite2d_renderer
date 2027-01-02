@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Immanuel Can''t'
+base: slim_male
+family: toon
+seed: 1525
+body:
+  height_cm: 157
+  age: 0.65
+face:
+  brow: straight
+  mouth: neutral
+  eye_shape: round
+hair:
+  style: short
+  facial: none
+palette:
+  skin: '#ecccb0'
+  hair: '#e0dcd4'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#f0ece0'
+  outer: coat
+  outer_length: knee
+  outer_color: '#5a5c78'
+  bottom: trousers
+  bottom_color: '#c8c0ac'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#f0ece0'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_immanuel_cant
+  description: 'A resident of the Art dimension. Sad Purple. The ethicist of the clinic, who takes his walk at the same minute every day and refuses most things on principle; a parody of Immanuel Kant. A powdered wig and a neat grey coat.'
+  gear: [full_wig, cravat]

@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Matt Bevel'
+base: average_male
+family: toon
+seed: 1528
+body:
+  height_cm: 177
+  age: 0.5
+face:
+  brow: straight
+  mouth: smirk
+  eye_shape: narrow
+hair:
+  style: side_part
+  facial: mustache
+palette:
+  skin: '#e0b08c'
+  hair: '#7a4c2c'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#e0d0b0'
+  outer: vest
+  outer_length: hip
+  outer_color: '#7a4a2c'
+  bottom: trousers
+  bottom_color: '#4a3c34'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#c89040'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_matt_bevel
+  description: 'A resident of the Art dimension. Umber. The framer. He has one size of frame, and the picture has to be reasonable about it. A brown waistcoat, a pencil, a tape measure; he parodies no one.'
+  gear: [tape_measure, pencil]

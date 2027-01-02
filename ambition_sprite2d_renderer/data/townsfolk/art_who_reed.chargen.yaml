@@ -1,0 +1,42 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Who Reed'
+base: slim_male
+family: toon
+seed: 1518
+body:
+  height_cm: 175
+  age: 0.4
+head:
+  species: owl
+face:
+  brow: angled
+  mouth: frown
+  eye_shape: narrow
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#6a5c54'
+  hair: '#2c2624'
+  eyes: '#3a2a20'
+outfit:
+  top: tshirt
+  sleeves: long
+  neckline: crew
+  top_color: '#3a3a40'
+  outer: jacket
+  outer_length: hip
+  outer_color: '#1e1e24'
+  outer_open: true
+  bottom: trousers
+  bottom_color: '#1e1e24'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_who_reed
+  description: 'A resident of the Art dimension. Chartreuse. An owl who plays guitar at the club and answers a question with his name; a parody of Lou Reed. All in black, and never up before noon.'
+  gear: [band_guitar]

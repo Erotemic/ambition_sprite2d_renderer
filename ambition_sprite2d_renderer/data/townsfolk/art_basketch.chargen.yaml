@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Jean-Michel Basketch'
+base: slim_male
+family: toon
+seed: 1502
+body:
+  height_cm: 180
+  age: 0.25
+face:
+  brow: straight
+  mouth: smirk
+  eye_shape: almond
+hair:
+  style: curly
+  facial: none
+palette:
+  skin: '#6a4630'
+  hair: '#1c1614'
+outfit:
+  top: tshirt
+  sleeves: long
+  neckline: crew
+  top_color: '#f0ece0'
+  outer: coat
+  outer_length: knee
+  outer_color: '#4a4c56'
+  outer_open: true
+  bottom: trousers
+  bottom_color: '#2c2c38'
+  shoes: boots
+  shoe_color: '#8a5a34'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_basketch
+  description: 'A resident of the Art dimension. Ultramarine. A street painter whose walls sell for more than the houses they hold up; a parody of Jean-Michel Basquiat. Short curled hair, a long grey coat with paint on it.'
+  gear: [paint_daubs, chalk]

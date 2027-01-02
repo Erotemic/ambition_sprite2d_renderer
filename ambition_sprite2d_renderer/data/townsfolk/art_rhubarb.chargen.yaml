@@ -1,0 +1,44 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Rhubarb'
+base: average_male
+family: toon
+seed: 1516
+body:
+  height_cm: 176
+  age: 0.35
+head:
+  species: dog
+  ears: pointed
+  marking: blaze
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#a8784c'
+  hair: '#e8dcc4'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#c8b48c'
+  outer: vest
+  outer_length: hip
+  outer_color: '#8a3c34'
+  bottom: trousers
+  bottom_color: '#4a4a3c'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: bowler
+  hat_color: '#3a2e28'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_rhubarb
+  description: 'A resident of the Art dimension. Crimson. An extra. He is the left half of every crowd in the last nine pictures. A dog in the clothes of three different films; he parodies no one.'
+  gear: [neckerchief, patches]

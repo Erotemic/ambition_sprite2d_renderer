@@ -1,0 +1,43 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Penny Black'
+base: slim_female
+family: toon
+seed: 1703
+body:
+  height_cm: 168
+  age: 0.3
+head:
+  species: pigeon
+face:
+  brow: straight
+  mouth: smile
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#3c3a44'
+  hair: '#242229'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#e8e0d0'
+  outer: jacket
+  outer_length: hip
+  outer_color: '#2c4a6c'
+  bottom: trousers
+  bottom_color: '#2c3444'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: flat_cap
+  hat_color: '#2c4a6c'
+  accent_color: '#c8a040'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_west_penny_black
+  description: 'A resident of the capital of the West. The East Ward. The letter carrier, a black pigeon who walks her round because the stairs are the interesting part. A blue jacket, a satchel; named for a stamp.'
+  gear: [satchel]

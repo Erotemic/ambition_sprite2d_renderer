@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Verdi Gris'
+base: average_female
+family: toon
+seed: 1710
+body:
+  height_cm: 167
+  age: 0.35
+face:
+  brow: angled
+  mouth: smile
+  eye_shape: almond
+hair:
+  style: bun
+  facial: none
+palette:
+  skin: '#9a6444'
+  hair: '#3c2a24'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#d8c8a8'
+  outer: apron
+  outer_length: knee
+  outer_color: '#4c8c7c'
+  bottom: trousers
+  bottom_color: '#3c3c44'
+  shoes: boots
+  shoe_color: '#4a3424'
+  hat: none
+  accent_color: '#c87840'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_west_verdi_gris
+  description: 'A resident of the capital of the West. The Copper Ward. The coppersmith who patches the roofs, and is the only person who likes them green. A verdigris apron, a copper pin; she parodies no one.'
+  gear: [brooch]

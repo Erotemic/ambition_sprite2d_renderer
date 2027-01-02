@@ -1,0 +1,43 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Ma Scutes'
+base: heavy_female
+family: toon
+seed: 1601
+body:
+  height_cm: 171
+  age: 0.65
+head:
+  species: alligator
+  scute_rows: two
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: hooded
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#6f8f56'
+  hair: '#4a6a3c'
+  eyes: '#3a2a20'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: collar
+  top_color: '#f0d8b0'
+  outer: cardigan
+  outer_length: hip
+  outer_color: '#8a3c50'
+  bottom: long_skirt
+  bottom_color: '#4a4460'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#e0b84c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_ma_scutes
+  description: 'A resident of Goodhart, the capital of Administration. The old street. A gator who lets rooms in the second house of that name; the port has the first. A plum cardigan, pearls, a bunch of keys; she parodies no one.'
+  gear: [pearls, keys]

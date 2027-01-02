@@ -184,6 +184,19 @@ def _awning(p, x0, x1, y, cloth, drop=26):
     slab(p, x0 - 4, y, x1 + 4, y + 9, GOLD, 3, 2.2)
 
 
+def _awning_window(p, s: Style, x0, x1, top, low):
+    """The opening that an awning shades: a shop window in a wall, or the glass
+    doors of a balcony. It is as wide as the cloth, and its head is under it."""
+    f = 5
+    p.shape(box(x0 - f, top - f, x1 + f, low, 2), s.trim, 2.4, 3, 2)
+    p.shape(box(x0, top, x1, low, 1), p.fall(*s.glass), 2, 0, 0, lambda: _shine(p, x0, top, x1, low))
+    n = max(2, round((x1 - x0) / 34))
+    for i in range(1, n):
+        x = x0 + i * (x1 - x0) / n
+        p.line(f"M {x},{top} V {low}", 2.2)
+    slab(p, x0 - f - 3, low - 3, x1 + f + 3, low + 5, s.trim, 3, 2.2)
+
+
 def _balcony(p, x0, x1, y, s: Style):
     """A balcony: a slab on brackets. Its top is the walk line `y`. The rail
     is on the wall behind, so that it does not hide a body."""
@@ -284,7 +297,8 @@ def _roof(p, s: Style, half, y, tag):
 
 @dataclass(frozen=True)
 class House:
-    style: str
+    #: A name in `STYLES`, or a style of another city (`goodhart_props.py`).
+    style: str | Style
     half: int
     floors: int
     #: -1: the low step is on the left; 1: on the right.
@@ -297,6 +311,10 @@ class House:
     top: str | None = None
 
     @property
+    def look(self) -> Style:
+        return STYLES[self.style] if isinstance(self.style, str) else self.style
+
+    @property
     def height(self) -> int:
         return self.floors * STOREY
 
@@ -306,7 +324,9 @@ class House:
         wide = lambda a, b: (min(a, b) // 16 * 16, -(-max(a, b) // 16) * 16)
         for i in range(1, self.floors * 2):
             turn = s if (i // 2) % 2 == 0 else -s
-            a, b = wide(turn * (h + 16), turn * (h * .30)) if i % 2 else wide(turn * (h + 16), turn * 16)
+            # An awning on the ground floor starts beside the frame of the door.
+            near = max(h * .30, 48) if i == 1 and self.portal is not None else h * .30
+            a, b = wide(turn * (h + 16), turn * near) if i % 2 else wide(turn * (h + 16), turn * 16)
             out.append((a, b, i * STEP))
         return (*out, (-h - 16, h + 16, self.height))
 
@@ -319,12 +339,17 @@ def portal(p, x, s: Style):
 
 
 def house(p, name, w: House):
-    s, h, top = STYLES[w.style], w.half, -w.height
+    s, h, top = w.look, w.half, -w.height
     if w.top:
         s = Style(**{**s.__dict__, "top": w.top})
     _roof(p, s, h, top, name)
     p.shape(box(-h, top + 4, h, -2, 2), s.wall, 3, 11, 3, lambda: _fabric(p, s, -h, top + 4, h, 0, name))
     walks = w.walks()
+    # The awning of each floor, as far as the wall goes.
+    shaded = [(max(a, -h) + 12, min(b, h) - 12) for a, b, y in walks[:-1] if (y // STEP) % 2]
+    # The mural is on the wall that the awning of the top floor leaves free.
+    a, b = shaded[-1]
+    m0, m1 = (max(-h * .46, b + 24), h * .6) if a + b < 0 else (-h * .6, min(h * .46, a - 24))
     for k in range(w.floors):
         ground, lintel = -k * STOREY, -(k + 1) * STOREY
         # The windows keep clear of the door and of the mural.
@@ -333,16 +358,23 @@ def house(p, name, w: House):
             x = -h + (i + .5) * 2 * h / n
             if k == 0 and w.portal is not None and abs(x - w.portal) < 84:
                 continue
-            if w.mural and k == w.floors - 1 and abs(x) < h * .5:
+            wide = min(66, 1.3 * h / n) if k == 0 else min(46, h / n)
+            # An awning has a window of its own, so that the cloth is over it.
+            a, b = shaded[k]
+            if x + wide / 2 + 8 > a and x - wide / 2 - 8 < b:
+                continue
+            if w.mural and k == w.floors - 1 and x + wide / 2 + 12 > m0 and x - wide / 2 - 12 < m1:
                 continue
             if k == 0:
-                _window(p, s, x, ground - 112, min(66, 1.3 * h / n), 78)
+                _window(p, s, x, ground - 112, wide, 78)
             else:
-                _window(p, s, x, lintel + 46, min(46, h / n), 72, flowers=(i + k) % 2 == 0)
+                _window(p, s, x, lintel + 46, wide, 72, flowers=(i + k) % 2 == 0)
         if k:
             slab(p, -h - 5, ground - 1, h + 5, ground + 11, s.trim, 4, 2.4)
     if w.mural:
-        _mural(p, -h * .46, top + 30, h * .46, top + STOREY - 22, name)
+        _mural(p, m0, top + 30, m1, top + STOREY - 22, name)
+    for k, (a, b) in enumerate(shaded):
+        _awning_window(p, s, a, b, -k * STOREY - STEP + 8, -k * STOREY - (4 if k else 22))
     slab(p, -h - 7, -17, h + 7, 0, blend(s.trim, COOL, .12), 3, 2.6)
     if w.portal is not None:
         portal(p, w.portal, s)
@@ -353,7 +385,7 @@ def house(p, name, w: House):
         p.shape(box(a + 4, y + 4, b - 4, y + 26, 2), blend(s.roof, CONTOUR, .5), 1.4, 0, 0)
     for a, b, y in walks[:-1]:
         if (y // STEP) % 2:
-            _awning(p, a + 4, b - 4, -y, s.cloth)
+            _awning(p, a + 4, b - 4, -y, s.cloth, 16)
         else:
             _balcony(p, a, b, -y, s)
     for x in range(-h + 2, h - 8, 24):
@@ -391,9 +423,11 @@ def picture_house(p):
     for side in (-1, 1):
         for y in (-366, -286):
             _window(p, s, side * 136, y, 46, 54)
-        p.shape(box(side * 148 - 32, -128, side * 148 + 32, -36, 2), GOLD, 2.4, 2, 1.2)
-        _mural(p, side * 148 - 27, -123, side * 148 + 27, -41, f"poster {side}")
+    p.shape(box(-180, -128, -116, -36, 2), GOLD, 2.4, 2, 1.2)
+    _mural(p, -175, -123, -121, -41, "poster -1")
     portal(p, 0, s)
+    # The ticket window, under its awning.
+    _awning_window(p, s, 136, 196, -72, -22)
     # The marquee. The room writes on it.
     p.shape(box(-176, -240, 176, -168, 4), (112, 26, 52), 3, 5, 2)
     p.shape(box(-164, -228, 164, -180, 3), PAPER, 2, 0, 0)
@@ -401,7 +435,7 @@ def picture_house(p):
         p.shape(oval(x, -174, 4.4), YELLOW, 1.6, 1, 1)
     slab(p, -192, -240, 192, -226, GOLD, 5, 2.8)
     _balcony(p, -224, -128, -160, s)
-    _awning(p, 124, 220, -80, s.cloth)
+    _awning(p, 124, 220, -80, s.cloth, 16)
     _balcony(p, 64, 224, -320, s)
     slab(p, -224, -400, 224, -382, s.trim, 6, 3)
     slab(p, -215, -17, 215, 0, s.trim, 3, 2.6)
@@ -448,8 +482,8 @@ def cathedral(p):
     for x, w, h in ((-214, 58, 128), (0, 108, 190), (214, 58, 128)):
         p.shape(f"M {x - w},0 Q {x - w * .8},{-h} {x},{-h - 20} Q {x + w * .8},{-h} {x + w},0 Z", blend(STONE, WARM, .5), 2.8, 6, 2.4)
         p.shape(f"M {x - w * .7},0 Q {x - w * .56},{-h * .86} {x},{-h} Q {x + w * .56},{-h * .86} {x + w * .7},0 Z", blend((92, 62, 120), CONTOUR, .3), 2.2, 0, 0,
-                # The way in is boarded up until the work is done.
-                lambda x=x, w=w, h=h: [p.shape(box(x - w, -y - 15, x + w, -y, 1), WOOD, 2, 2.4, 1.2) for y in range(6, int(h * .8), 22)])
+                # The side ways are boarded up until the work is done.
+                lambda x=x, w=w, h=h: x and [p.shape(box(x - w, -y - 15, x + w, -y, 1), WOOD, 2, 2.4, 1.2) for y in range(6, int(h * .8), 22)])
     # The rose window: one small circle for each worker.
     p.shape(oval(0, -250, 42), GOLD, 2.8, 4, 2)
     for r, n in ((32, 14), (19, 8)):
@@ -646,8 +680,11 @@ HOUSES: Dict[str, House] = {
     "chartreuse_factory": House("chartreuse", 256, 2, -1, mural=True, board=True), "chartreuse_club": House("chartreuse", 128, 2, 1, top="garden"),
     "alabaster_a": House("alabaster", 144, 2, -1), "alabaster_b": House("alabaster", 176, 3, 1),
     "sadpurple_a": House("sadpurple", 96, 2, -1), "sadpurple_clinic": House("sadpurple", 160, 2, 1, portal=0, board=True), "sadpurple_b": House("sadpurple", 112, 3, 1),
-    "umber_a": House("umber", 128, 1, -1), "umber_b": House("umber", 144, 2, 1), "umber_shop": House("umber", 176, 2, -1, board=True),
-    "orchard_farm": House("orchard", 160, 1, 1), "orchard_barn": House("orchard", 192, 2, -1),
+    "umber_a": House("umber", 128, 1, -1), "umber_b": House("umber", 144, 2, 1), "umber_shop": House("umber", 176, 2, -1, portal=0, board=True),
+    "orchard_farm": House("orchard", 160, 1, 1, portal=0), "orchard_barn": House("orchard", 192, 2, -1),
+    # The one of its kind that a visitor can go into.
+    "ultramarine_gallery": House("ultramarine", 224, 2, 1, portal=0, mural=True, board=True), "lawngreen_home": House("lawngreen", 176, 2, 1, portal=0, mural=True),
+    "offwhite_bookshop": House("offwhite", 128, 2, 1, portal=0), "chartreuse_works": House("chartreuse", 256, 2, -1, portal=0, mural=True, board=True),
 }
 
 #: How far the top of each kind of roof is over the cornice.
@@ -655,7 +692,7 @@ _OVER = {"tiles": 124, "garden": 56, "pediment": 96, "saw": 88}
 
 
 def _house_piece(name, w: House) -> Piece:
-    top = w.top or STYLES[w.style].top
+    top = w.top or w.look.top
     over = _OVER.get(top) or round(w.half * (1.12 if top == "gable" else .72)) + 44
     e = w.half + 32
     return Piece.foreground((-e, -w.height - over, e, 0), T(lambda p: house(p, name, w)))

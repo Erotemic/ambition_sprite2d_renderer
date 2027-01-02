@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Gus Mean'
+base: average_male
+family: toon
+seed: 1904
+body:
+  height_cm: 172
+  age: 0.5
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: round
+hair:
+  style: short
+  facial: none
+palette:
+  skin: '#c89468'
+  hair: '#5c4030'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#e8ecec'
+  outer: vest
+  outer_length: hip
+  outer_color: '#3a7c80'
+  bottom: trousers
+  bottom_color: '#4c5064'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: flat_cap
+  hat_color: '#3a7c80'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_study_gus_mean
+  description: 'A resident of the two towns of Science. The east town. The gardener. Every plant in his boxes is of the average height, and he is proud of it. A teal vest; he parodies no one.'
+  gear: [belt_pouch]
