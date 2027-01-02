@@ -13,8 +13,9 @@ from .._alice_v3.head import C, INK, SHADE, c, smooth
 from .._cast.cloth import BendPen
 from .._cast.palette import register
 
-register(sy_tunic='#843fa0', sy_tunic_sh='#6b3288', sy_gold='#ffd23c', sy_gold_sh='#f0b32f', sy_cloth='#4c305c', sy_cloth_sh='#3a2349', sy_sole='#3b2545', sy_skin='#a9674a', sy_skin_sh='#8a4f38', sy_nose='#6d3626',
-         sy_hair='#4b1f40', sy_hair_lt='#96385e', sy_hair_sh='#301530', sy_brow='#2c1429', sy_lip='#b23a6a', sy_lip_sh='#8b2951', sy_white='#fffaf0', sy_iris='#98591c', sy_pupil='#3a1a10')
+# Jon, 2027-01-01: not purple. Her first colours are her look ``violet`` (``_cast/swaps.py``).
+register(sy_tunic='#e2603a', sy_tunic_sh='#b84c34', sy_gold='#ffe08a', sy_gold_sh='#f0c16c', sy_cloth='#37363c', sy_cloth_sh='#29282e', sy_sole='#25242a', sy_skin='#a9674a', sy_skin_sh='#8a4f38', sy_nose='#6d3626',
+         sy_hair='#3d2226', sy_hair_lt='#7c4038', sy_hair_sh='#271316', sy_brow='#22110f', sy_lip='#b23a6a', sy_lip_sh='#8b2951', sy_white='#fffaf0', sy_iris='#98591c', sy_pupil='#3a1a10')
 for k in [k for k in C if k.startswith('sy_')]: SHADE[k] = 1.0
 LINE, HEAD, FINE = 5.8, 5.2, 2.6                     # her outline, the lines of her head, the marks
 S = lambda *q: [c(*p) for p in q]
