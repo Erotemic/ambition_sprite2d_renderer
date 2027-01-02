@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Marsha Fenn'
+base: heavy_female
+family: toon
+seed: 1931
+body:
+  height_cm: 166
+  age: 0.55
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: round
+hair:
+  style: bun
+  facial: none
+palette:
+  skin: '#dca888'
+  hair: '#8a7868'
+outfit:
+  top: blouse
+  sleeves: rolled
+  neckline: scoop
+  top_color: '#c8d8c0'
+  outer: apron
+  outer_length: knee
+  outer_color: '#5c7c74'
+  bottom: long_skirt
+  bottom_color: '#4c5c54'
+  shoes: boots
+  shoe_color: '#3c3028'
+  hat: headscarf
+  hat_color: '#d8b868'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_sedgemoot_marsha_fenn
+  description: 'A resident of Sedgemoot, in Fantasy. She cuts reeds and weaves them.'
+  gear: [towel]

@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Pete Bogge'
+base: slim_male
+family: toon
+seed: 1932
+body:
+  height_cm: 181
+  age: 0.6
+face:
+  brow: heavy
+  mouth: neutral
+  eye_shape: round
+hair:
+  style: short
+  facial: full_beard
+palette:
+  skin: '#c89878'
+  hair: '#6c5c4c'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#a8b0a0'
+  outer: vest
+  outer_length: hip
+  outer_color: '#6c5840'
+  bottom: trousers
+  bottom_color: '#4c4c3c'
+  shoes: boots
+  shoe_color: '#2c2620'
+  hat: flat_cap
+  hat_color: '#5c5440'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_sedgemoot_pete_bogge
+  description: 'A resident of Sedgemoot, in Fantasy. The boats are his. So is the mud.'
+  gear: [satchel]
