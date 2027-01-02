@@ -15,7 +15,18 @@ from ...chargen.limbs import calf_profile, thigh_profile
 from ...chargen.geometry import lerp, loft_region, wrap180
 from ...chargen.svgout import light, shade
 from ...chargen.wear import outer_sleeve_profile
-from .wetsuit import strip
+
+
+def strip(ctx, pt, profile, a, b, u0, u1, colour, outline=0.):
+    """A stripe along a limb from ``a`` to ``b``, between two places across it
+    (0 and 1 are its two edges)."""
+    ends = [profile.outline(ctx.view, lerp(a, b, i / 9), lerp(a, b, i / 9) + .012, round_a=False, round_b=False).start_cap for i in range(10)]
+    across = lambda cap, u: (lerp(cap[0][0], cap[-1][0], u), lerp(cap[0][1], cap[-1][1], u))
+    points = [across(cap, u0) for cap in ends] + [across(cap, u1) for cap in reversed(ends)]
+    if outline:
+        pt.region([points], colour, outline=outline)
+    else:
+        pt.flat([points], colour)
 
 
 def tailor(ctx, parts):

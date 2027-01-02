@@ -1,7 +1,7 @@
 """Sybil in the style of the main cast."""
 import pytest
 
-from ambition_sprite2d_renderer.targets.characters import sybil, sybil_v2
+from ambition_sprite2d_renderer.targets.characters import sybil, sybil_associates, sybil_v2
 from ambition_sprite2d_renderer.targets.characters._cast.rig import Pose
 from ambition_sprite2d_renderer.targets.characters._sybil_v2 import drawing, parts
 
@@ -13,8 +13,19 @@ def test_she_has_each_row_that_the_game_reads():
     assert set(sybil.ROWS) <= set(COUNT)
 
 
-def test_her_associates_keep_their_own_sheets():
-    assert len(sybil.TARGETS) == 12 and "sybil_v2" not in sybil.TARGETS
+@pytest.mark.parametrize("name", sybil_associates.DISGUISES)
+def test_a_disguise_has_all_her_moves_and_stays_in_its_frame(name):
+    """The one in the tank only floats. The others can be worn in a fight."""
+    a, d = sybil_associates.actor(name), sybil_associates.DISGUISES[name]; rows = {r: n for r, n, _ in a.rows}
+    assert set(sybil.ROWS) <= set(rows) and (d.afloat or set(COUNT) <= set(rows)) and (not d.sleeps or set(sybil_associates.BED) <= set(rows))
+    for row in rows if d.afloat else ("idle", "walk", "turn_round", "smash_forward", "tumble", "air_neutral", "crouch", *(sybil_associates.BED if d.sleeps else ())):
+        box = a.frame_of(row, rows[row] // 2, rows[row]).getbbox()
+        assert box and box[0] > 0 and box[1] > 0 and box[2] < a.frame[0] * a.pixels and box[3] < a.frame[1] * a.pixels, (row, box)
+
+
+def test_no_two_disguises_are_the_same():
+    kinds = [(d.outfit, tuple(sorted(d.palette.items())), d.afloat) for d in sybil_associates.DISGUISES.values()]
+    assert len(set(kinds)) == len(kinds)
 
 
 @pytest.mark.parametrize("view", list(drawing.VIEWS))

@@ -35,9 +35,9 @@ SWAPS = {
     "earl": ("ge_", dict(red=dict(blue="#8e1f2c", blue_lt="#d2545a", red="#2f56c0"), green=dict(blue="#2b5a3a", blue_lt="#64a878"), amber=dict(blue="#b5781c", blue_lt="#eebb58", gold="#fff0a8"), white=dict(blue="#c8cede", blue_lt="#f2f5fb", black="#3a3f58", gold="#d9961e"))),
     "sybil": ("sy_", dict(
         # Her first colours, with the hair of that drawing.
-        violet=dict(tunic="#843fa0", tunic_sh="#6b3288", gold="#ffd23c", gold_sh="#f0b32f", cloth="#4c305c", cloth_sh="#3a2349", sole="#3b2545", hair="#4b1f40", hair_lt="#96385e", hair_sh="#301530", brow="#2c1429"),
-        crimson=dict(tunic="#b02a3a", gold="#ffd76a", cloth="#3a2a30", sole="#261a1e"), sapphire=dict(tunic="#2c5cb8", cloth="#26304f", sole="#1a2138"), jade=dict(tunic="#2f8a55", cloth="#2c3f3a", sole="#1d2b28"),
-        amber=dict(tunic="#e79a1c", gold="#fff3cf", cloth="#4a2f33", sole="#2e1d20"), onyx=dict(tunic="#2d3038", gold="#ffc93c", cloth="#3c3f4a", sole="#1c1d23"), ivory=dict(tunic="#efe6d2", gold="#d9962a", cloth="#5a4436", sole="#3a2b22"))),
+        violet=dict(shoe="#ffd23c", shoe_sh="#f0b32f", tunic="#843fa0", tunic_sh="#6b3288", gold="#ffd23c", gold_sh="#f0b32f", cloth="#4c305c", cloth_sh="#3a2349", sole="#3b2545", hair="#4b1f40", hair_lt="#96385e", hair_sh="#301530", brow="#2c1429"),
+        crimson=dict(tunic="#b02a3a", gold="#ffd76a", shoe="#ffd76a", cloth="#3a2a30", sole="#261a1e"), sapphire=dict(tunic="#2c5cb8", cloth="#26304f", sole="#1a2138"), jade=dict(tunic="#2f8a55", cloth="#2c3f3a", sole="#1d2b28"),
+        amber=dict(tunic="#e79a1c", gold="#fff3cf", shoe="#fff3cf", cloth="#4a2f33", sole="#2e1d20"), onyx=dict(tunic="#2d3038", gold="#ffc93c", shoe="#ffc93c", cloth="#3c3f4a", sole="#1c1d23"), ivory=dict(tunic="#efe6d2", gold="#d9962a", shoe="#d9962a", cloth="#5a4436", sole="#3a2b22"), rose=dict(tunic="#e0679a", gold="#fff0dc", shoe="#8a3a4c", cloth="#8a3d62", sole="#452136"))),
     "mallory": ("ml_", _mallory), "chaos": ("mf_", _chaos), "heart": ("mf_", {k: dict(red=_chaos[k]["red"] if k != "ivory" else "#3f8a7c") | v for k, v in _heart.items()}),
 }
 #: The targets that are drawn once for all their palettes: a palette is published

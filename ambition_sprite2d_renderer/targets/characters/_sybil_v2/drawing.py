@@ -15,7 +15,11 @@ from .._cast.palette import register
 
 # Jon, 2027-01-01: not purple. Her first colours are her look ``violet`` (``_cast/swaps.py``).
 register(sy_tunic='#e2603a', sy_tunic_sh='#b84c34', sy_gold='#ffe08a', sy_gold_sh='#f0c16c', sy_cloth='#37363c', sy_cloth_sh='#29282e', sy_sole='#25242a', sy_skin='#a9674a', sy_skin_sh='#8a4f38', sy_nose='#6d3626',
-         sy_hair='#3d2226', sy_hair_lt='#7c4038', sy_hair_sh='#271316', sy_brow='#22110f', sy_lip='#b23a6a', sy_lip_sh='#8b2951', sy_white='#fffaf0', sy_iris='#98591c', sy_pupil='#3a1a10')
+         sy_hair='#3d2226', sy_hair_lt='#7c4038', sy_hair_sh='#271316', sy_brow='#22110f', sy_lip='#b23a6a', sy_lip_sh='#8b2951', sy_white='#fffaf0', sy_iris='#98591c', sy_pupil='#3a1a10',
+         sy_shoe='#ffe08a', sy_shoe_sh='#f0c16c', sy_ring='#ffd23c', sy_ring_sh='#f0b32f',
+         # Only her disguises have these (``wardrobe.py``).
+         sy_shirt='#fbf4e6', sy_shirt_sh='#d8ccba', sy_vest='#6a3a78', sy_lapel='#c69a6c', sy_lining='#3a2a2a', sy_button='#ffd23c', sy_tie='#3f7a5a', sy_scarf='#b8323e', sy_scarf_sh='#8c2230',
+         sy_hat='#96703e', sy_hat_sh='#74542c', sy_band='#54322a', sy_visor='#23233a', sy_frame='#f0804a', sy_gem='#9af0dc')
 for k in [k for k in C if k.startswith('sy_')]: SHADE[k] = 1.0
 LINE, HEAD, FINE = 5.8, 5.2, 2.6                     # her outline, the lines of her head, the marks
 S = lambda *q: [c(*p) for p in q]
@@ -47,9 +51,24 @@ FACES = dict(calm={}, smug=dict(eyes=.8, brow=3, frown=2, smile=4), happy=dict(e
 
 
 @dataclass(frozen=True)
+class Outfit:
+    """What she wears. The drawing of all but the tunic is in ``wardrobe.py``."""
+    cut: str = "tunic"        # tunic, jacket, frock (a coat to the knee), long (a coat to the shin), suit (the wetsuit)
+    hat: str = None           # fedora, cap
+    glasses: bool = False
+    scarf: bool = False
+    tie: str = None           # bow, cravat
+    moustache: bool = False
+    circlet: bool = False
+    rings: bool = True
+    hair: float = 1.0         # how large her hair is
+
+
+@dataclass(frozen=True)
 class Sybil:
     face: Face = field(default_factory=Face)
     shape: Shape = field(default_factory=Shape)
+    outfit: Outfit = Outfit()
     tunic: bool = True         # False: she is in the dark undershirt that she has on under it
     line: float = LINE
     head_size: float = 1.0
@@ -129,11 +148,11 @@ def draw_shoe(p, v, i, pitch=0):
     J = v.rest_legs[i]; x, y = J['ankle']; x0, x1 = J['toe']; f = v.s.floor; t = f - v.s.sole
     if J['foot'] == 'side':
         w = (x1 - x0) / 115; heel = x0 + 50 * w
-        p.shape([c(x - 26 * v.wide[1] + 2, y - 6), (x0 + 1, t - 24), c(x0 + 1, t + 2), c(x1 - 1, t + 2), (x1 - 4, t - 9), (x1 - 22 * w, t - 19), (x1 - 40 * w, t - 28), c(x + 24, y - 6)], 'sy_gold', ([c(x0 - 5, t - 34), (x0 + 30 * w, t - 14), (x1 - 40 * w, t - 7), c(x1 + 5, t - 8), c(x1 + 5, t + 9), c(x0 - 5, t + 9)], 'sy_gold_sh'))
-        p.mark([(x0 + 38 * w, t - 26), (x1 - 46 * w, t - 14), (x1 - 26 * w, t - 17)], 'sy_gold_sh', FINE)
+        p.shape([c(x - 26 * v.wide[1] + 2, y - 6), (x0 + 1, t - 24), c(x0 + 1, t + 2), c(x1 - 1, t + 2), (x1 - 4, t - 9), (x1 - 22 * w, t - 19), (x1 - 40 * w, t - 28), c(x + 24, y - 6)], 'sy_shoe', ([c(x0 - 5, t - 34), (x0 + 30 * w, t - 14), (x1 - 40 * w, t - 7), c(x1 + 5, t - 8), c(x1 + 5, t + 9), c(x0 - 5, t + 9)], 'sy_shoe_sh'))
+        p.mark([(x0 + 38 * w, t - 26), (x1 - 46 * w, t - 14), (x1 - 26 * w, t - 17)], 'sy_shoe_sh', FINE)
         p.shape([c(x0 - 1, t), c(x1 + 1, t), (x1, f - 5), c(x1 - 6, f), c(heel + 5, f), c(heel, f - 3), c(heel - 6, f), c(x0 + 2, f)], 'sy_sole'); return
-    p.shape([c(x - 25, y - 6), (x0 + 7, t - 24), (x0 + 2, t - 9), c(x0 + 2, t + 2), c(x1 - 2, t + 2), (x1 - 2, t - 9), (x1 - 7, t - 24), c(x + 25, y - 6)], 'sy_gold', (S((x0 - 5, t - 10), (x1 + 5, t - 10), (x1 + 5, t + 8), (x0 - 5, t + 8)), 'sy_gold_sh'))
-    if J['foot'] == 'front': p.mark([(x0 + 13, t - 16), ((x0 + x1) / 2, t - 11), (x1 - 13, t - 16)], 'sy_gold_sh', FINE)
+    p.shape([c(x - 25, y - 6), (x0 + 7, t - 24), (x0 + 2, t - 9), c(x0 + 2, t + 2), c(x1 - 2, t + 2), (x1 - 2, t - 9), (x1 - 7, t - 24), c(x + 25, y - 6)], 'sy_shoe', (S((x0 - 5, t - 10), (x1 + 5, t - 10), (x1 + 5, t + 8), (x0 - 5, t + 8)), 'sy_shoe_sh'))
+    if J['foot'] == 'front': p.mark([(x0 + 13, t - 16), ((x0 + x1) / 2, t - 11), (x1 - 13, t - 16)], 'sy_shoe_sh', FINE)
     p.shape(rounded([(x0, t - 1), (x1, t - 1), (x1, f), (x0, f)], 8), 'sy_sole')
 
 
@@ -262,19 +281,37 @@ def draw_curl(p, x, y, r, light, gap=1.1):
     elif light: p.shape(circle(x, y, r * .9), 'sy_hair', line=False)
 
 
+def curls(v, table):
+    """The curls of her hair. A hat hides the upper ones."""
+    return [q for q in table[v.name] if not v.a.outfit.hat or q[1] > -98]
+
+
+def sized(draw):
+    """Draws hair in the size that the outfit gives it, about the middle of her face."""
+    def go(p, v):
+        k = v.a.outfit.hair
+        if k == 1: draw(p, v); return
+        x, y = CORE[v.name][0], -62; p.out.append(f'<g transform="translate({x * (1 - k):.2f} {y * (1 - k):.2f}) scale({k:g})">'); draw(p, v); p.out.append('</g>')
+    return go
+
+
+@sized
 def draw_mane(p, v):
-    n = v.name; x, y, a, b = CORE[n]; w = HEAD
-    for q in EDGE[n]: p.out.append(f'<circle cx="{q[0]}" cy="{q[1]}" r="{q[2] + w * .85:g}" fill="{INK}"/>')
+    n = v.name; x, y, a, b = CORE[n]; w = HEAD; edge, inner = curls(v, EDGE), curls(v, INNER)
+    if v.a.outfit.hat: y, b = y + 14, 40
+    for q in edge: p.out.append(f'<circle cx="{q[0]}" cy="{q[1]}" r="{q[2] + w * .85:g}" fill="{INK}"/>')
     p.shape([(x + a * math.cos(k * math.tau / 12), y + b * math.sin(k * math.tau / 12)) for k in range(12)], 'sy_hair_sh', line=False)
-    for q in EDGE[n]: p.shape(circle(*q[:3]), 'sy_hair_sh', line=False)
-    for q in EDGE[n]: draw_curl(p, *q, gap=1)
-    for q in INNER[n]: draw_curl(p, *q)
+    for q in edge: p.shape(circle(*q[:3]), 'sy_hair_sh', line=False)
+    for q in edge: draw_curl(p, *q, gap=1)
+    for q in inner: draw_curl(p, *q)
 
 
+@sized
 def draw_cap(p, v):
     """The hair in front of her face, with the curls that lie on it."""
     if v.name in BEHIND: return
     p.shape(CAP[v.name], 'sy_hair_sh', line=False)
+    if v.a.outfit.hat: return
     for q in [q for q in EDGE[v.name] + INNER[v.name] if q[1] < -108 and abs(q[0] - {'front': 0, 'quarter': -4, 'side': -4}[v.name]) < 48]: draw_curl(p, *q, gap=1 if q in EDGE[v.name] else 1.1)
 
 # ---- head -------------------------------------------------------------------------------------------------------------------------
@@ -298,9 +335,10 @@ def head_line(draw):
 
 
 def draw_rings(p, v, front):
+    if not v.a.outfit.rings: return
     for x, y, r in RINGS[v.name][front]:
         ring = lambda w, colour: p.out.append(f'<circle cx="{x}" cy="{y}" r="{r * .74:.2f}" fill="none" stroke="{colour}" stroke-width="{w:.2f}"/>')
-        ring(r * .52 + p.line * 1.2, INK); ring(r * .52, C['sy_gold']); p.mark([(x - r * .6, y + r * .5), (x, y + r * .78), (x + r * .6, y + r * .5)], 'sy_gold_sh', r * .16)
+        ring(r * .52 + p.line * 1.2, INK); ring(r * .52, C['sy_ring']); p.mark([(x - r * .6, y + r * .5), (x, y + r * .78), (x + r * .6, y + r * .5)], 'sy_ring_sh', r * .16)
 
 
 def draw_ears(p, v):
