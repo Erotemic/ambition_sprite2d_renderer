@@ -168,7 +168,7 @@ class Galwah(Actor):
         outputs = build_sheet(parts=True, frame_transform_out=transform, target=self.name, rows=rows, render_fn=self.frame_of, out_dir=out_dir, frame_size=(self.frame[0] * self.pixels, self.frame[1] * self.pixels), auto_crop=False,
                               actor_metadata=self.actor(), body_metrics_fn=self.body_metrics, pose_bodies="authored", sheet_tuning={"collision_scale": self.collision_scale}, animation_key_map={n: n for n in names},
                               attack_hitboxes={r: h for r, h in self.attack_hitboxes().items() if r in names}, pose_tracks=self.body_tracks([r[0] for r in rows]))
-        book = publish_rig_flipbook(self.name, rows, self.frame_of, outputs, transform, out_dir)
+        book = publish_rig_flipbook(self.name, rows, self.frame_of, outputs, transform, out_dir, gait_cycle_px=self.travel(rows), landmarks=self.seat_marks(rows, transform))
         write_looks(outputs, out_dir, self.marks, self.looks)
         return [Path(outputs[k]) for k in KEYS if outputs.get(k)] + list(book.values())
 
@@ -184,7 +184,7 @@ def actor(name=TARGET_NAME) -> Galwah:
     shape = drawing.Shape() if duster else drawing.Shape(elbow=22, forearm=20)
     moving = motion.Motion(); rows = [(r, c["frames"], c["duration_ms"]) for r, c in moving.data["clips"].items()] + [("turnaround", len(TURN), 44)]
     return Galwah(name=name, figure=parts.figure, look=lambda face: replace(look(face), duster=duster, shape=shape), motion=moving, rows=rows, metadata=metadata(), faces={**FACES, **SOUNDS, **{k: k for k in OPEN}}, body=(-80, 80, 861), frame=FRAME, ground=GROUND,
-                  face_box=(-14, -60, 222, 214), portraits=PORTRAITS, made_idle=False, collision_scale=1.7)
+                  face_box=(-14, -60, 222, 214), portraits=PORTRAITS, made_idle=False, ground_steps=True, sits=True, collision_scale=1.7)
 
 
 ROWS = tuple(actor().rows)

@@ -375,7 +375,7 @@ def actor(name) -> Eve:
     rows = [(r, c["frames"], c["duration_ms"]) for r, c in clips.items()] + [("turnaround", len(TURN), 44), ("turn_away", len(AWAY), 44)]
     m = {k: v for k, v in OLD.ACTOR_METADATA.items() if k != "sockets"}; m["visual"] = dict(m.get("visual", {}), canonical_source="ambition_sprite2d_renderer/targets/characters/_eve_v2/drawing.py")
     return Eve(name=name, figure=parts.figure, look=lambda f: look(f, LOOKS[name]), motion=motion, rows=rows, metadata=m, faces=FACES, body=(-80, 80, 845), face_box=(-10, -62, 215, 235),
-               frame=(320, 270), ground=245.0, portraits=PORTRAITS, made_idle=True, collision_scale=1.7)
+               frame=(320, 270), ground=245.0, portraits=PORTRAITS, made_idle=True, ground_steps=True, sits=True, collision_scale=1.7)
 
 
 def _target(name):

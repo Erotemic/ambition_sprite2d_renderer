@@ -28,6 +28,9 @@ MODES = ('legacy', 'direct', 'readable')
 # These are preview authoring clips, not an implicit policy for combat.
 PREVIEW_CLIPS = frozenset(('idle', 'walk', 'run', 'talk', 'interact', 'think',
                           'crouch', 'jump', 'hood_lower', 'hood_raise'))
+#: What a blow does to a body. Any target may ask for these by name.
+REACTION_CLIPS = frozenset(('hit_high', 'hit_low', 'hit_air', 'launch_up', 'launch_horizontal', 'launch_down',
+                            'tumble', 'prone_face_up', 'prone_face_down', 'getup'))
 
 
 def _add(a,b): return (a[0]+b[0],a[1]+b[1])
@@ -392,6 +395,7 @@ def compile_clips(fig,view,doc,names=None,*,mode='readable',library=None,authore
         if reference not in names:names.append(reference)
     if any(reference in {s[0] for s in active_seams} for _,_,reference,_ in active_seams):
         raise ValueError('pose seam references must be independent of seam targets')
+    allowed|=REACTION_CLIPS
     if not set(names)<=allowed:raise ValueError('unsupported projected preview clip: '+str(set(names)-allowed))
     if not set(names)<=library.keys():raise ValueError('unknown authored clip: '+str(set(names)-library.keys()))
     solver=ProjectedSolver(fig,view,doc,PX_PER_CM,mode=mode)

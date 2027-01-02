@@ -70,6 +70,30 @@ SPECK_RESERVE = 8
 DRAW_MARGIN = 16
 
 
+#: True while :func:`facing_twin` draws: each word is painted reversed.
+_reversed_words = False
+
+
+def readable(part):
+    """A glyph with letters. In a twin it is reversed, so the flip of the whole
+    frame puts the letters right."""
+    image, pivot = part
+    if not _reversed_words:
+        return part
+    return image.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (image.width - pivot[0], pivot[1])
+
+
+def facing_twin(render_frame, animation: str, index: int, count: int) -> Image.Image:
+    """The frame as the character faces the other way, with its words the right
+    way round."""
+    global _reversed_words
+    _reversed_words = True
+    try:
+        return rigdoc.mirrored_canvas(render_frame(animation, index, count))
+    finally:
+        _reversed_words = False
+
+
 class FxCanvas:
     """Transparent supersampled canvas with base-frame coordinates.
 
@@ -284,6 +308,16 @@ class FxCanvas:
         x = int(round((center[0] + self.origin[0]) * q - (bbox[2] - bbox[0]) / 2))
         y = int(round((center[1] + self.origin[1]) * q - (bbox[3] - bbox[1]) / 2))
         ink = measure.textbbox((x, y), text, font=font, stroke_width=stroke_width)
+
+        if _reversed_words:
+            pad = 4
+            size = (ink[2] - ink[0] + 2 * pad, ink[3] - ink[1] + 2 * pad)
+            glyph = shape_rig.piece(("word", text, font_name, font.size, tuple(fill), stroke and tuple(stroke), stroke_width), size,
+                                    (size[0] / 2, size[1] / 2),
+                                    lambda draw: draw.text((x - ink[0] + pad, y - ink[1] + pad), text, font=font, fill=fill,
+                                                           stroke_width=stroke_width, stroke_fill=stroke))
+            at = ((ink[0] + ink[2]) / 2 / q - self.origin[0], (ink[1] + ink[3]) / 2 / q - self.origin[1])
+            return self.place(readable(glyph), at, name="word")
 
         def paint(draw, dx, dy, opaque):
             f = (fill[0], fill[1], fill[2], 255) if opaque else fill

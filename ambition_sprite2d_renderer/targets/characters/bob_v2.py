@@ -17,11 +17,11 @@ from typing import Dict, List, Sequence, Tuple
 from PIL import Image
 
 from ...authoring import rigdoc
-from ._cast import stride
+from ._cast import seat, stride
 from ._cast.palette import worn
 from ._cast.target import marks_of, write_looks
 from ...authoring.canvas_detail import canvas_detail
-from ...authoring.part_flipbook import publish_rig_flipbook
+from ...authoring.part_flipbook import fixed_pose_landmark, publish_rig_flipbook
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
 from ...authoring.rigdoc import normalize_render_padding
 from ...authoring.sheet_build import build_sheet, canonical_render_only
@@ -34,7 +34,7 @@ from ._bob_v2 import drawing, items, motion, parts
 from ._svg_fighter_effects import compose_rig_frame
 
 TARGET_NAME = "bob_v2"
-ROWS = tuple(BOB_ROWS) + (("sprint", *motion.clip_of("sprint")[:2]),)
+ROWS = tuple(BOB_ROWS) + tuple((row, *motion.clip_of(row)[:2]) for row in ("sprint", *seat.ROWS))
 SCALE = motion.SCALE
 #: The frame of v1, at two pixels for each of its pixels.
 FRAME_W, FRAME_H, FRAME_CX, FRAME_GROUND = V1.FRAME_SIZE[0], V1.FRAME_SIZE[1], V1.FEET[0], V1.GROUND_Y
@@ -380,7 +380,13 @@ def render(out_dir: str | Path, *, rows: Sequence[str] | None = None, target=TAR
                           actor_metadata=actor_metadata(), body_metrics_fn=body_metrics, pose_bodies="authored", sheet_tuning={"collision_scale": 2.08},
                           animation_key_map={n: n for n, _, _ in made}, attack_hitboxes=attack_hitboxes(), pose_tracks=body_tracks(made))
     travel = stride.travel(RENDER_SCALE / SCALE, sprint=True)
-    flipbook = publish_rig_flipbook(target, made, draw, outputs, frame_transform, out_dir, gait_cycle_px=travel)
+
+    def contacts(book):
+        _, v = _doc().figure("chair_sit_idle", 0.0)
+        at = tuple(n * RENDER_SCALE for n in on_frame(v, seat.contact(v)))
+        return {k: m for row in seat.ROWS for k, m in fixed_pose_landmark(book, row, "seat", at, frame_transform).items()}
+
+    flipbook = publish_rig_flipbook(target, made, draw, outputs, frame_transform, out_dir, gait_cycle_px=travel, landmarks=contacts)
     write_looks(outputs, out_dir, marks, looks)
     keys = ("spritesheet", "yaml", "ron", "actor", "preview", "canonical", "canonical_transparent")
     return [Path(outputs[k]) for k in keys if outputs.get(k)] + list(flipbook.values())

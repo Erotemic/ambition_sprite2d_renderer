@@ -16,6 +16,8 @@ from pathlib import Path
 from . import face as F
 from .body import Alice, Pose
 from .moves import MOVES
+from ....authoring.rig import smoothstep
+from ....authoring.surface_gait import sample_step
 from .._alice_v2_motion import POLE_AWAY
 
 #: Her units in one base pixel of the frame. Both Alices have the same hip height.
@@ -146,6 +148,20 @@ def in_air(row):
         and row != "jump_squat"
 
 
+#: Her walk, in her units: the ground of one cycle, the part of it with the foot down, the lift of the foot, and how
+#: far the heel turns up (degrees) before the toe leaves the ground.
+WALK = (376.0, 0.55, 30.0, 26.0)
+
+
+def _step(phase, hip):
+    """An ankle of the walk as ``Pose.stance`` takes it, below a hip this far from the middle."""
+    ground, down, lift, heel = WALK
+    phase %= 1.0
+    x, up, _ = sample_step(phase, hip, ground * down / 2, lift, stance=down)
+    rises = smoothstep(max(0.0, (phase - 0.62 * down) / (0.38 * down)))
+    return x, heel * (rises if phase < down else 1 - 1.5 * smoothstep((phase - down) / (1 - down)) + 0.5 * (phase - down) / (1 - down)), up
+
+
 def kept(row, t) -> Pose:
     j = joints(row, t)
     rest = data()["clips"]["idle"]["joints"][0][1]
@@ -160,7 +176,8 @@ def kept(row, t) -> Pose:
              hand_angles=(None, j["fal"] + (90 - j["fal"]) * 0.08), rolls=(None, 8))
     if row == "walk":
         calm = lambda x: 90 + (x - 90) * FAR_SWING
-        return replace(q, arms=(q.arms[0], (calm(j["fau"]), calm(j["fal"]))), hand_angles=(None, calm(j["fal"]) + 4))
+        return replace(q, arms=(q.arms[0], (calm(j["fau"]), calm(j["fal"]))), hand_angles=(None, calm(j["fal"]) + 4),
+                       legs=(None, None), stance=(_step(t, -14.0), _step(t + 0.5, 8.0)), root=(0, 0))
     if not pole:
         return q
     if row in PLANTED:                              # her staff stands beside her while her other hand speaks: not across her face

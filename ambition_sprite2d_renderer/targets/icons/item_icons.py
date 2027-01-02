@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict, dataclass
+from functools import partial
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Tuple
 
@@ -761,10 +762,10 @@ def _puppy_slug_gun_picture() -> Image.Image:
     return picture()
 
 
-def _costume_picture(name: str) -> Image.Image:
+def _costume_picture(name: str, dye: Tuple[int, int, int] | None = None) -> Image.Image:
     from ..characters.player_robot_v3_costumes import head_picture
 
-    return head_picture(name)
+    return head_picture(name, dye)
 
 
 #: Items drawn as props of their own, at their own size and aspect, not as a
@@ -778,6 +779,11 @@ PICTURES: Dict[str, Callable[[], Image.Image]] = {
     "costume_pirate": lambda: _costume_picture("pirate"),
     "costume_ninja": lambda: _costume_picture("ninja"),
 }
+
+#: The colours of the dye press, as ``data/dyes.ron`` of the game has them.
+DYES = {"rose": (255, 63, 116), "blue": (63, 125, 255), "teal": (34, 184, 168), "gold": (242, 182, 50), "violet": (154, 92, 255),
+        "green": (79, 184, 74), "white": (255, 255, 255), "black": (58, 58, 70)}
+PICTURES.update({f"costume_{bow}_{dye}": partial(_costume_picture, bow, colour) for bow in ("bow", "bow_tie") for dye, colour in DYES.items()})
 
 
 def write_icon_contact_sheet(
@@ -847,6 +853,8 @@ INVENTORY_ICON_SPECS = [
     IconSpec("costumes", "inventory_costume.png", "costume", "the box of costumes", "#b3293d", "hanger"),
     IconSpec("scoutbow", "inventory_costume_bow.png", "costume", "Scout in a bow", "#ff3f74", "costume_bow"),
     IconSpec("scoutbowtie", "inventory_costume_bow_tie.png", "costume", "Scout in a bow tie", "#ff3f74", "costume_bow_tie"),
+    *(IconSpec(f"{item}_{dye}", f"inventory_{name}_{dye}.png", "costume", f"Scout in a {dye} bow", "#%02x%02x%02x" % colour, f"{name}_{dye}")
+      for item, name in (("scoutbow", "costume_bow"), ("scoutbowtie", "costume_bow_tie")) for dye, colour in DYES.items()),
     IconSpec("piratecostume", "inventory_costume_pirate.png", "costume", "Scout as a pirate", "#ffc933", "costume_pirate"),
     IconSpec("ninjacostume", "inventory_costume_ninja.png", "costume", "Scout as a ninja", "#e3263f", "costume_ninja"),
 ]

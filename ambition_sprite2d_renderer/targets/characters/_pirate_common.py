@@ -2037,5 +2037,26 @@ def _register_telegraph_rows() -> None:
         POSES[kind] = partial(telegraph_pose, kind)
 
 
+#: What a blow does to a body: the admiral's rows, which are poses of this
+#: same skeleton.
+REACTION_ROWS = ("hit_high", "hit_low", "hit_air", "launch_up", "launch_horizontal", "launch_down", "tumble",
+                 "prone_face_up", "prone_face_down", "getup")
+
+
+def _register_reaction_rows() -> None:
+    """Each pirate of the crew is thrown and knocked down as the admiral is."""
+    from . import _pirate_admiral_fighter as fighter
+
+    reactions = [row for row in fighter.ROWS if row[0] in REACTION_ROWS]
+
+    def posed(own):
+        return lambda anim, i, n: fighter.pose(anim, i, n) if anim in REACTION_ROWS else own(anim, i, n)
+
+    for kind in SCARFED_KINDS:
+        ROWS[kind] = [*rows_of(kind), *reactions]
+        POSES[kind] = posed(POSES.get(kind, animation_pose))
+
+
 _register_fighting_rows()
 _register_telegraph_rows()
+_register_reaction_rows()

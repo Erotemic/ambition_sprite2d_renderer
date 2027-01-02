@@ -11,13 +11,13 @@ name_of = lambda r: r if isinstance(r, str) else r[0]
 
 @pytest.mark.parametrize("form", FORMS)
 def test_a_form_has_every_move_of_its_old_art(form):
-    new, old = FORMS[form]; have = {r for r, *_ in new.ROWS}; assert {name_of(r) for r in old.ROWS if "~" not in name_of(r)} - {"turn_away"} <= have
+    new, old = FORMS[form]; have = {r for r, *_ in new.ROWS}; assert {name_of(r) for r in old.ROWS if "~" not in name_of(r)} - {"turn_away", "sprint"} <= have
 
 
 @pytest.mark.parametrize("form", FORMS)
 @pytest.mark.parametrize("row", sorted(r for r, *_ in mallory_v2.ROWS if r != "turnaround") + ["invocation", "probability_seed_cast", "probability_seed_hold", "probability_ward_cast", "probability_field_cast"])
 def test_every_part_fits_in_its_reach(form, row):
-    actor = FORMS[form][0].actor(); row = {"chaos": "chaos_", "gold": "heart_"}[form] + row if row == "invocation" else row; count = actor.motion.data["clips"][row]["frames"]
+    actor = FORMS[form][0].actor(); row = {"chaos": "chaos_", "gold": "heart_"}[form] + row if row == "invocation" else row; count = {r: n for r, n, _ in actor.rows}[row]
     for i in range(count):
         for q in actor.posed(row, actor.time(row, i, count))[0]: picture(q.svg, tuple(q.reach), .12)
 

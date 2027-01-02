@@ -13,13 +13,15 @@ from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
 
-from .drawing import FACES, Bob, Face
+from .._cast import seat
+from .drawing import FACES, VIEWS, Bob, Face
 from .moves import GROUND_FX, HITS, MOVES
 from .rig import HIPS, Pose
 
 #: His units in one base pixel of the frame. Both Bobs have the same height.
 SCALE = 4.57
 FLOOR = 667
+LEG = seat.leg_of(VIEWS["quarter"]["legs"])
 DATA = Path(__file__).resolve().parents[3] / "data" / "characters" / "bob_v2" / "motion.json"
 EYES = {"open": "calm", "angry": "determined", "shut": "pained", "dead": "asleep", "dizzy": "worried"}
 MOUTHS = {"closed": 0.0, "grit": 2.0, "open": 7.0, "smile": 2.0}
@@ -137,6 +139,7 @@ def forms(row, pose, t):
 def clip_of(row):
     """(frames, duration_ms, loop) of a row."""
     if row == "sprint": return 12, 40, True
+    if row in seat.ROWS: return seat.ROWS[row]
     if row in MADE: return MADE[row][2], MADE[row][3], True
     if row in FRAMES: return FRAMES[row]
     k = data()["clips"][row]; return k["frames"], k["duration_ms"], k["loop"]
@@ -146,6 +149,7 @@ def pose_at(row, t):
     if row == "sprint":
         pose, view = pose_at("run", t)
         return replace(pose, lean=pose.lean + 6), view
+    if row in seat.ROWS: return replace(seat.pose(row, t, LEG), stowed=True), "quarter"
     if row in MADE: return (_ladder if row == "climb" else _breathe)(t), MADE[row][0]
     if row in MOVES:
         pose, view = between(MOVES[row][0], t); return replace(pose, forming=forms(row, pose, t)), view
@@ -155,6 +159,7 @@ def pose_at(row, t):
 def look_at(row, t) -> Bob:
     """Bob with the face of ``row`` at ``t``."""
     if row == "sprint": return look_at("run", t)
+    if row in seat.ROWS: return look_at("talk" if row == "chair_talk" else "idle", t)
     if row in MADE:
         a, b = BLINK.get(row, (2, 2)); return Bob(face=replace(Face(), eyes=0.0 if a < t < b else 1.0))
     if row in MOVES:

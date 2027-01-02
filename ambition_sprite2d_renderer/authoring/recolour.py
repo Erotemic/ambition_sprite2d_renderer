@@ -23,7 +23,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Dict, Mapping, Optional, Sequence, Tuple
 
-import numpy as np
 from PIL import Image, ImageChops
 
 SCHEMA = 13
@@ -132,6 +131,8 @@ def cut(amounts: Amounts, whole: Image.Image, part: Image.Image) -> Amounts:
     """The amounts of ``part``, a corner of ``whole`` whose alpha can be lower."""
     def made():
         box = (0, 0, *part.size)
+        import numpy as np
+
         before = np.asarray(whole.getchannel("A").crop(box), np.float32)
         share = np.divide(np.asarray(part.getchannel("A"), np.float32), before, out=np.zeros_like(before), where=before > 0)
         return {name: Image.fromarray(np.round(np.asarray(amount.crop(box), np.float32) * share).astype(np.uint8))
@@ -208,6 +209,8 @@ def write(book, marks: Marks, looks: Mapping[str, Mapping[str, str]], out_dir: P
 def painted(book, table: Mapping, page_path: Callable[[str], Path]):
     """``book``, the table of the character, in the colours of the look ``table``.
     The game does the same on the GPU (``part_paint.wgsl``)."""
+    import numpy as np
+
     pages = []
     for name in table["pages"]:
         with Image.open(page_path(name)) as page:

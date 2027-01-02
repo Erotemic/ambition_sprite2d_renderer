@@ -36,7 +36,7 @@ from ...authoring.part_hierarchy import PartPlacement
 from ._ai_era_kit import OUTLINE, WHITE, Kit, Part, Point, Pose, RGBA, angle, blend, ease, keys, lerp, mix, pin, solve, turned
 
 __all__ = [
-    "AIR", "APEX", "Build", "CROUCH", "DASH", "FALL", "FIGHT_ROWS", "FP", "FRONT_REST", "GUARD", "HALF_UP", "HANG", "LANDED", "LIBRARY", "MAIN_ROWS", "P", "PERCH", "Person", "REST",
+    "AIR", "APEX", "Build", "CROUCH", "DASH", "FALL", "FIGHT_ROWS", "FP", "FRONT_REST", "GUARD", "HALF_UP", "HANG", "LANDED", "LIBRARY", "MAIN_ROWS", "P", "PERCH", "Person", "REACTION_ROWS", "REST", "UPRIGHT_REACTIONS",
     "RISE", "SAT", "STRUCK", "SUPINE", "TUCK", "UP", "MountedStamp", "Seg", "Stamp", "bone", "burst", "chain", "chalk", "cycle", "dust", "glyph", "loop", "make_brows",
     "brow_mood", "entry_points", "front_arms", "make_back_shoe", "make_eyes", "make_figure", "make_front_shoe", "make_hand", "make_head", "make_mouth", "make_neck", "make_shoe", "make_torso", "paint_stamps", "ribbon", "shot", "stride", "swoosh", "tick",
 ]
@@ -197,6 +197,24 @@ def stride(ph: float, reach: float, lift: float, mid: float = 0.5) -> Tuple[Tupl
         return (x0 + reach * c, -lift * up, -14.0 * max(0.0, c) * (1.0 if s < 0.0 else 0.35) + 22.0 * up * max(0.0, -c))
 
     return foot(ph, mid - 1.0), foot(ph + math.pi, mid + 1.0)
+
+
+def bound(ph: float, reach: float, down: float, lift: float) -> Tuple[Tuple[float, float, float], Tuple[float, float, float]]:
+    """The near and far soles of a run that leaves the ground. ``down`` is the
+    part of the cycle that one sole is on the ground. Below 0.5 both are off it
+    between the steps, and a cycle covers ``2 * reach / down`` of the ground."""
+
+    def foot(p: float) -> Tuple[float, float, float]:
+        p = (p / math.tau) % 1.0
+        if p < down:
+            k = p / down
+            return (reach * (1.0 - 2.0 * k), 0.0, -8.0 + 26.0 * k)
+        k = (p - down) / (1.0 - down)
+        # The heel goes up behind, then the knee brings the foot to the front.
+        return (reach * (2.0 * k * k * (3.0 - 2.0 * k) - 1.0), -lift * math.sin(math.pi * min(1.0, k * 1.15) ** 0.8),
+                18.0 + 44.0 * math.sin(math.pi * min(1.0, 1.6 * k)) - 26.0 * k)
+
+    return foot(ph), foot(ph + math.pi)
 
 
 LIBRARY: Dict[str, Callable[[int, int], Pose]] = {}
@@ -431,6 +449,76 @@ def death(i: int, n: int) -> Pose:
     return keys(shot(i, n), [(0.0, STRUCK), (0.25, sag), (0.5, SAT), (0.75, SUPINE), (1.0, SUPINE)])
 
 
+#: Struck on the head: the head goes first, and the chest follows it.
+STRUCK_HIGH = P(hip=(-1.0, 2.0), lean=-15.0, head=(-5.0, 1.0, -34.0), na=(13.0, 14.0), fa=(17.0, 8.0), nh="open", fh="open", nf=(-8.0, 0.0, 0.0),
+                ff=(9.0, -3.0, -16.0), eyes="wince", mouth="big", brows=1.0, off=(-2.0, 0.0), hem=(0.0, 3.0))
+#: Struck on the legs or the belly: folded over the blow, the hips back.
+STRUCK_LOW = P(hip=(-7.0, 8.0), lean=40.0, head=(2.0, 2.0, 6.0), na=(5.0, 21.0), fa=(9.0, 20.0), nh="open", fh="open", nf=(-10.0, 0.0, 0.0),
+               ff=(7.0, 0.0, 0.0), eyes="wince", mouth="grit", brows=1.0, off=(-2.0, 0.0), hem=(4.0, 1.0))
+#: Struck off the ground: nothing to stand on, so the limbs trail the trunk.
+STRUCK_AIR = P(hip=(-3.0, 0.0), lean=-10.0, head=(-2.0, 0.0, -12.0), na=(19.0, -3.0), fa=(21.0, -9.0), nh="open", fh="open", nf=(8.0, -10.0, -24.0),
+               ff=(15.0, -15.0, -34.0), eyes="wince", mouth="big", brows=1.0, rot=-16.0, hem=(2.0, 6.0))
+
+
+@_row
+def hit_high(i: int, n: int) -> Pose:
+    return keys(shot(i, n), [(0.0, P(head=(-2.0, 0.0, -14.0), eyes="wince", mouth="o")), (0.3, STRUCK_HIGH), (0.6, STRUCK_HIGH),
+                             (1.0, P(hip=(-1.0, 1.0), lean=-3.0, head=(0.0, 0.0, 6.0), eyes="wince", mouth="grit"))])
+
+
+@_row
+def hit_low(i: int, n: int) -> Pose:
+    return keys(shot(i, n), [(0.0, P(hip=(-3.0, 3.0), lean=12.0, eyes="wide", mouth="o")), (0.3, STRUCK_LOW), (0.6, STRUCK_LOW),
+                             (1.0, P(hip=(-2.0, 4.0), lean=14.0, na=(6.0, 20.0), eyes="wince", mouth="grit"))])
+
+
+@_row
+def hit_air(i: int, n: int) -> Pose:
+    return keys(shot(i, n), [(0.0, dict(FALL, eyes="wide")), (0.3, STRUCK_AIR), (0.65, dict(STRUCK_AIR, rot=-22.0)), (1.0, dict(FALL, eyes="wince", mouth="grit"))])
+
+
+#: Thrown, in the air. Each holds on its last frame for as long as the launch.
+#: Up: the belly leads and the head, the hands and the feet hang from it.
+THROWN_UP = P(hip=(0.0, -6.0), lean=-26.0, head=(-3.0, 2.0, -30.0), na=(-4.0, 24.0), fa=(-9.0, 22.0), arm="under", nh="open", fh="open",
+              nf=(-4.0, -2.0, 40.0), ff=(7.0, -7.0, 30.0), rot=-30.0, eyes="wince", mouth="big", brows=1.0, hem=(2.0, 6.0))
+#: To the side: the hips lead away from the blow, and the limbs point back at it.
+THROWN_SIDE = P(hip=(-7.0, -5.0), lean=22.0, head=(1.0, 0.0, 8.0), na=(25.0, 1.0), fa=(25.0, -6.0), nh="open", fh="open", nf=(17.0, -13.0, -34.0),
+                ff=(24.0, -19.0, -42.0), rot=-24.0, eyes="wince", mouth="big", brows=1.0, hem=(6.0, 3.0))
+#: Down: on the back, the limbs above.
+THROWN_DOWN = P(hip=(0.0, 4.0), lean=14.0, head=(0.0, 0.0, -10.0), na=(25.0, 4.0), fa=(24.0, -6.0), nh="open", fh="open", nf=(17.0, -15.0, -30.0),
+                ff=(23.0, -23.0, -36.0), rot=-74.0, eyes="wide", mouth="big", brows=1.0, hem=(5.0, 5.0))
+
+
+def _thrown(far: Pose) -> Callable[[int, int], Pose]:
+    def row(i: int, n: int) -> Pose:
+        return keys(shot(i, n), [(0.0, STRUCK_AIR), (0.5, far), (1.0, dict(far, rot=float(far["rot"]) - 7.0))])  # type: ignore[arg-type]
+
+    return row
+
+
+LIBRARY.update(launch_up=_thrown(THROWN_UP), launch_horizontal=_thrown(THROWN_SIDE), launch_down=_thrown(THROWN_DOWN))
+
+
+@_row
+def tumble(i: int, n: int) -> Pose:
+    """Over and over, loose: not the tuck of a roll that was meant."""
+    _, s, c = loop(i, n)
+    return P(rot=-360.0 * i / n, pivot=(0.0, -8.0), hip=(0.0, -2.0), lean=16.0 + 5.0 * s, head=(0.0, 0.0, 8.0 * c), na=(19.0, 9.0 - 6.0 * s),
+             fa=(16.0, -13.0 + 6.0 * c), nh="open", fh="open", nf=(10.0 + 3.0 * s, -17.0, -6.0), ff=(13.0 - 3.0 * s, -10.0, -22.0), eyes="wince",
+             mouth="big", hem=(4.0, 4.0))
+
+
+#: On the belly, the head in front and a hand beside it.
+FACE_DOWN = P(rot=90.0, hip=(2.0, 24.0), off=(-13.0, 0.0), head=(-3.0, 0.0, -14.0), na=(4.0, -15.0), fa=(-5.0, -21.0), arm="under", nh="flat", fh="flat",
+              nf=(-4.5, 25.0, 34.0), ff=(4.5, 25.0, 30.0), eyes="closed", mouth="flat")
+
+
+@_row
+def prone_face_down(i: int, n: int) -> Pose:
+    _, s, _c = loop(i, n)
+    return dict(FACE_DOWN, head=(-1.0 - 0.4 * s, 0.0, -14.0 - 1.5 * s), eyes="wince" if s > 0.5 else "closed")
+
+
 @_row
 def talk(i: int, n: int) -> Pose:
     _, s, c = loop(i, n)
@@ -623,6 +711,19 @@ SWING_ROW: Tuple[str, int, int] = next(row for row in MAIN_ROWS if row[0] == "at
 #: stepping in with the guard up (the game draws these while a body has a foe
 #: in reach, and falls back to ``idle`` and ``walk`` on a sheet without them).
 FIGHT_ROWS: List[Tuple[str, int, int]] = [row for row in MAIN_ROWS if row[0] in ("fight_idle", "fight_walk")]
+#: And anyone can be thrown and knocked down: where a blow landed, the flight
+#: that it gives, the floor, and the way up. Without them a thrown person is
+#: drawn in the recoil of a jab, and a floored one dies again.
+#: :class:`Person` gives ``prone_face_up`` and ``getup``, which start from how
+#: that person lies dead.
+REACTION_ROWS: List[Tuple[str, int, int]] = [
+    ("hit_high", 4, 90), ("hit_low", 4, 90), ("hit_air", 4, 90), ("launch_up", 4, 70), ("launch_horizontal", 4, 70), ("launch_down", 4, 70),
+    ("tumble", 8, 70), ("prone_face_up", 6, 150), ("prone_face_down", 6, 150), ("getup", 6, 80),
+]
+
+#: Those that keep the feet under the body: all that a body can do that has a
+#: part which does not turn with the trunk (the back half of a centaur).
+UPRIGHT_REACTIONS = frozenset(row[0] for row in REACTION_ROWS if row[0].startswith("hit_"))
 
 
 # ---- The person seen from the front -------------------------------------------
@@ -1560,7 +1661,9 @@ class Person:
         #: (``_ai_era_kit.polar_lerp``): ``("na", "fa")`` swings the hands
         #: round the shoulders. A character opts in.
         self.polar: Tuple[str, ...] = ()
-        self.poses: Dict[str, Callable[[int, int], Pose]] = dict(LIBRARY)
+        self.poses: Dict[str, Callable[[int, int], Pose]] = dict(LIBRARY, prone_face_up=self._floored, getup=self._getup)
+        #: Which of :data:`REACTION_ROWS` this body can do.
+        self.reactions = frozenset(row[0] for row in REACTION_ROWS)
         self.rows = list(MAIN_ROWS)
         self.torso: Callable[[int, int], object] = lambda hb, hf: None
         # Optional independently authored lateral view. Both the painted
@@ -1582,6 +1685,8 @@ class Person:
         self.effects: Callable[[SimpleNamespace], List[Stamp]] = lambda ctx: []
         self.articulated_arms = False
         self.additional_tween_rows: Tuple[str, ...] = ()
+        #: The ground of a cycle of a row that states it (:func:`bound`).
+        self.travel: Dict[str, float] = {}
         self.attack_hitboxes: Dict[str, dict] = {}
         self.pose_contacts: Dict[str, Tuple[str, Point]] = {}
         #: The rows that face the viewer: name -> pose function (``FP``).
@@ -1642,6 +1747,19 @@ class Person:
         """``alias(hurt="hit")``: the row ``hurt`` is posed as ``hit`` is."""
         for name, of in names.items():
             self.poses[name] = self.poses[of]
+
+    def _lying(self) -> Pose:
+        """How this person lies on the floor: the last frame of the death."""
+        return self.full(self.poses["death"](7, 8))
+
+    def _floored(self, i: int, n: int) -> Pose:
+        _, s, _c = loop(i, n)
+        lying = self._lying()
+        x, y, tilt = lying["head"]  # type: ignore[misc]
+        return dict(lying, head=(x, y, tilt + 1.5 * s), eyes="wince" if s > 0.5 else "closed")
+
+    def _getup(self, i: int, n: int) -> Pose:
+        return self.keys(shot(i, n), [(0.0, self._lying()), (0.35, dict(self.full(SAT), eyes="wince", mouth="grit")), (0.7, LANDED), (1.0, self.P())])
 
     def set_rest(self, **kw) -> None:
         """How this person stands when a row says nothing else. A key that
@@ -1978,7 +2096,8 @@ class Person:
     def rows(self) -> List[Tuple[str, int, int]]:
         """The rows of the sheet, in order: the character's own, then each of
         :data:`MORTAL_ROWS` it did not name, :data:`SWING_ROW` if it named
-        no swing, and each of :data:`FIGHT_ROWS` it did not name."""
+        no swing, and each of :data:`FIGHT_ROWS` and :data:`REACTION_ROWS`
+        it did not name."""
         return self._rows
 
     @rows.setter
@@ -1988,7 +2107,8 @@ class Person:
         self._rows = rows + [row for row in MORTAL_ROWS if row[0] not in named]
         if not named & {"attack_side", "slash"}:
             self._rows.append(SWING_ROW)
-        self._rows += [row for row in FIGHT_ROWS if row[0] not in named]
+        self._rows += [row for row in FIGHT_ROWS + REACTION_ROWS
+                       if row[0] not in named and (row in FIGHT_ROWS or row[0] in self.reactions)]
 
     @property
     def body_box(self) -> Tuple[float, float, float, float]:
@@ -2034,6 +2154,9 @@ class Person:
         travel = {}
         for row, n, _ms in self.rows:
             if row not in ("walk", "run") or row not in self.poses:
+                continue
+            if row in self.travel:
+                travel[row] = self.travel[row]
                 continue
             soles = [self.full(self.poses[row](i, n)) for i in range(n)]
             back = [a[foot][0] - b[foot][0] for foot in ("nf", "ff") for a, b in zip(soles, soles[1:] + soles[:1])

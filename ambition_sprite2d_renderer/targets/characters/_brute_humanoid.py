@@ -34,7 +34,9 @@ STRIPE='#40323b'
 HANDLE_RADIUS=4.
 BASE_ROWS = [('idle',8,120),('walk',12,105),('run',12,85),('turnaround',5,80),
              ('notice',6,90),('windup',13,50),('attack_side',20,50),
-             ('hit',6,85),('death',14,85),('death_idle',1,200),('talk',8,120)]
+             ('hit',6,85),('death',14,85),('death_idle',1,200),('talk',8,120),
+             # Thrown by a blow, and up from the floor (he lies as death_idle).
+             ('launch',4,80),('getup',10,75)]
 LOOPS = {'idle','walk','run','talk','death_idle'}
 UNARMED_STRIKE_ROWS = {
     'low_punch': (10, 24, 40),
@@ -1309,10 +1311,14 @@ class BruteArt:
         hurt=math.sin(math.pi*t) if anim=='hit' else 0.
         notice=math.sin(math.pi*t*.8) if anim=='notice' else 0.
         # He staggers, his knees give way, and then he falls on his front.
-        dying=anim in ('death','death_idle');fall_t=1. if anim=='death_idle' else t
+        # He gets up the same way, from the floor to his knees to his feet.
+        dying=anim in ('death','death_idle','getup');fall_t=1. if anim=='death_idle' else 1.-t if anim=='getup' else t
+        thrown=track(t,[(0,.5),(.45,1),(1,1)]) if anim=='launch' else 0.
         kneel=track(fall_t,[(0,0),(.12,0),(.42,1),(1,1)]) if dying else 0.
         dead=track(fall_t,[(0,0),(.44,0),(.68,1),(.76,.95),(.84,1),(1,1)]) if dying else 0.
         pitch=(9 if anim=='run' else 3 if gait else 0)-10*load+17*strike-16*hurt+83*dead
+        # Thrown, his hips lead and his limbs point back at the blow.
+        pitch-=(38+6*t)*thrown
         if dying:pitch+=track(fall_t,[(0,0),(.12,-15),(.42,10),(.68,0),(1,0)])
         if anim=='attack_side':pitch=track(t,[(0,-10),(.105,17),(.20,20),(.42,23),(1,0)])
         if view=='side':pitch+=self.spec.body.stoop*(1.-dead)
@@ -1320,7 +1326,7 @@ class BruteArt:
         # The body is lowest just after a foot lands.
         bob=(1.7*self.spec.motion.bob*math.cos(2*cyc-1.25) if gait else 1.0*math.sin(cyc))+7*load+6*strike
         LL=self.spec.body.leg_length
-        bob+=40*LL*kneel+(96*LL-66*LL+9)*dead
+        bob+=40*LL*kneel+(96*LL-66*LL+9)*dead-24*thrown
         if anim=='attack_side':bob=track(t,[(0,7),(.105,6),(.20,6),(1,0)])
         unarmed_strike = self.spec.unarmed_strike
         if unarmed_strike == 'low_punch':
@@ -1358,6 +1364,7 @@ class BruteArt:
             # The shins lie back along the floor as he kneels and falls.
             x-=(50 if j else 34)*LL*kneel+(38 if j else 48)*LL*dead
             y-=5*kneel
+            x+=(74 if j else 92)*LL*thrown;y-=(54 if j else 74)*LL*thrown
             x,y=rot((x,y-bob),-pitch)
             self.leg(c,ids[j],hips[j],(x,y),view,j==0 and view!='front',lift,64*kneel+18*dead)
         def draw_arm(j):
@@ -1424,6 +1431,7 @@ class BruteArt:
             gy=sy+(gy-base_sy)*arm_reach
             gx=sx+(gx-sx)*arm_reach
             gx-=9*hurt
+            gx+=(44 if j else 56)*thrown;gy-=(50 if j else 66)*thrown
             if anim=='talk' and not weapon:
                 gx+=12*math.sin(cyc);gy-=14*max(0,math.sin(cyc))
             if anim=='windup':a=rest_angle+(-149-rest_angle)*load
@@ -1452,7 +1460,7 @@ class BruteArt:
                       ids.index(self.spec.weapon_hand) if self.spec.equipment != 'none' else None)
         if view=='front' and foreground!=0:draw_arm(0)
         if foreground!=1:draw_arm(1)
-        expression='closed' if hurt>.5 or dead>.5 or (anim=='idle' and .7<t<.87) else 'angry' if load>.3 or strike>.3 else 'talk' if anim=='talk' and math.sin(cyc*2)>0 else 'neutral'
+        expression='closed' if hurt>.5 or dead>.5 or thrown>0 or (anim=='idle' and .7<t<.87) else 'angry' if load>.3 or strike>.3 else 'talk' if anim=='talk' and math.sin(cyc*2)>0 else 'neutral'
         self.head(c,((5 if view=='side' else 2 if view=='quarter' else 0)*width + body.head_forward*(1. if view=='side' else .7 if view=='quarter' else 0.),-107*body.torso_height+body.head_drop),view,-5*notice+6*strike-10*hurt+track(fall_t,[(0,0),(.12,-12),(.42,16),(.68,-24),(1,-18)])*dying,expression,opposite)
         if foreground is not None:draw_arm(foreground)
         return c,1. if dying else 0.

@@ -69,7 +69,7 @@ def metadata():
 @lru_cache(maxsize=1)
 def actor() -> Actor:
     return Actor(name=TARGET_NAME, figure=parts.figure, look=lambda f: drawing.OilerBuff(face=drawing.Face(**drawing.FACES[f])), motion=Reworked(TARGET_NAME, parts.Placed.HIPS, 688, lie=45, streams=oiler_v2.STREAMS, moves=MOVES, thick=THICK, placed=lambda view, pose: parts.Placed(drawing.OilerBuff(), view, pose)),
-                 rows=V1.BASE_ROWS, metadata=metadata(), faces=oiler_v2.FACES, special={"transform": change.to_buff(oiler_v2.actor, actor)}, ground_steps=True, body=(-150, 150, 850), face_box=(-10, -70, 200, 220), frame=(440, 280), ground=250.0, portraits=oiler_v2.PORTRAITS)
+                 rows=V1.BASE_ROWS, metadata=metadata(), faces=oiler_v2.FACES, special={"transform": change.to_buff(oiler_v2.actor, actor)}, ground_steps=True, sits=True, body=(-150, 150, 850), face_box=(-10, -70, 200, 220), frame=(440, 280), ground=250.0, portraits=oiler_v2.PORTRAITS)
 
 
 ROWS = V1.BASE_ROWS

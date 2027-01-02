@@ -491,6 +491,7 @@ def taunt(i: int, n: int):
     return X.keys(shot(i, n), [(0.0, P()), (0.3, up), (0.75, up), (1.0, P())])
 
 
+X.reactions = R.UPRIGHT_REACTIONS
 X.rows = [("idle", 8, 132), ("walk", 8, 92), ("talk", 8, 104), ("diagonalize", 9, 76), ("countable_charge", 8, 74), ("power_set", 10, 84), ("aleph_rain", 8, 90),
           ("hit", 5, 84), ("death", 10, 112), ("taunt", 8, 98)]
 

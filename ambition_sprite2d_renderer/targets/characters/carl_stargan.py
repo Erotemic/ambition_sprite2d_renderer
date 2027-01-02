@@ -16,6 +16,7 @@ from PIL import Image, ImageFont
 import json
 
 from ...authoring.canvas_detail import cached_frames
+from ...authoring.facing_rows import FacingRows
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring import shape_rig, strike_axis, swing_effects
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
@@ -24,6 +25,8 @@ from ...authoring.rigdoc import RigDocument
 from ...authoring.sheet_build import build_sheet, write_canonical
 from ._svg_fighter_effects import (
     FxCanvas,
+    facing_twin,
+    readable,
     bone_origin,
     clamp01,
     compose_rig_frame,
@@ -53,6 +56,8 @@ TARGET_NAME = "carl_stargan"
 #: a new one.
 RIG_RENDER_PADDING = 24
 ROWS = list(CARL_ROWS)
+#: The taunt says a word, so it has a twin for the other facing.
+FACING = FacingRows.with_twins(ROWS, {"taunt"})
 
 
 def frame_size() -> tuple[int, int]:
@@ -553,7 +558,7 @@ def _front(animation: str, canvas: FxCanvas, t: float, world, params) -> None:
     elif animation == "think":
         canvas.place(_thought(canvas), (112, 42), 0.0, 1.0, "thought")
     elif animation == "taunt":
-        canvas.place(_label(canvas, "EVIDENCE?", 4.1), (30, 31), 0.0, 1.0, "taunt")
+        canvas.place(readable(_label(canvas, "EVIDENCE?", 4.1)), (30, 31), 0.0, 1.0, "taunt")
 
 
 SPEC_DIR = Path(__file__).resolve().parent / "rigged" / TARGET_NAME / "specs"
@@ -607,6 +612,8 @@ def _clip_frames(animation: str, frame_count: int) -> tuple:
     barrel was on frames 1-3, so a `render_fn` that only ever sees one frame
     cannot draw it — which is how a sheet ships with none of it.
     """
+    if animation in FACING.mirror_of:
+        return tuple(facing_twin(_raw_frame, FACING.mirror_of[animation], i, frame_count) for i in range(frame_count))
     raw = [_raw_frame(animation, i, frame_count) for i in range(frame_count)]
     spec = _spec_for(animation)
     if not spec:
@@ -685,7 +692,8 @@ def render(out_dir: str | Path, **opts):
     outputs = build_sheet(parts=True, render_clip=lambda row, count: list(_clip_frames.__wrapped__(row, count)), 
         frame_transform_out=frame_transform,
         target=TARGET_NAME,
-        rows=ROWS,
+        rows=FACING.rows(),
+        mirror_of=FACING.mirror_of,
         render_fn=render_frame,
         out_dir=Path(out_dir),
         frame_size=frame_size(),
@@ -715,7 +723,7 @@ def render(out_dir: str | Path, **opts):
     # The part flipbook: a swing trail is drawn from the frames before it,
     # so each clip is recorded whole, uncached (`publish_rig_flipbook`).
     parts = publish_rig_flipbook(
-        TARGET_NAME, ROWS, render_frame, outputs, frame_transform, Path(out_dir),
+        TARGET_NAME, FACING.rows(), render_frame, outputs, frame_transform, Path(out_dir),
         render_clip=lambda row, count: list(_clip_frames.__wrapped__(row, count)),
     )
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())

@@ -37,6 +37,14 @@ class FacingRows:
                 pairs[twin] = name
         return cls(rows, pairs)
 
+    @classmethod
+    def with_twins(cls, rows, twins):
+        """A plan of ``(name, frames, ms)`` rows where only ``twins`` have art
+        for the other side: those that show words."""
+        rows = list(rows)
+        plan = cls.from_animations({name: {"frames": n, "duration_ms": ms} for name, n, ms in rows if name in twins}, None, alternate=True)
+        return cls({name: {"frames": n, "duration_ms": ms} for name, n, ms in rows} | plan.animations, plan.mirror_of)
+
     def render(self, generator, spec, animation, index, size, job):
         """Use the generator's other-side art, not a flip of its normal art."""
         if animation not in self.animations:

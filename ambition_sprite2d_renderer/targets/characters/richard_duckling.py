@@ -371,8 +371,8 @@ class Pose:
 
 
 #: The ground that a step cycle covers, the lift of a foot, and the part of the
-#: cycle that a foot is on the ground.
-GAITS = {"walk": (46.0, 5.0, .56), "run": (78.0, 9.0, .36)}
+#: cycle that a foot is on the ground. Below .5 the run has both feet in the air.
+GAITS = {"walk": (46.0, 5.0, .56), "run": (132.0, 13.0, .22)}
 
 
 def _steps(anim: str, t: float) -> Tuple[Point, Point]:
@@ -397,7 +397,7 @@ def _pose(anim: str, frame_idx: int, nframes: int) -> Pose:
     if anim == "walk":
         pose = replace(pose, x=0.7 * wave, y=2.2 - 1.4 * abs(wave), lean=3.0 * wave, steps=_steps(anim, t), wing_l=118 - 18 * wave, wing_r=42 + 18 * wave)
     elif anim == "run":
-        pose = replace(pose, x=1.4 * wave, y=2.4 - 3.6 * abs(math.cos(t * math.tau)), lean=13.0, steps=_steps(anim, t), wing_l=150 - 34 * wave, wing_r=10 + 34 * wave, effect="speed_feathers", effect_phase=t)
+        pose = replace(pose, x=1.4 * wave, y=0.2 + 3.2 * math.cos(2 * math.tau * (t - GAITS["run"][2] / 2)), lean=13.0, steps=_steps(anim, t), wing_l=150 - 34 * wave, wing_r=10 + 34 * wave, effect="speed_feathers", effect_phase=t)
     elif anim == "crouch":
         pose = replace(pose, y=10.0 + wave, squash=0.18, stride=3.0, knee=5.0, wing_l=140, wing_r=22, head_tilt=-4.0)
     elif anim == "jump":

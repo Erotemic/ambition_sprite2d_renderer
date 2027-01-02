@@ -14,10 +14,10 @@ from typing import Callable
 from PIL import Image
 
 from .framing import Framing
-from . import stride
+from . import seat, stride
 from ....authoring import recolour, rigdoc
 from ....authoring.canvas_detail import canvas_detail
-from ....authoring.part_flipbook import publish_rig_flipbook
+from ....authoring.part_flipbook import fixed_pose_landmark, publish_rig_flipbook
 from ....authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
 from ....authoring.rigdoc import normalize_render_padding
 from ....authoring.sheet_build import build_sheet, canonical_render_only
@@ -71,11 +71,14 @@ class Actor:
     collision_scale: float = 1.72
     made_idle: bool = True                 # it breathes in the pose of the sheet. False: the idle of the old rig
     ground_steps: bool = False
+    sits: bool = False                     # it has the chair rows of ``seat``
     pixels: int = 2                        # published pixels in one base pixel
     palette: dict = field(default_factory=dict)     # colours that this look changes (``palette.colours``)
 
     def __post_init__(self):
         self._posed = {}
+        if self.sits and not any(r[0] in seat.ROWS for r in self.rows):
+            self.rows = [*self.rows, *((name, frames, ms) for name, (frames, ms, _) in seat.ROWS.items())]
         # An actor made from another one (`replace`) starts from its plain figure.
         drawn = getattr(self.figure, "plain", self.figure)
         self.marks, self.looks = (None, {}) if self.palette else marks_of(self.name)
@@ -104,7 +107,11 @@ class Actor:
         parts, v = self._posed[key]; return list(parts), v
 
     def _pose(self, row, t, view, face):
-        if row == "idle" and self.made_idle: pose, seen, f = breathe(t), "quarter", None
+        if row in seat.ROWS:
+            if not hasattr(self, "_leg"): self._leg = seat.leg_of(self.figure(self.look("calm"), "quarter", Pose())[1].rest_legs)
+            pose, seen, f = seat.pose(row, t, self._leg), "quarter", None
+            if row == "chair_talk": f = self.motion.at("talk", t)[2] if "talk" in self.motion.data["clips"] else None
+        elif row == "idle" and self.made_idle: pose, seen, f = breathe(t), "quarter", None
         else: pose, seen, f = self.motion.at(row, t)
         if self.ground_steps:
             pose = stride.on_path(pose, row, t)
@@ -152,13 +159,25 @@ class Actor:
         return rigdoc.mirrored_canvas(im) if self.turned(row, t) else im
 
     def time(self, row, index, count):
+        if row in seat.ROWS: return rigdoc.frame_phase(index, count, seat.ROWS[row][2])
         return rigdoc.frame_phase(index, count, row == "idle" and self.made_idle or bool(self.motion.data["clips"][row]["loop"]))
 
     def turned(self, row, t):
         """If the body is drawn mirrored here: it turns its back in some moves."""
-        return not (row == "idle" and self.made_idle) and self.motion.at(row, t)[1].endswith("~")
+        return row not in seat.ROWS and not (row == "idle" and self.made_idle) and self.motion.at(row, t)[1].endswith("~")
 
     # ---- the sheet
+
+    def travel(self, rows):
+        """The ground of one cycle of each gait, or None if the publisher measures it."""
+        return stride.travel(self.pixels / self.scale, sprint=any(r[0] == "sprint" for r in rows)) if self.ground_steps else None
+
+    def seat_marks(self, rows, transform):
+        """The contact with the seat in each chair row, for ``publish_rig_flipbook``."""
+        def made(book):
+            _, v = self.posed("chair_sit_idle", 0.0); at = tuple(n * self.pixels for n in self.on_frame(v, seat.contact(v)))
+            return {k: m for r in rows if r[0] in seat.ROWS for k, m in fixed_pose_landmark(book, r[0], "seat", at, transform).items()}
+        return made if any(r[0] in seat.ROWS for r in rows) else None
 
     def body_metrics(self, fw, fh):
         k = fw / self.frame[0]; l, r, top = (n / self.scale for n in self.body); cx, g = self.frame[0] / 2, self.ground
@@ -178,16 +197,13 @@ class Actor:
     def body_tracks(self, rows=None):
         """The name of each part of the body. All of them move between two frames of a loop, also when one gets a new picture:
         else the coat stays behind while the head goes on."""
-        return sorted({p.track for row, count, _ in self.rows if (rows is None or row in rows) and row in self.motion.data["clips"] for i in range(count) for p in self.posed(row, self.time(row, i, count))[0]})
+        return sorted({p.track for row, count, _ in self.rows if (rows is None or row in rows) and (row in self.motion.data["clips"] or row in seat.ROWS) for i in range(count) for p in self.posed(row, self.time(row, i, count))[0]})
 
     def render(self, out_dir, rows=None):
         out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True); rows = [r for r in self.rows if rows is None or r[0] in rows]; transform = {}
         outputs = build_sheet(parts=True, frame_transform_out=transform, target=self.name, rows=rows, render_fn=self.frame_of, out_dir=out_dir, frame_size=(self.frame[0] * self.pixels, self.frame[1] * self.pixels),
                               auto_crop=False, actor_metadata=self.actor(), body_metrics_fn=self.body_metrics, sheet_tuning={"collision_scale": self.collision_scale}, pose_tracks=self.body_tracks([r[0] for r in rows]))
-        travel = None
-        if self.ground_steps:
-            travel = stride.travel(self.pixels / self.scale, sprint=any(r[0] == "sprint" for r in rows))
-        book = publish_rig_flipbook(self.name, rows, self.frame_of, outputs, transform, out_dir, gait_cycle_px=travel)
+        book = publish_rig_flipbook(self.name, rows, self.frame_of, outputs, transform, out_dir, gait_cycle_px=self.travel(rows), landmarks=self.seat_marks(rows, transform))
         write_looks(outputs, out_dir, self.marks, self.looks)
         return [Path(outputs[k]) for k in KEYS if outputs.get(k)] + list(book.values())
 

@@ -64,6 +64,7 @@ class Hanging:
     AIR, FRONT_AIR = 1.0, .65                # the back edge streams more than the front one
     BALL = -35                               # how far the cloth folds round a body that is a ball
     WAVE = 15                                # the most that the hem waves, in pixels
+    SEATED = (-4, 14, 24)                    # the back edge, the front edge and the far half of a coat on a seat
     SOFT = 110                               # the cloth turns over this length below the belt
 
     def __init__(self, v, waist, stream, step=STEP):
@@ -75,6 +76,8 @@ class Hanging:
             along = turned + self.swing + sum(((self._way(J) - turned - self._way(R) + 180) % 360 - 180) for J, R in zip(v.legs, v.rest_legs)) / 2
             if along - turned - self.swing < -60: along = turned + self.swing + self.BALL                   # her knees are at her chest: it goes round her back
             back = front = over = along
+        if q.seated:                                            # both halves fall behind the seat, and not in front of it
+            back, front, over = (e + (s - e) * q.seated for e, s in zip((back, front, over), self.SEATED))
         local = lambda e: step * round(_between(-85, 85, e - turned - self.swing) / step)
         self.near, self.far, self.lining = (local(back), local(front)), (local(over), local(over)), (local(back), local(over)); self.ahead = -far
         if v.view in ("front", "back"):                         # its edges are left and right here, and each half goes out with its own leg

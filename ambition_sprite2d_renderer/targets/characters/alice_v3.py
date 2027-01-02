@@ -205,7 +205,10 @@ class AliceSheet:
 
 def travel(rows) -> Dict[str, float]:
     clips = motion.data()["clips"]
-    return {r: clips[r]["travel"] for r in rows if clips.get(r, {}).get("travel")}
+    out = {r: clips[r]["travel"] for r in rows if clips.get(r, {}).get("travel")}
+    if "walk" in rows:
+        out["walk"] = motion.WALK[0] / motion.SCALE * RENDER_SCALE
+    return out
 
 
 ACTOR_METADATA = dict(
@@ -279,7 +282,7 @@ def render(out_dir: str | Path, *, rows: Sequence[str] = ROWS, target=TARGET_NAM
     def contacts(book):
         _, seated = sheet.doc.figure("chair_sit_idle", 0)
         x, y = seated.trunk_point[1]
-        seat = on_frame(seated, (x, y + 36))
+        seat = tuple(n * RENDER_SCALE for n in on_frame(seated, (x, y + 36)))
         marks = {}
         for row in motion.CHAIRS:
             marks.update(fixed_pose_landmark(book, row, "seat", seat, frame_transform))
