@@ -175,7 +175,7 @@ class Actor:
     def seat_marks(self, rows, transform):
         """The contact with the seat in each chair row, for ``publish_rig_flipbook``."""
         def made(book):
-            _, v = self.posed("chair_sit_idle", 0.0); at = self.on_frame(v, seat.contact(v))
+            _, v = self.posed("chair_sit_idle", 0.0); at = tuple(n * self.pixels for n in self.on_frame(v, seat.contact(v)))
             return {k: m for r in rows if r[0] in seat.ROWS for k, m in fixed_pose_landmark(book, r[0], "seat", at, transform).items()}
         return made if any(r[0] in seat.ROWS for r in rows) else None
 

@@ -383,7 +383,7 @@ def render(out_dir: str | Path, *, rows: Sequence[str] | None = None, target=TAR
 
     def contacts(book):
         _, v = _doc().figure("chair_sit_idle", 0.0)
-        at = on_frame(v, seat.contact(v))
+        at = tuple(n * RENDER_SCALE for n in on_frame(v, seat.contact(v)))
         return {k: m for row in seat.ROWS for k, m in fixed_pose_landmark(book, row, "seat", at, frame_transform).items()}
 
     flipbook = publish_rig_flipbook(target, made, draw, outputs, frame_transform, out_dir, gait_cycle_px=travel, landmarks=contacts)
