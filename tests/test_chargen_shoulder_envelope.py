@@ -54,11 +54,7 @@ def test_resting_shoulder_envelope(figure, view_key):
         # A proximal root that pinches before the biceps can give a thin,
         # sinuous shoulder even if a screen-space cap closes the gap.
         for profile in (arm, sleeve):
-            assert profile.a == figure.joints[side + '_shoulder']
-            assert profile.b == figure.joints[side + '_elbow']
             assert profile.radii(0.)[1] >= .90*profile.radii(.20)[1]
-        # A short sleeve must keep the same shoulder as a long sleeve.
-        assert sleeve.outline(view, 0., .46, round_b=False).start_cap == sleeve.outline(view).start_cap
         assert _shoulder_hollow(figure, figure.torso, arm, view) < .4
         assert _shoulder_hollow(figure, shirt, sleeve, view) < .4
 

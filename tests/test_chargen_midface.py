@@ -21,7 +21,7 @@ def test_cheekbone_control_changes_malar_ridge_and_hollow_not_brow():
     s = generate('average_female', 13, {'face': {'facial_length': 1.}})
     soft = build(replace(s, face=replace(s.face, cheekbones=-1.)))
     bony = build(replace(s, face=replace(s.face, cheekbones=1.)))
-    a, b = soft.head.forward_bumps[-1], bony.head.forward_bumps[-1]
+    a, b = soft.head.bumps[1], bony.head.bumps[1]
     assert soft.joints == bony.joints
     for alpha in (-43., 43.):
         # A stronger arch and deeper hollow beneath it, not uniform cheek

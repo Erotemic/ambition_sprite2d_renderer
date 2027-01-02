@@ -66,7 +66,7 @@ def test_each_control_affects_distinct_geometry_and_preserves_joints(field):
         assert b.skull.section(b.fy(.55)).rx > a.skull.section(a.fy(.55)).rx
         assert b.skull.section(b.fy(.76)).rx < a.skull.section(a.fy(.76)).rx
     elif field == 'orbit_depth':
-        assert b.head.bumps[-1](b.face['eye_alpha'],b.fy(b.face['eye_f'])) < a.head.bumps[-1](a.face['eye_alpha'],a.fy(a.face['eye_f']))
+        assert b.head.bumps[1](b.face['eye_alpha'],b.fy(b.face['eye_f'])) < a.head.bumps[1](a.face['eye_alpha'],a.fy(a.face['eye_f']))
     else:
         assert b.head.point(0,b.fy(.96))[2] > a.head.point(0,a.fy(.96))[2]
     # Fia and other older face constructions may carry these fields but

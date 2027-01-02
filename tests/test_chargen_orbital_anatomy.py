@@ -52,7 +52,7 @@ def test_profile_has_no_exaggerated_brow_notch_across_identity_bounds():
         # brow peak followed by an abrupt step back at eye height.
         dip = max(max(profile[:i+1])-x for i, x in enumerate(profile))
         assert dip < .006, (base, slope, depth, length, weight, dip)
-        relief = fig.head.bumps[-1]
+        relief = fig.head.bumps[1]
         a = fig.face['eye_alpha']
         assert (relief(a, fig.fy(bf))-relief(a, fig.fy(ef)))/fig.hh < .02
 

@@ -85,9 +85,8 @@ HELMET_VARIANTS = ("sallet", "hard_hat", "kettle_helm", "great_helm", "authority
                    "authority_patrol_helmet", "authority_enforcement_helmet",
                    "authority_ops_helmet", "authority_suppression_helmet")
 #: ``helmet`` retains the generic military steel shell.
-OLD_HATS = ("none", "cap", "flat_cap", "brimmed", "beanie", "headscarf", "top_hat", "bowler", "helmet", "beret", "garrison_cap", "peaked_cap",
-        "campaign", "authority_command_cap", "toque") + HELMET_VARIANTS
-HATS = OLD_HATS + ("tricorne", "burnt_tricorne", "palm_tricorne", "bicorne")
+HATS = ("none", "cap", "flat_cap", "brimmed", "beanie", "headscarf", "top_hat", "bowler", "helmet", "beret", "garrison_cap", "peaked_cap",
+        "campaign", "authority_command_cap", "toque", "tricorne", "burnt_tricorne", "palm_tricorne", "bicorne") + HELMET_VARIANTS
 #: ``obi``: the wide sash of a kimono, knotted at the back (``outfit.obi_knot``).
 # The eyewear styles have their own wardrobe feature keys. Only one may be
 # worn in the default outfit; additional pairs can be hidden alternates.
@@ -1175,9 +1174,6 @@ def validate(spec: CharacterSpec) -> List[str]:
         errors.append(f"family {spec.family!r} is not one of {sorted(FAMILIES)}")
     elif spec.head.species not in OLD_HEADS and FAMILIES[spec.family].drawing != "toon":
         errors.append(f"head.species={spec.head.species}: only the toon family draws it, not {spec.family!r}")
-    if spec.family in FAMILIES and FAMILIES[spec.family].drawing != "toon":
-        if spec.outfit.hat in HATS and spec.outfit.hat not in OLD_HATS:
-            errors.append(f"outfit.hat={spec.outfit.hat}: only the toon family draws it")
     if spec.motion_profile not in ("standard", "inventor"):
         errors.append(f"unknown motion_profile {spec.motion_profile!r}")
     for field in ("walk_view", "run_view"):
