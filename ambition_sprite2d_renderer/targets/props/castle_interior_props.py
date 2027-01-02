@@ -12,6 +12,8 @@ its room is `BELOW` over its foot.
 - `castle_bay_pier`: a square pier with the regime's banner.
 - `castle_bay_barracks`: plaster, a duty board, hooks with coats and helmets.
 - `castle_hall_bay_*`: the bays of the great hall, which is higher.
+- `castle_ledge_corbel`, `castle_ledge_bracket`: what holds a ledge at each end,
+  of the wall's stone, or of the lab's iron.
 - `castle_lab_bay`, `castle_lab_bay_window`: a storey of the lab tower: tile,
   pipes and a gauge. They repeat up the tower.
 
@@ -318,6 +320,31 @@ def _lab(window: bool):
     return draw
 
 
+CORBEL_W, CORBEL_H = 34, 50
+
+
+def _corbel(c, _kit) -> None:
+    """Three stones that step back to the wall. Its top goes behind the ledge."""
+    w = CORBEL_W
+    for y0, y1, half in ((0, 18, 17), (18, 34, 12.5), (34, 50, 7.5)):
+        stone = c.mask(lambda p: p.poly([(w / 2 - half, y0), (w / 2 + half, y0), (w / 2 + half, y1 - 6), (w / 2 + half - 5, y1), (w / 2 - half + 5, y1), (w / 2 - half, y1 - 6)]))
+        c.put(stone, mix(STONE, STONE_LIT, 0.2))
+        c.put(stone * c.mask(box(w / 2 + half - 5, y0, w / 2 + half, y1)), STONE_SHADE, 0.6)
+        c.put(stone * c.mask(box(w / 2 - half, y0, w / 2 - half + 2.2, y1)), STONE_LIT, 0.5)
+        c.put(stone * c.mask(box(0, y1 - 3, w, y1)), STONE_SHADE, 0.7)
+    full = np.ones((c.H, c.W), np.float32)
+    c.tone(full * np.clip(1.0 - c.y / 22, 0, 1), -0.3)
+
+
+def _bracket(c, _kit) -> None:
+    """An iron plate on the tile, and a knee from it to the ledge."""
+    w = CORBEL_W
+    c.put(c.mask(box(w / 2 - 6, 0, w / 2 + 6, 50)), PIPE_SHADE)
+    c.put(c.mask(lambda p: [p.line([(w / 2, 42), (3, 6)], 4.4), p.line([(w / 2, 42), (w - 3, 6)], 4.4)]), PIPE)
+    c.put(c.mask(box(0, 4, w, 12)), PIPE_SHADE)
+    c.put(c.mask(lambda p: [p.ellipse(w / 2, y, 2.2) for y in (20, 33, 45)]), PIPE_LIT, 0.8)
+
+
 def _bay(h: float, draw, *traits: str) -> Piece:
     return Piece((0, 0, BAY_W, h), draw, px=PX, traits=("castle", "wall", "background", *traits), body=(0, 0, BAY_W, h))
 
@@ -333,6 +360,8 @@ PIECES = {
     "castle_hall_bay_plain_b": _bay(HALL_H, _plain(HALL_H, "b")),
     "castle_hall_bay_window": _bay(HALL_H, _window(HALL_H), "window"),
     "castle_hall_bay_pier": _bay(HALL_H, _pier(HALL_H)),
+    "castle_ledge_corbel": Piece((0, 0, CORBEL_W, CORBEL_H), _corbel, px=PX, traits=("castle", "wall"), body=(0, 0, CORBEL_W, CORBEL_H)),
+    "castle_ledge_bracket": Piece((0, 0, CORBEL_W, CORBEL_H), _bracket, px=PX, traits=("castle", "wall"), body=(0, 0, CORBEL_W, CORBEL_H)),
     "castle_lab_bay": Piece((0, 0, LAB_W, LAB_H), _lab(False), px=PX, traits=("castle", "wall", "background"), body=(0, 0, LAB_W, LAB_H)),
     "castle_lab_bay_window": Piece((0, 0, LAB_W, LAB_H), _lab(True), px=PX, traits=("castle", "wall", "background", "window"), body=(0, 0, LAB_W, LAB_H)),
 }

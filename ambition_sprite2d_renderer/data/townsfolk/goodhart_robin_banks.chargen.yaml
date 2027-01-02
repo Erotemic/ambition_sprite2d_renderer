@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Robin Banks'
+base: slim_female
+family: toon
+seed: 1615
+body:
+  height_cm: 164
+  age: 0.35
+face:
+  brow: arched
+  mouth: smirk
+  eye_shape: narrow
+hair:
+  style: bob
+  facial: none
+palette:
+  skin: '#c89070'
+  hair: '#201c24'
+outfit:
+  top: tshirt
+  sleeves: short
+  neckline: crew
+  top_color: '#e0a040'
+  outer: none
+  outer_length: hip
+  outer_color: '#e0a040'
+  bottom: trousers
+  bottom_color: '#e0a040'
+  shoes: shoes
+  shoe_color: '#f0f0e8'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_robin_banks
+  description: 'A resident of Goodhart, the capital of Administration. The city prison. In for what her name says. She runs the library trolley and reads the ends of the books first.'
+  gear: [patches]

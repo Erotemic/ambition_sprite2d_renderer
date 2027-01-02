@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Paige Turner'
+base: slim_female
+family: toon
+seed: 1611
+body:
+  height_cm: 168
+  age: 0.45
+face:
+  brow: arched
+  mouth: neutral
+  eye_shape: almond
+hair:
+  style: bun
+  facial: none
+palette:
+  skin: '#8a5a3c'
+  hair: '#3a2420'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: collar
+  top_color: '#f2ecd8'
+  outer: cardigan
+  outer_length: hip
+  outer_color: '#2e7460'
+  bottom: skirt
+  bottom_color: '#4a4038'
+  shoes: shoes
+  shoe_color: '#33241e'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_paige_turner
+  description: 'A resident of Goodhart, the capital of Administration. The records facility. The clerk at the desk. She counts the records, and nobody has asked her to read one.'
+  gear: [pen_pocket, sleeve_guards]

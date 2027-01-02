@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Mac Aroni'
+base: heavy_male
+family: toon
+seed: 1902
+body:
+  height_cm: 170
+  age: 0.45
+face:
+  brow: heavy
+  mouth: smirk
+  eye_shape: round
+hair:
+  style: short
+  facial: mustache
+palette:
+  skin: '#c08a60'
+  hair: '#2c2018'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#f4f0e0'
+  outer: apron
+  outer_length: knee
+  outer_color: '#4c7c58'
+  bottom: trousers
+  bottom_color: '#4c4038'
+  shoes: boots
+  shoe_color: '#33281e'
+  hat: toque
+  hat_color: '#f4f4ee'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_noodle_mac_aroni
+  description: 'A resident of Brothlehem. Brothlehem''s market. He sells the spaghetti from the low rack.'
+  gear: [towel]

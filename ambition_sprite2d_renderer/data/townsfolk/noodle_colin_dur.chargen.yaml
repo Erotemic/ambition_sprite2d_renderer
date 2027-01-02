@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Colin Dur'
+base: slim_male
+family: toon
+seed: 1904
+body:
+  height_cm: 178
+  age: 0.25
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: round
+hair:
+  style: curly
+  facial: none
+palette:
+  skin: '#8c5c40'
+  hair: '#2c1c18'
+outfit:
+  top: tunic
+  sleeves: long
+  neckline: crew
+  top_color: '#d8c8a0'
+  outer: robe
+  outer_length: ankle
+  outer_color: '#a87c48'
+  bottom: trousers
+  bottom_color: '#6c5440'
+  shoes: shoes
+  shoe_color: '#7c5c3c'
+  hat: helmet
+  hat_color: '#c8ccd0'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_noodle_colin_dur
+  description: 'A resident of Brothlehem. Brothlehem''s square. A pilgrim with a colander on his head.'
+  gear: [satchel]

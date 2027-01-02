@@ -7,6 +7,9 @@ streets. The houses come from the town kit of the Art dimension
 (`art_town_props.house`) in a style of their own, so a building is a climb
 here too, and `WALKS` gives the top of each awning, balcony and cornice.
 
+The lower city has the records facility, with its tubes on the outside, the
+prison, and the old street under the port. The shore has rocks and two huts.
+
 What only this city has is drawn here: the house that the Gateport cut
 through, the stalls, the cultivation tank, the stone crocodile and the wall of
 the Gateport itself.
@@ -16,6 +19,7 @@ Animations: ``idle``, one frame each. No drop shadows.
 
 from __future__ import annotations
 
+import math
 from typing import Dict, Tuple
 
 from ._district_props import Piece, targets
@@ -161,13 +165,205 @@ def planter(p):
         p.shape(oval(x, -58, 4.5), (232, 120, 96), 1.4, .8, .8)
 
 
+# ------------------------------------------------- the lower city and the shore
+
+BRASS, BRASS_LIT = (196, 150, 74), (236, 204, 132)
+#: The inside of a pneumatic tube, and a paper on its way through it.
+TUBE_GLASS = (206, 232, 234)
+FILE_COLOURS = ((206, 176, 120), (176, 142, 92), (120, 148, 132), (186, 110, 88))
+SEA_ROCK, SEA_ROCK_DARK, WEED = (112, 120, 132), (74, 82, 98), (78, 124, 96)
+
+
+def _tube(p, x, y0, y1, r=13):
+    """A glass tube that goes up, with its brass rings."""
+    p.shape(box(x - r, y0, x + r, y1, 0), TUBE_GLASS, 2.6, 3, 1.4)
+    p.fill(box(x - r + 4, y0 + 2, x - r + 8, y1 - 2), WARM, .5)
+    for y in range(int(y0) + 10, int(y1), 96):
+        p.shape(box(x - r - 5, y - 7, x + r + 5, y + 7, 2), BRASS, 2.2, 2, 1)
+
+
+def _carrier(p, x, y):
+    p.shape(box(x - 8, y - 17, x + 8, y + 17, 6), (176, 74, 58), 2, 2, 1)
+    p.fill(box(x - 8, y - 4, x + 8, y + 4), CREAM)
+
+
+def records_front(p, name, w: House):
+    """The records facility: a civic hall with its tubes on the outside."""
+    from .art_town_props import house
+    for x in (-w.half - 26, w.half + 26):
+        _tube(p, x, -w.height - 54, 0)
+        _carrier(p, x, -w.height * (.42 if x < 0 else .7))
+    house(p, name, w)
+    p.shape(box(-60, -w.height - 50, 60, -w.height - 14, 3), CREAM, 2.4, 4, 1.4)
+    for i in range(4):
+        p.shape(box(-52 + i * 27, -w.height - 44, -30 + i * 27, -w.height - 20, 2), FILE_COLOURS[i], 1.8, 2, 1)
+
+
+PRISON_W, PRISON_H = 224, 400
+
+
+def prison_front(p):
+    """The city prison: old, plain and dull. It has a window box."""
+    a, h = PRISON_W, PRISON_H
+    p.shape(box(-a, -h, a, 0, 2), STONE, 3.2, 14, 3, lambda: [
+        *[p.line(f"M {-a},{y} H {a}", 1.6, blend(STONE, STONE_DARK, .6)) for y in range(-h + 36, 0, 36)],
+        *[p.line(f"M {x + (18 if k % 2 else -18)},{y} v 36", 1.6, blend(STONE, STONE_DARK, .6)) for k, y in enumerate(range(-h, 0, 36)) for x in range(-a + 40, a, 76)]])
+    for x in (-150, -76, 76, 150):
+        for y in (-h + 70, -h + 196):
+            p.shape(box(x - 22, y, x + 22, y + 62, 2), (62, 72, 92), 2.6, 4, 0)
+            for d in (-11, 0, 11):
+                p.line(f"M {x + d},{y + 2} V {y + 60}", 3.4, IRON)
+            slab(p, x - 28, y + 62, x + 28, y + 70, CREAM, 2, 2)
+    # Somebody on the second floor has geraniums.
+    p.puffs([(-76 + d, -h + 254, 8) for d in (-16, 0, 16)], MOSS, 1.8, 1)
+    for d in (-14, 3, 17):
+        p.fill(oval(-76 + d, -h + 250, 3.4), (214, 80, 76))
+    p.shape(path([(-46, 0), (-46, -104), (0, -138), (46, -104), (46, 0)], False) + " Z", (58, 54, 60), 3, 5, 1)
+    p.shape(box(-64, -186, 64, -152, 3), CREAM, 2.6, 5, 2)
+    for x in (-a, a):
+        p.shape(box(x - 22, -h - 34, x + 22, 0, 2), blend(STONE, WARM, .2), 3, 8, 3)
+        slab(p, x - 28, -h - 42, x + 28, -h - 28, CREAM, 3, 2.6)
+    slab(p, -a - 4, -h - 10, a + 4, -h + 6, CREAM, 3, 3)
+
+
+def cell(p):
+    """A cell with its front of bars. The bed is behind them."""
+    p.shape(box(-92, -148, 92, 0, 1), blend(STONE, CONTOUR, .28), 2.6, 8, 2, lambda: [p.line(f"M -92,{y} H 92", 1.4, blend(STONE, CONTOUR, .42)) for y in range(-118, 0, 30)])
+    p.shape(box(-30, -128, 18, -92, 2), (150, 190, 218), 2.2, 3, 0)
+    for x in (-18, -6, 6):
+        p.line(f"M {x},-128 V -92", 2.6, IRON)
+    p.shape(box(-80, -34, 16, -22, 2), (222, 214, 196), 2.2, 3, 1)
+    p.shape(box(-78, -42, -52, -32, 4), CREAM, 2, 2, 1)
+    for x in (-72, 8):
+        p.line(f"M {x},-22 V -2", 4, IRON)
+    p.shape(box(48, -40, 76, -2, 3), blend(STONE, WARM, .5), 2.2, 3, 1)
+    for x in range(-86, 92, 17):
+        p.line(f"M {x},-146 V -2", 6, CONTOUR)
+        p.line(f"M {x},-146 V -2", 3, (128, 138, 152))
+    for y in (-150, -76, -6):
+        slab(p, -96, y, 96, y + 8, IRON, 2, 2.2)
+
+
+def visiting(p):
+    """The table of the visiting room: a low glass across it, and two stools."""
+    for x in (-62, 62):
+        p.shape(box(x - 13, -30, x + 13, -24, 2), WOOD, 2.2, 2, 1)
+        p.line(f"M {x},-24 V -1", 5, CONTOUR)
+    slab(p, -44, -46, 44, -37, WOOD, 2, 2.4)
+    for x in (-34, 34):
+        p.line(f"M {x},-37 V -1", 5, CONTOUR)
+    p.shape(box(-4, -96, 4, -46, 1), TUBE_GLASS, 2.2, 2, 1)
+    p.shape(box(-34, -51, -16, -46, 1), PAPER, 1.6, 0, 0)
+
+
+def files(p):
+    """A stack of files as high as the ladder that goes up it."""
+    p.shape(box(-76, -232, 76, 0, 2), WOOD_DARK, 3, 8, 2.4)
+    for r in range(5):
+        y, x, i = -218 + r * 44, -68, 0
+        while x < 60:
+            wide = (11, 15, 9, 18)[(i + r * 3) % 4]
+            if (i * 7 + r * 5) % 11 != 3:
+                tall = (30, 34, 27)[(i + r) % 3]
+                p.shape(box(x, y + 35 - tall, min(x + wide, 68), y + 35, 1), FILE_COLOURS[(i + r) % 4], 1.8, 2, .8)
+                p.fill(box(x + 2, y + 35 - tall * .7, min(x + wide, 68) - 2, y + 35 - tall * .45), PAPER)
+            x += wide + 1
+            i += 1
+        slab(p, -74, y + 35, 74, y + 42, WOOD, 1.5, 2)
+
+
+def computer(p):
+    """A cabinet with two reels. It holds a tenth of one of the stacks."""
+    p.shape(box(-46, -176, 46, 0, 4), (150, 170, 184), 3, 8, 3)
+    p.shape(box(-38, -166, 38, -78, 3), (54, 66, 84), 2.4, 4, 0)
+    for x in (-19, 19):
+        p.shape(oval(x, -126, 16), (214, 220, 224), 2.2, 2, 1)
+        for a, b in ((0, -8), (7, 5), (-7, 5)):
+            p.fill(oval(x + a, -126 + b, 3.6), (54, 66, 84))
+        p.fill(oval(x, -126, 2.6), CONTOUR)
+    p.line("M -19,-108 Q 0,-92 19,-108", 2, WOOD_DARK)
+    for i, c in enumerate(((236, 90, 70), (240, 196, 80), (112, 200, 120), (240, 196, 80))):
+        p.shape(oval(-27 + i * 18, -62, 4.4), c, 1.6, 1, 0)
+    p.shape(box(-36, -48, 36, -12, 2), (122, 142, 158), 2, 3, 1, lambda: [p.line(f"M -28,{y} H 28", 2, (84, 100, 118)) for y in (-40, -31, -22)])
+
+
+def sorter(p):
+    """Where the tubes come down: three mouths over a tray."""
+    for x in (-44, 0, 44):
+        _tube(p, x, -214, -92, 12)
+        p.shape(poly([(x - 14, -94), (x + 14, -94), (x + 20, -72), (x - 20, -72)]), BRASS, 2.4, 3, 1)
+    _carrier(p, 0, -150)
+    p.shape(box(-74, -46, 74, 0, 3), WOOD, 2.8, 7, 2.2, lambda: [p.line(f"M {x},-40 V -4", 1.8, WOOD_DARK) for x in (-37, 0, 37)])
+    slab(p, -82, -56, 82, -44, blend(WOOD, WARM, .3), 2, 2.4)
+    for x in (-50, 32):
+        p.shape(box(x, -66, x + 22, -56, 1), PAPER, 1.8, 1, .6)
+
+
+def tubes(p):
+    """A bank of tubes that goes up a wall."""
+    for x in (-32, 0, 32):
+        _tube(p, x, -320, 0, 12)
+    _carrier(p, -32, -90)
+    _carrier(p, 32, -236)
+
+
+def old_arch(p):
+    """An arch that held a street up. The port's own pillar goes through it."""
+    p.shape("M -128,0 V -256 H 128 V 0 H 84 V -96 A 84,84 0 0 0 -84,-96 V 0 Z", blend(OCHRE, CONTOUR, .3), 3, 12, 3, lambda: [
+        p.line(f"M -128,{y} H 128", 1.6, blend(OCHRE, CONTOUR, .46)) for y in range(-232, 0, 26)])
+    for i in range(9):
+        t = -1.57 + (i - 4) * .36
+        p.line(f"M {math.cos(t) * 86:.1f},{-96 + math.sin(t) * 86:.1f} L {math.cos(t) * 112:.1f},{-96 + math.sin(t) * 112:.1f}", 2, blend(OCHRE, CONTOUR, .5))
+    snout(p, 0, -222, 60, blend(GOLD, CONTOUR, .25))
+
+
+def street_plate(p):
+    """The name of a street that is under the port now, and a front door with no house."""
+    p.shape(box(-34, -112, 34, 0, 2), blend(GLAZE, CONTOUR, .2), 2.8, 5, 2, lambda: [p.shape(box(-24, y, 24, y + 38, 1), blend(GLAZE, CONTOUR, .32), 1.8, 2, 0) for y in (-100, -52)])
+    p.fill(oval(22, -56, 3.4), BRASS_LIT)
+    slab(p, -44, -122, 44, -110, blend(CREAM, CONTOUR, .2), 2, 2.4)
+    slab(p, -46, -6, 46, 2, STONE_DARK, 2, 2)
+
+
+def _rock(points, weed):
+    def draw(p):
+        p.shape(path(points, True), SEA_ROCK, 3, 10, 3.4)
+        low = max(y for _x, y in points)
+        for x, y in points[1:-1:2]:
+            p.line(f"M {x * .8},{y * .7} q 9,12 3,26", 2, SEA_ROCK_DARK)
+        p.puffs([(x, low - 7, 9) for x in weed], WEED, 1.8, 1)
+    return draw
+
+
+def bathing_hut(p):
+    p.shape(box(-46, -112, 46, -12, 1), CREAM, 2.8, 7, 2.4, lambda: [p.fill(box(x, -112, x + 12, -12), TEAL) for x in range(-46, 46, 24)])
+    p.shape(box(-17, -88, 17, -12, 2), WOOD, 2.4, 4, 1.6)
+    p.fill(oval(11, -48, 2.6), BRASS_LIT)
+    p.shape(poly([(-58, -108), (0, -158), (58, -108)]), (176, 74, 58), 2.8, 6, 2.2)
+    for x in (-32, 32):
+        p.shape(oval(x, -10, 10), WOOD_DARK, 2.4, 2, 1)
+    p.shape(box(-52, -18, 52, -10, 2), WOOD, 2.2, 2, 1)
+
+
+def deck_chair(p):
+    p.line("M -30,-2 L 22,-52", 5, CONTOUR)
+    p.line("M 24,-2 L -20,-34", 5, CONTOUR)
+    p.shape(path([(-28, -24), (-8, -18), (24, -54), (18, -60), (-10, -28), (-26, -32)], True), (214, 92, 70), 2.2, 3, 1.4)
+
+
 HOUSES: Dict[str, House] = {
     "house_a": House(OLD, 128, 2, -1), "house_b": House(CLAY_HOUSE, 112, 3, 1), "house_c": House(CLAY_HOUSE, 128, 1, -1),
     "rooms": House(OLD, 176, 3, 1, portal=0, board=True), "kitchen": House(CLAY_HOUSE, 160, 2, -1, portal=0, board=True, top="tiles"),
     "gatehouse": House(CIVIC, 176, 2, 1, portal=0),
+    "records": House(CIVIC, 208, 2, -1, portal=0, board=True), "home": House(OLD, 144, 2, 1, portal=0), "house_d": House(CLAY_HOUSE, 112, 2, -1),
 }
 
-PIECES: Dict[str, Piece] = {f"goodhart_{name}": _house_piece(name, w) for name, w in HOUSES.items() if name != "gatehouse"}
+def _wider(frame, side, top):
+    x0, y0, x1, y1 = frame
+    return (x0 - side, y0 - top, x1 + side, y1)
+
+
+PIECES: Dict[str, Piece] = {f"goodhart_{name}": _house_piece(name, w) for name, w in HOUSES.items() if name not in ("gatehouse", "records")}
 _gate = HOUSES["gatehouse"]
 PIECES |= {
     "goodhart_gatehouse": fg(_house_piece("gatehouse", _gate).frame, lambda p: gatehouse(p, "gatehouse", _gate)),
@@ -180,11 +376,26 @@ PIECES |= {
     "goodhart_crocodile": fg((-120, -104, 120, 0), crocodile),
     "goodhart_lamp": fg((-24, -172, 48, 0), lamp),
     "goodhart_planter": fg((-52, -76, 52, 0), planter),
+    "goodhart_records": fg(_wider(_house_piece("records", HOUSES["records"]).frame, 50, 20), lambda p: records_front(p, "records", HOUSES["records"])),
+    "goodhart_prison": fg((-256, -448, 256, 0), prison_front),
+    "goodhart_cell": fg((-100, -154, 100, 0), cell),
+    "goodhart_visiting": fg((-80, -100, 80, 0), visiting),
+    "goodhart_files": fg((-82, -238, 82, 0), files),
+    "goodhart_computer": fg((-52, -182, 52, 0), computer),
+    "goodhart_sorter": fg((-88, -220, 88, 0), sorter),
+    "goodhart_tubes": fg((-54, -324, 54, 0), tubes),
+    "goodhart_old_arch": fg((-134, -262, 134, 0), old_arch),
+    "goodhart_lost_door": fg((-52, -128, 52, 4), street_plate),
+    "goodhart_rock_low": fg((-84, -52, 84, 0), _rock([(-76, 0), (-62, -24), (-26, -42), (14, -36), (48, -44), (74, -14), (78, 0)], (-50, 10, 56))),
+    "goodhart_rock_high": fg((-68, -124, 68, 0), _rock([(-60, 0), (-52, -46), (-28, -96), (-4, -116), (20, -88), (44, -50), (60, 0)], (-40, 30))),
+    "goodhart_bathing_hut": fg((-64, -164, 64, 2), bathing_hut),
+    "goodhart_deck_chair": fg((-38, -66, 34, 0), deck_chair),
 }
 
 WALKS: Dict[str, Tuple[Walk, ...]] = {f"goodhart_{name}": w.walks() for name, w in HOUSES.items()}
 WALKS |= {
     "goodhart_cut_house": ((0, 80, STOREY), (0, 64, 2 * STOREY), (-176, 16, 3 * STOREY)),
+    "goodhart_prison": ((-PRISON_W, PRISON_W, PRISON_H + 10),),
     **{f"goodhart_stall_{kind}": ((-96, 96, 128),) for kind in ("fruit", "jars", "dumplings")},
 }
 

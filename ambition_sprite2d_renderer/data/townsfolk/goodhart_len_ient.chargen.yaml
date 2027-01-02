@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Len Ient'
+base: broad_male
+family: toon
+seed: 1614
+body:
+  height_cm: 186
+  age: 0.55
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: downturned
+hair:
+  style: buzz
+  facial: full_beard
+palette:
+  skin: '#6e4630'
+  hair: '#c8c4bc'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#c8d0d8'
+  outer: field_jacket
+  outer_length: hip
+  outer_color: '#4c5c6c'
+  bottom: trousers
+  bottom_color: '#3c4450'
+  shoes: boots
+  shoe_color: '#242424'
+  hat: peaked_cap
+  hat_color: '#4c5c6c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_len_ient
+  description: 'A resident of Goodhart, the capital of Administration. The city prison. The warder at the desk. He is proud of a quiet house, and he learns every name.'
+  gear: [keys, epaulettes]
