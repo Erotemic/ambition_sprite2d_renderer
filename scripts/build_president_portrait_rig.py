@@ -26,6 +26,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from ambition_sprite2d_renderer.devtools.svg_rig_tool import install_repo_metadata  # noqa: E402
+from strike_rows import strike  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("president_portrait_art", ROOT / "scripts" / "svg_art" / "president_portrait_art.py")
 art = importlib.util.module_from_spec(_spec)
@@ -44,6 +45,7 @@ JOLT = "(1-t)*(1-t)"
 #: The death topple, in radians.
 TOPPLE = "(1.5708*(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, (t-0.1)/0.7))))"
 EASE = "(t*t*(3-2*t))"
+
 
 
 def expr(text: str) -> dict:
@@ -143,6 +145,10 @@ CLIPS = {
             "mouth_open": expr("1 if 0.5 < t < 0.9 else 0"),
         },
     },
+    # A veto: the arm of the sword hand goes out flat at whoever stands there.
+    "veto": strike({"root_x": (-6, 13), "body": (-3, 5), "torso": (-4, 5), "head": (-4, 5), "right_arm_u": (18, -98), "right_arm_l": (-62, 12), "right_hand": (-20, -4),
+                    "left_arm_u": (10, -4), "left_arm_l": (6, 4), "bone.left_leg.y": (0, -3)},
+                   mouth_open=expr("1 if 0.38 < t < 0.7 else 0"), **eyes()),
     # A blow: he rocks back on his heels, eyes screwed shut.
     "hurt": {
         "loop": False, "frames": 4, "duration_ms": 92,

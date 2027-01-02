@@ -29,6 +29,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from ambition_sprite2d_renderer.devtools.svg_rig_tool import install_repo_metadata  # noqa: E402
+from strike_rows import step, strike  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("pulse_voyager_captain_art", ROOT / "scripts" / "svg_art" / "pulse_voyager_captain_art.py")
 art = importlib.util.module_from_spec(_spec)
@@ -44,7 +45,7 @@ CENTER_X = 262.0
 FRAME = {"width": 224, "height": 224, "center_x": 112, "ground_y": 214, "ankle_h": 0, "supersample": 3, "render_scale": 1, "trim": False}
 #: The walk keeps a foot on the ground the body stands on in every frame, and
 #: the run's lowest stride touches it (``RigDocument.plant_offset``).
-FRAME["plant"] = {"walk": "each", "run": "row"}
+FRAME["plant"] = {"walk": "each", "run": "row", "punch": "each"}
 
 #: A beat that comes in, holds, and goes out: 0, then 1, then 0.
 BEAT = "(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, t/0.25, (1-t)/0.25)))"
@@ -52,6 +53,7 @@ BEAT = "(lambda u: u*u*(3-2*u))(max(0.0, min(1.0, t/0.25, (1-t)/0.25)))"
 JOLT = "(1-t)*(1-t)"
 #: Eased 0 to 1 over the row.
 EASE = "(t*t*(3-2*t))"
+
 
 
 def expr(text: str) -> dict:
@@ -156,6 +158,10 @@ CLIPS = {
             **eyes(happy="True"),
         },
     },
+    # A straight punch with the thrusters behind it.
+    "punch": strike({"root_x": (-8, 20), "torso": (-9, 13), "head": (6, -11), **step((10, -32), (-8, 30), (0, 6), (0, 10), names=("leg", "shin", "foot")),
+                     "near_arm_upper": (50, -104), "near_arm_lower": (-110, 0), "far_arm_upper": (-30, 44), "far_arm_lower": (-30, -40), "fx_trail": (0, .8)},
+                    **eyes()),
     # A blow: he rocks back, arms flung out.
     "hit": {
         "loop": False, "frames": 5, "duration_ms": 90,

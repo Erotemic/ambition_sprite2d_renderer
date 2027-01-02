@@ -19,11 +19,12 @@ other fossils tell:
 - Her body has hair; her face, hands and feet are bare, dark skin.
 
 She is shy and curious and holds a stone that she found. She talks (in the
-game's way); she does not fight.
+game's way). She does not look for a fight, and she has a stone.
 
 Rows: ``idle`` (she turns the stone and looks at it, then at you; she
 blinks), ``walk`` (upright, short quick steps, arms swinging), ``talk`` (her
-mouth moves; she holds the stone up to show it), ``hit`` (she flinches back)
+mouth moves; she holds the stone up to show it), ``knock`` (the stone goes up
+over her head and down in front of her), ``hit`` (she flinches back)
 and ``death`` (she sinks down and curls up).
 
 The style is the History cast's (`_history_africa_kit.py`): flat colour with
@@ -42,7 +43,7 @@ from . import _history_africa_kit as A
 TARGET_NAME = "history_lucy"
 FRAME_SIZE = (128, 160)
 GROUND = 152.0
-ROWS: List[Tuple[str, int, int]] = [("idle", 8, 160), ("walk", 8, 100), ("talk", 6, 120), ("hit", 3, 90), ("death", 6, 140)]
+ROWS: List[Tuple[str, int, int]] = [("idle", 8, 160), ("walk", 8, 100), ("talk", 6, 120), ("hit", 3, 90), ("knock", 10, 74), ("death", 6, 140)]
 LOOPS = {"idle", "walk", "talk"}
 
 INK = A.SEPIA_INK
@@ -80,6 +81,7 @@ ACTOR_METADATA = {
         "default": {"animation": "idle", "events": []},
         "locomotion.walk": {"animation": "walk", "events": []},
         "dialogue.talk": {"animation": "talk", "events": []},
+        "action.melee.primary": {"animation": "knock", "events": []},
         "combat.hurt": {"animation": "hit", "events": []},
         "combat.death": {"animation": "death", "events": []},
     },
@@ -187,6 +189,12 @@ def _arm(f: K.Frame, shoulder: Point, hand_at: Point, colour, shade, *, angle: f
     _hand(f, hand_at, angle, grip, stone)
 
 
+def _rise(t: float, a: float, b: float) -> float:
+    """0 to 1 between `a` and `b`, eased."""
+    u = min(1.0, max(0.0, (t - a) / (b - a)))
+    return u * u * (3.0 - 2.0 * u)
+
+
 def _render_frame(anim: str, i: int, n: int):
     t = K.phase(i, n, anim in LOOPS)
     cyc = math.tau * t
@@ -211,6 +219,12 @@ def _render_frame(anim: str, i: int, n: int):
         show = 0.7 + 0.3 * math.sin(cyc)
         nod = -3.0 + 3.0 * math.sin(cyc * 2.0)
         look_up = 1.0
+    elif anim == "knock":
+        # The stone is down at 41% of the row (`bare_hands`).
+        back = _rise(t, 0.0, 0.2) - _rise(t, 0.34, 0.415)
+        down = _rise(t, 0.34, 0.415) - _rise(t, 0.6, 1.0)
+        lean, nod = -9.0 * back + 20.0 * down, -4.0 * back - 6.0 * down
+        mouth, look_up, bob = 0.9 * max(back, down), 1.0, 2.0 * down
     elif anim == "hit":
         lean = -10.0 + 4.0 * t
         nod = -6.0
@@ -329,6 +343,12 @@ def _render_frame(anim: str, i: int, n: int):
         # Idle and talk: the stone held up in front, to look at or to show.
         near_hand = (sh_near[0] + 18.0 + 6.0 * show, sh_near[1] + 28.0 - 14.0 * show)
         angle = 20.0 - 30.0 * show
+        if anim == "knock":
+            # Her hand goes round her shoulder: up behind her head, then down.
+            turn = math.radians(47.0 - 172.0 * back - 24.0 * down)
+            far = 30.0 + 15.0 * down
+            near_hand = (sh_near[0] + math.cos(turn) * far, sh_near[1] + math.sin(turn) * far)
+            angle = math.degrees(turn) - 30.0 + 60.0 * down
         if anim == "death":
             near_hand = (sh_near[0] + 10.0, sh_near[1] + 34.0)
             angle = 80.0

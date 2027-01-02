@@ -30,6 +30,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from ambition_sprite2d_renderer.devtools.svg_rig_tool import install_catalog  # noqa: E402
+from strike_rows import step, strike  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("genghis_pair_art", ROOT / "scripts" / "svg_art" / "genghis_pair_art.py")
 art = importlib.util.module_from_spec(_spec)
@@ -40,7 +41,8 @@ PKG = ROOT / "ambition_sprite2d_renderer"
 
 #: Frame pixels for each SVG unit.
 SCALE = 0.4
-FRAME = {"width": 150, "height": 176, "center_x": 64, "ground_y": 168, "ankle_h": 0, "supersample": 3, "render_scale": 1, "trim": False}
+FRAME = {"width": 150, "height": 176, "center_x": 64, "ground_y": 168, "ankle_h": 0, "supersample": 3, "render_scale": 1, "trim": False,
+         "plant": {"point": "each", "shove": "each"}}
 
 
 def out_path(who: str) -> Path:
@@ -259,6 +261,12 @@ REACTIONS = {
 }
 for _clips in CLIPS.values():
     _clips.update(json.loads(json.dumps(REACTIONS)))
+# Can draws the point back and drives it home. Can't puts a fist out, looks the
+# other way, shuts his eyes and hopes.
+CLIPS["can"]["point"] = strike({"root_x": (-4, 10), "torso": (-7, 9), "head": (4, -7), **step((5, -18), (-4, 18)), "near_arm_u": (58, -9), "near_arm_l": (-118, 0),
+                                "far_arm_u": (-8, 20), "skirt": (1, -3)}, **face(talk="0.38 < t < 0.7"))
+CLIPS["cant"]["shove"] = strike({"root_x": (-3, 7), "torso": (-6, 8), "head": (-4, -22), **step((3, -13), (-3, 13)), "near_arm_u": (14, -56), "near_arm_l": (-6, 128),
+                                 "near_hand": (0, 6), "far_arm_u": (4, 16), "skirt": (1, -3)}, **face(shut="0.3 < t < 0.75", talk="0.4 < t < 0.6"))
 # Can's arm points the way at rest: dying, it falls (a turn clockwise lowers
 # a forward arm), so he does not die pointing.
 CLIPS["can"]["death"]["channels"]["near_arm_u"] = expr(f"70*{ramp(0.3, 0.9)}")
