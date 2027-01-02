@@ -667,11 +667,8 @@ def test_geta_raise_the_figure_and_keep_the_feet_on_the_ground(tmp_path):
 
 
 def test_no_hat_or_wig_covers_the_eyes():
-    """A hat or a wig never paints over an eye, on any head, in the views
-    where the eyes face the camera. An eye pixel (inside the head's outline)
-    is covered when it shows on the bare head and its colour changes when
-    the item is put on (a dark lid line over dark hair does not change, and
-    is not counted)."""
+    """An open hat or wig must keep the eyes clear. A transparent visor
+    can change the colour of the eyes but must let the eyes show."""
     import numpy as np
 
     from ambition_sprite2d_renderer.chargen.face import eyes_part
@@ -697,11 +694,16 @@ def test_no_hat_or_wig_covers_the_eyes():
             # The eye shows in this view at all (not edge-on, not smeared).
             assert eye.sum() >= 10, (species, view, int(eye.sum()))
             for name, over in looks:
-                # A closed great helm intentionally replaces the visible face.
-                if species == "human" and name == "great_helm":
+                # These helmets replace the face with a solid plate.
+                if name in {"great_helm", "authority_suppression_helmet"}:
                     continue
                 worn = S.generate("slim_female", seed=3, overrides={k: {**v, **over.get(k, {})} for k, v in bare_over.items()})
-                covered = (eye & changed(with_eyes, px(worn, view))).sum() / eye.sum()
+                picture = px(worn, view)
+                if name in {"authority_enforcement_helmet", "authority_ops_helmet"}:
+                    visible = np.abs(picture - px(worn, view, hide_eyes)).sum(axis=2) > 20
+                    covered = (eye & ~visible).sum() / eye.sum()
+                else:
+                    covered = (eye & changed(with_eyes, picture)).sum() / eye.sum()
                 if covered > 0.05:
                     bad.append((species, name, view, round(float(covered), 2)))
     assert not bad, bad
