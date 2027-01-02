@@ -437,6 +437,11 @@ def test_offline_collection_preserves_rollback_pins_parents_and_shared_pngs(tmp_
     assert set(store.historical_keys()) == {current, alternate, parent, pin, rollback["bundles"]["a"]}
     assert all(not store.integrity(key) for key in store.historical_keys())
 
+    collect(store, days=0, apply=True, history=False)
+    assert set(store.historical_keys()) == {current, parent, pin}
+    # A later collection does not look for the bundles of a saved selection.
+    assert "unused" not in collect(store, days=0)["summary"]["bundles"]["counts"]
+
 
 def test_invalid_pin_stops_collection_before_deletion(tmp_path):
     from ambition_sprite2d_renderer.publication_gc import collect

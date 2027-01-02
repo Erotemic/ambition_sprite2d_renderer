@@ -1061,6 +1061,7 @@ def main(argv=None):
     action.add_argument("--dry-run", action="store_true")
     action.add_argument("--apply", action="store_true", help="remove unused data from an offline store")
     parser.add_argument("--grace-days", type=int)
+    parser.add_argument("--no-history", action="store_true", help="with --gc: keep only the selection, pins and recent bundles")
     parser.add_argument("--share-selected-pngs", action="store_true",
                         help="share repeated PNG bytes in the selected bundles")
     parser.add_argument("--deep", action="store_true")
@@ -1106,7 +1107,7 @@ def main(argv=None):
                 args.resolve_layout, args.missing_only, args.loose, args.only_possibly_stale, args.deep)):
             parser.error("--gc operates on the whole store and cannot accompany a build or query")
         try:
-            report = collect(Store(store_root()), apply=args.apply, days=7 if args.grace_days is None else args.grace_days)
+            report = collect(Store(store_root()), apply=args.apply, days=7 if args.grace_days is None else args.grace_days, history=not args.no_history)
         except (ValueError, OSError, KeyError, TypeError) as error:
             print(f"art publication cleanup: {error}", file=sys.stderr)
             return 1

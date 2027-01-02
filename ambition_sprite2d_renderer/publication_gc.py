@@ -15,13 +15,13 @@ from .publication_store import Store, identity
 DAY = 86400
 
 
-def _roots(store, selected):
+def _roots(store, selected, history=True):
     if not selected["generation"] or not selected["bundles"]:
         raise ValueError("The store needs a nonempty publication before cleanup")
     keep = dict.fromkeys(selected["bundles"].values(), "selected")
     root = store.root
     snapshots = root / ".sync-selections"
-    if snapshots.exists():
+    if history and snapshots.exists():
         for path in snapshots.iterdir():
             if path.suffix != ".json":
                 continue
@@ -54,14 +54,14 @@ def _allocated(path):
     return size
 
 
-def _plan(store, days):
+def _plan(store, days, history=True):
     root = store.root
     bundles = root / "bundles"
     objects = root / "objects"
     if bundles.is_symlink() or objects.is_symlink():
         raise ValueError("Run cleanup at the store that owns the bundles and objects")
     selected = store.selected()
-    keep = _roots(store, selected)
+    keep = _roots(store, selected, history)
     now = time.time()
     cutoff = now - days * DAY
     previous = {}
@@ -89,7 +89,7 @@ def _plan(store, days):
             if current and key != current:
                 previous[unit] = max(previous.get(unit, (0, "")), (modified, key))
 
-    for _, key in previous.values():
+    for _, key in previous.values() if history else ():
         keep.setdefault(key, "alternate")
     pending = list(keep)
     used = set()
@@ -117,8 +117,11 @@ def _plan(store, days):
     return rows, files
 
 
-def collect(store: Store, *, apply=False, days=7):
-    """Stop readers and producers before deletion. Locks only cover sync and selection."""
+def collect(store: Store, *, apply=False, days=7, history=True):
+    """Stop readers and producers before deletion. Locks only cover sync and selection.
+
+    Without ``history``, keep neither the previous bundle of each unit nor the
+    selections that a sync saved: git and a build can make them again."""
     if days < 0:
         raise ValueError("The grace period cannot be negative")
     root = store.root
@@ -127,7 +130,10 @@ def collect(store: Store, *, apply=False, days=7):
             for name in (".sync.lock", ".publish.lock"):
                 lock = stack.enter_context((root / name).open("a"))
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        rows, files = _plan(store, days)
+        rows, files = _plan(store, days, history)
+        if apply and not history:
+            # Their bundles go, so they can restore nothing.
+            shutil.rmtree(root / ".sync-selections", ignore_errors=True)
         summary = {}
         for kind, items in (("bundles", rows), ("objects", files)):
             counts = Counter()
