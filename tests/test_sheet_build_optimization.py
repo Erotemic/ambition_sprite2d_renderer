@@ -5,7 +5,9 @@ from PIL import Image
 from ambition_sprite2d_renderer.authoring.sheet_build import build_sheet, font
 
 
-def test_untrimmed_sheet_reuses_rendered_canonical_and_runtime_grid(tmp_path):
+def test_untrimmed_sheet_reuses_rendered_canonical_and_runtime_grid(tmp_path, monkeypatch):
+    # Only a reference render draws the labeled sheet.
+    monkeypatch.setenv("AMBITION_PAINT_REFERENCE", "1")
     calls: list[tuple[str, int, int]] = []
 
     def render(animation: str, index: int, count: int) -> Image.Image:

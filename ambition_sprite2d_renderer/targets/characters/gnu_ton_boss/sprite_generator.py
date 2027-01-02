@@ -1886,8 +1886,9 @@ def render_outputs(outdir: Path, quick: bool = False) -> List[Path]:
 
     paths = []
     print("  spritesheets...")
-    preview = None if quick else preview_sheet()
-    paths.extend(build_spritesheet(outdir, reference=bool(os.environ.get(PAINT_REFERENCE_ENV)), preview=preview))
+    reference = bool(os.environ.get(PAINT_REFERENCE_ENV))
+    preview = preview_sheet() if reference and not quick else None
+    paths.extend(build_spritesheet(outdir, reference=reference, preview=preview))
 
     review_dir = outdir / "review"
     review_dir.mkdir(exist_ok=True)

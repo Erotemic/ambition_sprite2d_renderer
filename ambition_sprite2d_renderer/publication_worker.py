@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-from . import artifacts, performance, wardrobes
+from . import artifacts, performance, publication_review, wardrobes
 from .authoring import recolour
 from .publication_policy import policy, target_policy
 from .publication_store import TIERS, copy_digest, identity, relative, write_json
@@ -220,6 +220,8 @@ def _render_products(spec: dict, work: Path) -> tuple[dict, dict | None]:
             if wardrobes.is_member_table(logical, target.name):
                 row[1] = wardrobes.MEMBER_ROLE
     runtime_sources = {Path(row[0]).resolve() for row in files.values()}
+    moved = publication_review.compact(rendered, runtime_sources)
+    sheet_paths = {new for path in sheet_paths if (new := moved.get(path, path))}
     for path in rendered.rglob("*"):
         if path.is_file() and path.resolve() not in runtime_sources and path.parent.name != recolour.LOOKS:
             files[f"review/{path.relative_to(rendered).as_posix()}"] = [str(path), "review", "full"]

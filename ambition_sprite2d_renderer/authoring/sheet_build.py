@@ -1532,7 +1532,7 @@ def render_sheet(
     # logical-row preview path.
     preview_started = time.perf_counter()
     progress("phase preview: begin")
-    if parts_mode:
+    if not os.environ.get(PAINT_REFERENCE_ENV):
         # A review image, drawn on request (`--reference`), not by a publish.
         preview = None
         preview_w = preview_h = 0
@@ -1638,7 +1638,7 @@ def render_sheet(
         "yaml": yaml_path,
         "ron": ron_path,
         "actor": actor_path,
-        "preview": None if parts_mode else preview_path,
+        "preview": None if preview is None else preview_path,
     }
     if flipbook is not None:
         feet = body_metrics["feet_pixel"]

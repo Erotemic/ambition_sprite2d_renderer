@@ -28,7 +28,7 @@ def test_projectile_polish_batch_renders(tmp_path: Path, module, size, row):
     outputs = module.render(tmp_path / module.TARGET_NAME)
     by_name = {path.name: path for path in outputs}
     prefix = module.TARGET_NAME
-    for suffix in ('_preview_labeled.png', '_canonical_transparent.png', '_spritesheet.png'):
+    for suffix in ('_canonical_transparent.png', '_spritesheet.png'):
         with Image.open(by_name[prefix + suffix]) as img:
             assert img.convert('RGBA').getchannel('A').getbbox() is not None
     manifest = yaml.safe_load(by_name[prefix + '_spritesheet.yaml'].read_text())

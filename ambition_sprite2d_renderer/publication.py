@@ -1073,6 +1073,8 @@ def main(argv=None):
     parser.add_argument("--resolve-layout", action="store_true")
     parser.add_argument("--adopt-existing", type=Path)
     parser.add_argument("--jobs", type=int, default=min(6, max(1, (os.cpu_count() or 2)//2)))
+    parser.add_argument("--compact-reviews", action="store_true",
+                        help="put the review files of the selected bundles in their compact form; renders nothing")
     parser.add_argument("--reference", action="store_true",
                         help="paint each --target's full sheet (every frame) into .agent/sprite_reference/<target>/; publishes nothing")
     args = parser.parse_args(argv)
@@ -1114,6 +1116,10 @@ def main(argv=None):
         return 0
     if args.worker:
         return _worker(json.loads(args.worker))
+    if args.compact_reviews:
+        from .publication_review import compact_selected
+        print(json.dumps(compact_selected(Store(store_root())), sort_keys=True))
+        return 0
     if args.reference:
         return reference(args.target)
     try:
