@@ -33,8 +33,9 @@ PORT = {
     "timber": (92, 62, 44),
     "hull": (82, 54, 38),
     "sail": (240, 228, 204),
-    "near": (58, 46, 44),
-    "near_light": (150, 112, 82),
+    # In the haze: lighter than the people and the props before it.
+    "near": (124, 104, 92),
+    "near_light": (184, 150, 116),
     "lamp": (255, 200, 120),
 }
 

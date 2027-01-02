@@ -30,8 +30,9 @@ VILLAGE = {
     "cedar": (40, 62, 64),
     "maple": (196, 62, 44),
     "maple_light": (236, 112, 64),
-    "near": (34, 30, 42),
-    "near_light": (110, 84, 92),
+    # In the dusk: lighter than the people and the props before it.
+    "near": (92, 78, 106),
+    "near_light": (146, 116, 128),
     "lantern": (255, 176, 96),
 }
 
