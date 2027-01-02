@@ -1,0 +1,42 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Mavis Triall'
+base: broad_female
+family: toon
+seed: 1902
+body:
+  height_cm: 160
+  age: 0.55
+head:
+  species: goose
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#f0ece0'
+  hair: '#e0d4c0'
+  eyes: '#3a2a20'
+outfit:
+  top: blouse
+  sleeves: rolled
+  neckline: collar
+  top_color: '#3a7c80'
+  outer: apron
+  outer_length: knee
+  outer_color: '#f4f0e4'
+  bottom: long_skirt
+  bottom_color: '#4c5480'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: headscarf
+  hat_color: '#40508c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_study_mavis_trial
+  description: 'A resident of the two towns of Science. The west town. A goose who keeps the cafe, and is sure that the lack of coffee is the treatment. A white apron, a blue headscarf; she parodies no one.'
+  gear: [towel]

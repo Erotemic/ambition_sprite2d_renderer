@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Vatt'
+base: slim_male
+family: toon
+seed: 1604
+body:
+  height_cm: 181
+  age: 0.35
+face:
+  brow: soft
+  mouth: smirk
+  eye_shape: almond
+hair:
+  style: short
+  facial: goatee
+palette:
+  skin: '#7a5440'
+  hair: '#241c1c'
+outfit:
+  top: tshirt
+  sleeves: short
+  neckline: crew
+  top_color: '#e8ece4'
+  outer: apron
+  outer_length: knee
+  outer_color: '#4c8c5c'
+  bottom: trousers
+  bottom_color: '#3a4040'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: toque
+  hat_color: '#f4f4ee'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_vatt
+  description: 'A resident of Goodhart, the capital of Administration. The tank kitchen. The cook, who grows the city''s algae and knows forty things to do with it. A green apron and a tall hat; he parodies no one.'
+  gear: [towel]

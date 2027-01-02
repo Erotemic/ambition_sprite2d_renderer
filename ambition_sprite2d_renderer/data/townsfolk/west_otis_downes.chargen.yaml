@@ -1,0 +1,42 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Otis Downes'
+base: broad_male
+family: toon
+seed: 1705
+body:
+  height_cm: 164
+  age: 0.8
+head:
+  species: tortoise
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: hooded
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#8c9468'
+  hair: '#6c7450'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#ece4d0'
+  outer: jacket
+  outer_length: hip
+  outer_color: '#8a3430'
+  bottom: trousers
+  bottom_color: '#3c3430'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#d8b048'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_west_otis_downes
+  description: 'A resident of the capital of the West. The South Ward. An old tortoise who worked the public lift until it learned to work itself, and who comes in all the same. A red jacket with brass buttons; he parodies no one.'
+  gear: [brooch]

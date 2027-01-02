@@ -1,0 +1,45 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Vincent van Goat'
+base: slim_male
+family: toon
+seed: 1507
+body:
+  height_cm: 174
+  age: 0.4
+head:
+  species: ram
+  horn_style: swept
+  horns: 0.8
+face:
+  brow: heavy
+  mouth: neutral
+  eye_shape: round
+hair:
+  style: bald
+  facial: goatee
+palette:
+  skin: '#d8b888'
+  hair: '#c06a2c'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#d8c890'
+  outer: jacket
+  outer_length: hip
+  outer_color: '#3c6a8c'
+  outer_open: true
+  bottom: trousers
+  bottom_color: '#5a6a4a'
+  shoes: boots
+  shoe_color: '#5a3c24'
+  hat: brimmed
+  hat_color: '#e0b84c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_vincent_van_goat
+  description: 'A resident of the Art dimension. Yellow Orchard. A goat who grows corn and paints it, in that order, and who has two excellent ears of it; a parody of Vincent van Gogh. A straw hat, a blue work jacket, a red beard, paint to the elbow.'
+  gear: [paint_daubs]

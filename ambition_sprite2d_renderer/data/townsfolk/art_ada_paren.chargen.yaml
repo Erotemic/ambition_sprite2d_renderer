@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Ada Paren'
+base: slim_female
+family: toon
+seed: 1510
+body:
+  height_cm: 170
+  age: 0.45
+face:
+  brow: angled
+  mouth: neutral
+  eye_shape: almond
+hair:
+  style: bob
+  facial: none
+palette:
+  skin: '#8a5c40'
+  hair: '#241c1a'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#f2ede0'
+  outer: vest
+  outer_length: hip
+  outer_color: '#4a4440'
+  bottom: trousers
+  bottom_color: '#38343a'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#7a2c2c'
+  accessories: [glasses]
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_ada_paren
+  description: 'A resident of the Art dimension. Off-White. The editor of the Associative Press. She groups the facts as she likes and never changes their order. Sleeve guards, a pencil behind the ear, a manuscript; she parodies no one.'
+  gear: [sleeve_guards, pencil, necktie]

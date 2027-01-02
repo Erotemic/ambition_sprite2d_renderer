@@ -1,0 +1,40 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Ollie'
+base: slim_male
+family: toon
+seed: 1906
+body:
+  height_cm: 128
+  age: 0.05
+head:
+  species: dog
+  ears: floppy
+face:
+  brow: soft
+  mouth: smirk
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#c8965c'
+  hair: '#7c5430'
+  eyes: '#3a2a20'
+outfit:
+  top: tshirt
+  sleeves: short
+  neckline: crew
+  top_color: '#e88a48'
+  outer: none
+  bottom: trousers
+  bottom_color: '#40508c'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_study_ollie_outlier
+  description: 'A resident of the two towns of Science. Both of the towns. A dog of nine who has found out that he can walk over the line, and is in the notes as two children. An orange shirt; he parodies no one.'
+  gear: [satchel]

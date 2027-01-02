@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Marge Inal'
+base: heavy_female
+family: toon
+seed: 1522
+body:
+  height_cm: 160
+  age: 0.6
+face:
+  brow: heavy
+  mouth: neutral
+  eye_shape: hooded
+hair:
+  style: bun
+  facial: none
+palette:
+  skin: '#e0b494'
+  hair: '#8a8078'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#c8d0dc'
+  outer: vest
+  outer_length: hip
+  outer_color: '#d88a3c'
+  bottom: trousers
+  bottom_color: '#4a5060'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: hard_hat
+  hat_color: '#e8c04c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_marge_inal
+  description: 'A resident of the Art dimension. Alabaster. The quarry boss. She sells marble by the block and keeps the chips for the cathedral. A hard hat, an orange vest, claim tags; she parodies no one.'
+  gear: [claim_tags, whistle]

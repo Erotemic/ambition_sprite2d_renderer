@@ -1,0 +1,42 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Dr. Blind'
+base: slim_male
+family: toon
+seed: 1903
+body:
+  height_cm: 176
+  age: 0.6
+head:
+  species: owl
+face:
+  brow: heavy
+  mouth: neutral
+  eye_shape: hooded
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#9c8468'
+  hair: '#6c5840'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#f0f0ec'
+  outer: coat
+  outer_length: knee
+  outer_color: '#dce8ec'
+  bottom: trousers
+  bottom_color: '#40508c'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#e88a48'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_study_dr_blind
+  description: 'A resident of the two towns of Science. The line between the two towns. An owl who runs the study, and has had the envelope with the answer in a drawer for thirty years. A white coat; he parodies no one.'
+  gear: [lanyard, notebook]

@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Wanda Drobe'
+base: broad_female
+family: toon
+seed: 1515
+body:
+  height_cm: 168
+  age: 0.5
+face:
+  brow: arched
+  mouth: smirk
+  eye_shape: upturned
+hair:
+  style: pompadour
+  facial: none
+palette:
+  skin: '#7a5038'
+  hair: '#3a2420'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: collar
+  top_color: '#e06a7c'
+  outer: vest
+  outer_length: hip
+  outer_color: '#3c3450'
+  bottom: long_skirt
+  bottom_color: '#3c3450'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#e0b84c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_wanda_drobe
+  description: 'A resident of the Art dimension. Crimson. She dresses all the productions from one rail of clothes. A tape measure round her neck, pins in her vest; she parodies no one.'
+  gear: [tape_measure, pins]

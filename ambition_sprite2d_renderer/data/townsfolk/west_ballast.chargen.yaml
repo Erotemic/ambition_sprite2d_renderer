@@ -1,0 +1,42 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Gaffer Ballast'
+base: heavy_male
+family: toon
+seed: 1706
+body:
+  height_cm: 183
+  age: 0.55
+head:
+  species: bear
+face:
+  brow: heavy
+  mouth: neutral
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#8a5a3c'
+  hair: '#4c3424'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#c86a3c'
+  outer: vest
+  outer_length: hip
+  outer_color: '#3c4450'
+  bottom: trousers
+  bottom_color: '#4a4a44'
+  shoes: boots
+  shoe_color: '#3c2c20'
+  hat: brimmed
+  hat_color: '#6a5840'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_west_ballast
+  description: 'A resident of the capital of the West. The Rail Workers'' Terrace. A bear, the ganger of the track gang. He can tell a loose spike by the sound of a shoe. An orange shirt, a battered hat; he parodies no one.'
+  gear: [belt_pouch]

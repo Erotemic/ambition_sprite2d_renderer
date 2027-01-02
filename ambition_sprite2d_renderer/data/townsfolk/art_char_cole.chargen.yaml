@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Char Cole'
+base: broad_female
+family: toon
+seed: 1530
+body:
+  height_cm: 174
+  age: 0.45
+face:
+  brow: straight
+  mouth: smirk
+  eye_shape: hooded
+hair:
+  style: short
+  facial: none
+palette:
+  skin: '#6e4a38'
+  hair: '#1a1616'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#5a5450'
+  outer: vest
+  outer_length: hip
+  outer_color: '#2c2a2c'
+  bottom: trousers
+  bottom_color: '#383438'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: beanie
+  hat_color: '#a8482c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_char_cole
+  description: 'A resident of the Art dimension. Umber. The charcoal burner at the edge of the forest. Half of the drawings in the dimension began as her willow. Soot on her face, a rust-coloured cap; she parodies no one.'
+  gear: [soot, rope]

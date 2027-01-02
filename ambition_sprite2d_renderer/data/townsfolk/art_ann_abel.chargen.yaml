@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Ann Abel'
+base: average_female
+family: toon
+seed: 1511
+body:
+  height_cm: 164
+  age: 0.4
+face:
+  brow: arched
+  mouth: smile
+  eye_shape: round
+hair:
+  style: curly
+  facial: none
+palette:
+  skin: '#f0c8a8'
+  hair: '#b0482c'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: collar
+  top_color: '#f2ede0'
+  outer: jacket
+  outer_length: hip
+  outer_color: '#3c7068'
+  bottom: skirt
+  bottom_color: '#2c4844'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#e0a83c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_ann_abel
+  description: 'A resident of the Art dimension. Off-White. The editor of the Commutative Press, who signs half of her pages Abel Ann. Red curls, a green jacket with the pockets full; she parodies no one.'
+  gear: [pen_pocket, typed_page]

@@ -1,0 +1,41 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Josephine Barker'
+base: slim_female
+family: toon
+seed: 1520
+body:
+  height_cm: 168
+  age: 0.35
+head:
+  species: dog
+  ears: floppy
+face:
+  brow: arched
+  mouth: smile
+  eye_shape: upturned
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#5a3c2c'
+  hair: '#241814'
+  eyes: '#3a2a20'
+outfit:
+  top: blouse
+  sleeves: short
+  neckline: scoop
+  top_color: '#e0a83c'
+  outer: none
+  bottom: skirt
+  bottom_color: '#8a2c5c'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#f0d878'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_josephine_barker
+  description: 'A resident of the Art dimension. Chartreuse. A dog who sings, dances and runs the late show at the club; a parody of Josephine Baker. A gold top, a plum skirt, a long string of pearls.'
+  gear: [pearls]

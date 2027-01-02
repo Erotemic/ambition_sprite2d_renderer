@@ -1,0 +1,41 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Button'
+base: slim_female
+family: toon
+seed: 1806
+body:
+  height_cm: 88
+  age: 0.05
+head:
+  species: rabbit
+face:
+  brow: angled
+  mouth: smirk
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#e8d4bc'
+  hair: '#c8a888'
+  eyes: '#3a2a20'
+outfit:
+  top: tshirt
+  sleeves: short
+  neckline: crew
+  top_color: '#f0c84c'
+  outer: vest
+  outer_length: hip
+  outer_color: '#4c7c88'
+  bottom: trousers
+  bottom_color: '#a84c64'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_monroeville_button
+  description: 'A resident of Monroeville, in the Dinosaur dimension. Monroeville. Rosalind''s daughter, a rabbit as high as her mother''s knee and not frightened of one thing. A yellow shirt; she parodies no one.'
+  gear: []

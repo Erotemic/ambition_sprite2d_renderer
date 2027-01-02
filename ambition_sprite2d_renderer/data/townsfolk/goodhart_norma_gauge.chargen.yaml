@@ -1,0 +1,42 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Norma Gauge'
+base: average_female
+family: toon
+seed: 1602
+body:
+  height_cm: 162
+  age: 0.4
+head:
+  species: finch
+face:
+  brow: straight
+  mouth: neutral
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#c89a50'
+  hair: '#7a4a2c'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#eef0f4'
+  outer: jacket
+  outer_length: hip
+  outer_color: '#3c5c94'
+  bottom: trousers
+  bottom_color: '#2c3c5c'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#d8a838'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_norma_gauge
+  description: 'A resident of Goodhart, the capital of Administration. The old street. She inspects stairs for the Administration, and is trying to write one handrail for an elephant, a tortoise and a cephalopod. A finch in a blue jacket with a tape measure; she parodies no one.'
+  gear: [tape_measure, lanyard]

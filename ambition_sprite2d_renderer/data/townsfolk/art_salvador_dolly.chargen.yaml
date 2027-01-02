@@ -1,0 +1,43 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Salvador Dolly'
+base: slim_male
+family: toon
+seed: 1503
+body:
+  height_cm: 172
+  age: 0.55
+head:
+  species: ram
+  horns: 0.35
+face:
+  brow: arched
+  mouth: smirk
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#ece4d4'
+  hair: '#efe8da'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#f4efe2'
+  outer: coat
+  outer_length: knee
+  outer_color: '#6a2444'
+  bottom: trousers
+  bottom_color: '#2a2430'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#d8a838'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_salvador_dolly
+  description: 'A resident of the Art dimension. Ultramarine. A sheep and a surrealist, who tells everybody that this is a dream and sends them the bill for it; a parody of Salvador Dali. A plum coat, a gold cravat, one raised brow.'
+  gear: [cravat, plain_waistcoat]

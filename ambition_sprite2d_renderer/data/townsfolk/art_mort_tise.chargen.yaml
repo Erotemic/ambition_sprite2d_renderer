@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Mort Tise'
+base: broad_male
+family: toon
+seed: 1526
+body:
+  height_cm: 183
+  age: 0.5
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: almond
+hair:
+  style: buzz
+  facial: boxed_beard
+palette:
+  skin: '#9a6a4c'
+  hair: '#3a3030'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#8a7a9a'
+  outer: apron
+  outer_length: knee
+  outer_color: '#5a4634'
+  bottom: trousers
+  bottom_color: '#3a3440'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_mort_tise
+  description: 'A resident of the Art dimension. Sad Purple. The coffin maker. His joints need no nails, and he makes chairs when business is slow. A leather apron, a pencil, a tape measure; he parodies no one.'
+  gear: [tape_measure, pencil]

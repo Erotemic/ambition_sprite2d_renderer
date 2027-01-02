@@ -1,0 +1,42 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Andy Warhorse'
+base: slim_male
+family: toon
+seed: 1517
+body:
+  height_cm: 182
+  age: 0.45
+head:
+  species: horse
+  face_mark: none
+face:
+  brow: straight
+  mouth: neutral
+  eye_shape: hooded
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#e8e0d8'
+  hair: '#f0f0f4'
+  eyes: '#3a2a20'
+outfit:
+  top: tshirt
+  sleeves: long
+  neckline: crew
+  top_color: '#22222a'
+  outer: jacket
+  outer_length: hip
+  outer_color: '#2c2c34'
+  outer_open: true
+  bottom: trousers
+  bottom_color: '#3c4c70'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: none
+  accessories: [glasses]
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_andy_warhorse
+  description: 'A resident of the Art dimension. Chartreuse. A pale horse who makes the same picture many times and is delighted with each of them; a parody of Andy Warhol. A black jacket and shirt, clear glasses, a silver mane.'

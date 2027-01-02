@@ -1,0 +1,44 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Scoop'
+base: slim_male
+family: toon
+seed: 1513
+body:
+  height_cm: 150
+  age: 0.1
+head:
+  species: dog
+  ears: floppy
+  marking: saddle
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: round
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#c8a070'
+  hair: '#6a4a30'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#e0d8c4'
+  outer: vest
+  outer_length: hip
+  outer_color: '#5a4a3a'
+  bottom: trousers
+  bottom_color: '#5a5a62'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: flat_cap
+  hat_color: '#6a5c4c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_scoop
+  description: 'A resident of the Art dimension. Off-White. A young beagle who sells both of the papers, one in each paw, and reads neither. A flat cap, a satchel; he parodies no one.'
+  gear: [satchel]

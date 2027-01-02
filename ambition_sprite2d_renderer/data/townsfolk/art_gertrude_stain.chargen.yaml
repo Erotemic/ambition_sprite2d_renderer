@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Gertrude Stain'
+base: broad_female
+family: toon
+seed: 1504
+body:
+  height_cm: 166
+  age: 0.65
+face:
+  brow: heavy
+  mouth: neutral
+  eye_shape: hooded
+hair:
+  style: buzz
+  facial: none
+palette:
+  skin: '#e6bfa0'
+  hair: '#8c8880'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: collar
+  top_color: '#e8dfcc'
+  outer: robe
+  outer_length: ankle
+  outer_color: '#6a4a34'
+  bottom: long_skirt
+  bottom_color: '#4a3628'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#b8863c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_gertrude_stain
+  description: 'A resident of the Art dimension. Ultramarine. She runs the Salon of the Rejected, and buys a picture when it has been sent back three times; a parody of Gertrude Stein. Cropped grey hair, a brown corduroy robe, a brooch.'
+  gear: [brooch, notebook]

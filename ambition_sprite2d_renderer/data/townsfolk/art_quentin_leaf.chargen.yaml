@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Quentin Leaf'
+base: heavy_male
+family: toon
+seed: 1512
+body:
+  height_cm: 172
+  age: 0.65
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: hooded
+hair:
+  style: balding
+  facial: full_beard
+palette:
+  skin: '#e4bc98'
+  hair: '#a8a29a'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#e8e0cc'
+  outer: cardigan
+  outer_length: hip
+  outer_color: '#6a5a78'
+  bottom: trousers
+  bottom_color: '#4a4038'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#b08a3c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_art_quentin_leaf
+  description: 'A resident of the Art dimension. Off-White. The bookseller of Press Row. He has read the ends of all his stock, and says so if you ask. A cardigan with elbow patches, horn rims, a soft grey fringe; he parodies no one.'
+  gear: [elbow_patches, horn_rims]

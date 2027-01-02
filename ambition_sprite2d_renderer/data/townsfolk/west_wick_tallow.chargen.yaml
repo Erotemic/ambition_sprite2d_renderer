@@ -1,0 +1,44 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Wick Tallow'
+base: slim_male
+family: toon
+seed: 1701
+body:
+  height_cm: 176
+  age: 0.5
+head:
+  species: owl
+face:
+  brow: heavy
+  mouth: neutral
+  eye_shape: hooded
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#8a7a6c'
+  hair: '#4c423a'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#e0d4bc'
+  outer: coat
+  outer_length: knee
+  outer_color: '#3c4454'
+  outer_open: true
+  bottom: trousers
+  bottom_color: '#3a342e'
+  shoes: boots
+  shoe_color: '#4a3424'
+  hat: flat_cap
+  hat_color: '#5a4a3c'
+  accent_color: '#e0a83c'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_west_wick_tallow
+  description: 'A resident of the capital of the West. The Lower Wards. An owl who lights the lamps of the capital and sleeps at the wrong time for it. A long slate coat, a cap; he parodies no one.'
+  gear: []

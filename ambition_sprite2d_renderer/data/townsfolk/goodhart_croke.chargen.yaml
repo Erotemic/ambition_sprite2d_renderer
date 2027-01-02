@@ -1,0 +1,43 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Deacon Croke'
+base: broad_male
+family: toon
+seed: 1605
+body:
+  height_cm: 186
+  age: 0.9
+head:
+  species: alligator
+  scute_rows: four
+face:
+  brow: heavy
+  mouth: neutral
+  eye_shape: hooded
+hair:
+  style: bald
+  facial: none
+palette:
+  skin: '#8a9078'
+  hair: '#6c7460'
+  eyes: '#3a2a20'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#e8e0cc'
+  outer: robe
+  outer_length: ankle
+  outer_color: '#46607c'
+  bottom: trousers
+  bottom_color: '#3c3c44'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#c8a050'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_croke
+  description: 'A resident of Goodhart, the capital of Administration. The old gatehouse. An old saltwater crocodile, who still sweeps the room that the first travellers waited in. A long blue robe with a brass pin; he parodies no one.'
+  gear: [brooch]
