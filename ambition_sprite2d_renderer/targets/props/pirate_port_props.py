@@ -693,7 +693,7 @@ def tavern_stool(c, _k):
 
 def tavern_meal(c, _k):
     """Supper at the Drowned Compass: a grilled fish with lemon and greens on
-    a pewter plate, the heel of a loaf, and a tankard with a head on it."""
+    a pewter plate, the heel of a loaf, and a wooden cup."""
     y = TAV_FLOOR - 34
     ink = (34, 24, 20)
     pewter = (164, 170, 176)
@@ -726,7 +726,7 @@ def tavern_meal(c, _k):
     c.put(lemon, (246, 206, 70))
     c.put(c.mask(lambda p: p.ellipse(507.4, y - 4.4, 1.6, 1.6)), (255, 240, 160))
     c.put(c.mask(lambda p: [p.line([(507.4, y - 4.4), (507.4 + 1.6 * math.cos(a), y - 4.4 + 1.6 * math.sin(a))], 0.3) for a in np.arange(0, math.tau, math.tau / 6)]), (236, 190, 70))
-    # The tankard: staves, two hoops, a handle and its foam.
+    # The tankard: staves, two hoops, and a handle.
     handle = curve([(537, y - 9.6), (541, y - 9.2), (541.4, y - 4.6), (537, y - 3)], closed=False)
     rod(c, handle, 1.6, (150, 104, 66), ink=ink, ink_width=0.45)
     cup = c.mask(lambda p: p.poly([(528.6, y - 11.4), (537.4, y - 11.4), (538.2, y), (527.8, y)]))
@@ -737,9 +737,6 @@ def tavern_meal(c, _k):
         hoop = c.mask(box(526, v, 540, v + 1.4)) * cup
         c.put(hoop, (112, 114, 122))
         c.put(hoop * c.mask(box(526, v, 540, v + 0.45)), (186, 190, 198))
-    foam = [(529.4, y - 12), (531.6, y - 13), (534, y - 12.8), (536.6, y - 12)]
-    c.put(c.mask(lambda p: ([p.ellipse(a, b, 2.2, 1.8) for a, b in foam], p.ellipse(529.2, y - 9.8, 1.2, 2.2))), ink)
-    c.put(c.mask(lambda p: ([p.ellipse(a, b, 1.7, 1.35) for a, b in foam], p.ellipse(529.2, y - 10, 0.8, 1.8))), (250, 242, 220))
 
 
 def tavern_mug(c, _k):

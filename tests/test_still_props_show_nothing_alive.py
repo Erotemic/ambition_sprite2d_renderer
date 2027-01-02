@@ -200,7 +200,7 @@ REVIEWED: dict[str, str] = {
     "pirate_port_props.harbour_house": "bunting, flags: a bare line; the flags are `port_harbour_bunting`",
     "pirate_port_props.manifest_page": "gull: a footprint on a page",
     "pirate_port_props.painted_board": "fish: a sign",
-    "pirate_port_props.tavern_meal": "fish, foam: a cooked meal",
+    "pirate_port_props.tavern_meal": "fish: a cooked meal",
     "pirate_port_props.waterfront_west": "laundry: a bare line; the washing is `port_waterfront_laundry`",
     "pirate_reef_props.false_light": "crow: a lantern in the box of a crow's nest",
     "pirate_reef_props.reef_rock": "gulls: what stained the rock",
