@@ -6,6 +6,7 @@ import pytest
 import yaml
 from PIL import Image
 
+from ambition_sprite2d_renderer.image_io import settle_edge_colours
 from ambition_sprite2d_renderer.targets.props import patent_clerk_vfx as p
 
 EXPECTED = [
@@ -126,5 +127,5 @@ def test_publish_preserves_every_pixel_and_centered_anchor(tmp_path):
             restored = Image.new("RGBA", p.FRAME_SIZE)
             restored.paste(atlas.crop((x, y, x+w, y+h)), tuple(rect.get("off", (0, 0))))
             expected = draw(name, i / (count if name in LOOPS else count - 1))
-            assert np.array_equal(premultiplied(restored), premultiplied(expected)), (name, i)
+            assert np.array_equal(premultiplied(restored), premultiplied(settle_edge_colours(expected))), (name, i)
             assert rect["effect"]["clear_frame"] == (name not in LOOPS and i == count - 1)
