@@ -62,7 +62,7 @@ def make(name, form="base", old=V1, body=(-78, 72, 879), face_box=(-20, -70, 200
     motion = (Moves if form == "base" else FormMoves)(name, parts.Placed.HIPS, drawing.Shape().floor, streams=STREAMS | (streams or {}), thick=THICK, placed=lambda view, pose: parts.Placed(drawing.Mallory(form=form), view, pose)); clips = motion.data["clips"]
     m = dict(old.ACTOR_METADATA); m["visual"] = dict(m.get("visual", {}), canonical_source="ambition_sprite2d_renderer/targets/characters/_mallory_v2/drawing.py")
     return Actor(name=name, figure=parts.figure, look=look, motion=motion, rows=[(r, c["frames"], c["duration_ms"]) for r, c in clips.items()] + [("turnaround", len(TURN), 44)], metadata=m, faces=FACES,
-                 body=body, face_box=face_box, frame=frame, ground=245.0, portraits=portraits, made_idle=False, collision_scale=1.7)
+                 body=body, face_box=face_box, frame=frame, ground=245.0, portraits=portraits, made_idle=False, ground_steps=True, sits=True, collision_scale=1.7)
 
 
 @lru_cache(maxsize=1)

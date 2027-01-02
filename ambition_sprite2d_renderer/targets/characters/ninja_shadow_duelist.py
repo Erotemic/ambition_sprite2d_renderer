@@ -63,6 +63,8 @@ TARGET_BASENAME = TARGET_NAME
 DISPLAY_NAME = "Shadow Duelist"
 GUARD_CUT_FRAMES, GUARD_CUT_FRAME_MS = 18, 55
 RUNNING_THRUST_FRAMES, RUNNING_THRUST_FRAME_MS = 17, 50
+#: How far a sole goes from the middle in his run, and the part of the cycle that it is down.
+RUN_REACH, RUN_DOWN = 19.0, 0.225
 GUARD_CUT_CONTACT = range(6, 8)
 RUNNING_THRUST_CONTACT = range(5, 7)
 SHURIKEN_FRAMES, SHURIKEN_FRAME_MS = 17, 55
@@ -526,8 +528,9 @@ def _make(look: Look) -> SimpleNamespace:
     @X.row
     def run(i: int, n: int):
         ph, s, c = loop(i, n)
-        nf, ff = R.stride(ph, 18.0, 10.0, 0.0)
-        return P(hip=(2.0, 3.0 + 1.6 * math.cos(2.0 * ph)), lean=18.0, head=(0.6, 0.0, -10.0), na=(-13.0 - 1.5 * c, 12.0 + 1.0 * s), nab=1.0,
+        nf, ff = R.bound(ph, RUN_REACH, RUN_DOWN, 17.0)
+        # He is lowest in the middle of a step and highest between two.
+        return P(hip=(2.0, 1.5 + 3.0 * math.cos(2.0 * ph - RUN_DOWN * math.tau)), lean=18.0, head=(0.6, 0.0, -10.0), na=(-13.0 - 1.5 * c, 12.0 + 1.0 * s), nab=1.0,
                  fa=(-9.0 + 3.0 * c, 13.0), nh="fist", fh="flat", nf=nf, ff=ff, blade=BEHIND + 3.0 * s, hem=(5.0, 1.0))
 
     @X.row
@@ -645,7 +648,8 @@ def _make(look: Look) -> SimpleNamespace:
         return X.keys(i, [(0, P()), (2, reach), (4, cross), (first - 1, cross), (first, flick), (first + 1, flick), (second - 1, again),
                           (second, flick), (second + 3, flick), (n - 1, P())])
 
-    X.rows = [("idle", 8, 120), ("walk", 8, 95), ("run", 8, 75), ("jump", 6, 95), ("fall", 6, 95), ("slash", 8, 68), ("hit", 5, 90), ("death", 8, 110),
+    X.travel["run"] = 2 * RUN_REACH / RUN_DOWN
+    X.rows = [("idle", 8, 120), ("walk", 8, 95), ("run", 10, 60), ("jump", 6, 95), ("fall", 6, 95), ("slash", 8, 68), ("hit", 5, 90), ("death", 8, 110),
               ("blink_out", 6, 62), ("blink_in", 6, 62), ("dash", 6, 58), ("notice", 3, 110),
               ("guard_cut", GUARD_CUT_FRAMES, GUARD_CUT_FRAME_MS),
               ("running_thrust", RUNNING_THRUST_FRAMES, RUNNING_THRUST_FRAME_MS),

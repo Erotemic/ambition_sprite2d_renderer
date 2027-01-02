@@ -60,7 +60,7 @@ def actor() -> Sybil:
     motion = Moves("mallory_v2", parts.Placed.HIPS, drawing.Shape().floor, streams=mallory_v2.STREAMS, thick=THICK, placed=lambda view, pose: parts.Placed(drawing.Sybil(), view, pose)); clips = motion.data["clips"]
     m = dict(sybil.TARGETS["sybil"]["actor_metadata"]); m["visual"] = dict(m["visual"], canonical_source="ambition_sprite2d_renderer/targets/characters/_sybil_v2/drawing.py")
     return Sybil(name=TARGET_NAME, figure=parts.figure, look=look, motion=motion, rows=[(r, c["frames"], c["duration_ms"]) for r, c in clips.items()] + [("turnaround", len(TURN), 44), ("turn_round", len(ROUND), 90)], metadata=m,
-                 faces={**mallory_v2.FACES, **{f: f for f in drawing.FACES}}, body=(-74, 74, 740), face_box=(-10, -70, 205, 215), frame=(320, 270), ground=245.0, portraits=PORTRAITS, made_idle=False, collision_scale=1.7)
+                 faces={**mallory_v2.FACES, **{f: f for f in drawing.FACES}}, body=(-74, 74, 740), face_box=(-10, -70, 205, 215), frame=(320, 270), ground=245.0, portraits=PORTRAITS, made_idle=False, ground_steps=True, sits=True, collision_scale=1.7)
 
 
 def render(out_dir, *, rows=None, **opts): return actor().render(out_dir, rows)

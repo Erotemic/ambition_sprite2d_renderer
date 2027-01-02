@@ -34,6 +34,7 @@ class Pose:
     other: str = None          # what the far hand holds
     stowed: bool = False       # the handle of the multi-tool is on his belt
     forming: bool = False      # the tool is still light
+    seated: float = 0          # how far the body is down on a seat, 0 to 1: the skirt of a coat falls behind the seat
     scarf: float = 0           # the end of the scarf streams back by this many degrees
 
 

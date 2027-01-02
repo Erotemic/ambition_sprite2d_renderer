@@ -205,7 +205,10 @@ class AliceSheet:
 
 def travel(rows) -> Dict[str, float]:
     clips = motion.data()["clips"]
-    return {r: clips[r]["travel"] for r in rows if clips.get(r, {}).get("travel")}
+    out = {r: clips[r]["travel"] for r in rows if clips.get(r, {}).get("travel")}
+    if "walk" in rows:
+        out["walk"] = motion.WALK[0] / motion.SCALE * RENDER_SCALE
+    return out
 
 
 ACTOR_METADATA = dict(

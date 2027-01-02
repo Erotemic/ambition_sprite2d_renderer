@@ -199,6 +199,24 @@ def stride(ph: float, reach: float, lift: float, mid: float = 0.5) -> Tuple[Tupl
     return foot(ph, mid - 1.0), foot(ph + math.pi, mid + 1.0)
 
 
+def bound(ph: float, reach: float, down: float, lift: float) -> Tuple[Tuple[float, float, float], Tuple[float, float, float]]:
+    """The near and far soles of a run that leaves the ground. ``down`` is the
+    part of the cycle that one sole is on the ground. Below 0.5 both are off it
+    between the steps, and a cycle covers ``2 * reach / down`` of the ground."""
+
+    def foot(p: float) -> Tuple[float, float, float]:
+        p = (p / math.tau) % 1.0
+        if p < down:
+            k = p / down
+            return (reach * (1.0 - 2.0 * k), 0.0, -8.0 + 26.0 * k)
+        k = (p - down) / (1.0 - down)
+        # The heel goes up behind, then the knee brings the foot to the front.
+        return (reach * (2.0 * k * k * (3.0 - 2.0 * k) - 1.0), -lift * math.sin(math.pi * min(1.0, k * 1.15) ** 0.8),
+                18.0 + 44.0 * math.sin(math.pi * min(1.0, 1.6 * k)) - 26.0 * k)
+
+    return foot(ph), foot(ph + math.pi)
+
+
 LIBRARY: Dict[str, Callable[[int, int], Pose]] = {}
 
 
@@ -1582,6 +1600,8 @@ class Person:
         self.effects: Callable[[SimpleNamespace], List[Stamp]] = lambda ctx: []
         self.articulated_arms = False
         self.additional_tween_rows: Tuple[str, ...] = ()
+        #: The ground of a cycle of a row that states it (:func:`bound`).
+        self.travel: Dict[str, float] = {}
         self.attack_hitboxes: Dict[str, dict] = {}
         self.pose_contacts: Dict[str, Tuple[str, Point]] = {}
         #: The rows that face the viewer: name -> pose function (``FP``).
@@ -2034,6 +2054,9 @@ class Person:
         travel = {}
         for row, n, _ms in self.rows:
             if row not in ("walk", "run") or row not in self.poses:
+                continue
+            if row in self.travel:
+                travel[row] = self.travel[row]
                 continue
             soles = [self.full(self.poses[row](i, n)) for i in range(n)]
             back = [a[foot][0] - b[foot][0] for foot in ("nf", "ff") for a, b in zip(soles, soles[1:] + soles[:1])
