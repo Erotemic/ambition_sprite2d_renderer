@@ -1,0 +1,40 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Pete Rising'
+base: average_male
+family: toon
+seed: 2101
+body:
+  height_cm: 180
+  age: 0.5
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: round
+hair:
+  style: short
+  facial: full_beard
+palette:
+  skin: '#c08a60'
+  hair: '#6c5040'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#f0e8d8'
+  outer: jacket
+  outer_length: hip
+  outer_color: '#8e2a42'
+  bottom: trousers
+  bottom_color: '#3c4460'
+  shoes: boots
+  shoe_color: '#4a3424'
+  hat: beanie
+  hat_color: '#2c345c'
+  accent_color: '#f0c048'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_business_pete_rising
+  description: 'A resident of Business. The mountain of the Perpetual Summit. He guides people up it, and has been promoted to each camp in turn until he reached one that he cannot find. A wine jacket; a parody of the Peter principle.'
+  gear: [whistle, lanyard]
