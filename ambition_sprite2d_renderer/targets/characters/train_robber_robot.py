@@ -34,7 +34,7 @@ FRAME_SIZE = (700, 500)
 CX, GROUND = 350., 450.
 BODY_BOX = (CX-88, 34, CX+88, GROUND+1)
 BASE_ROWS = [('idle',10,110), ('walk',12,80), ('talk',8,110),
-             ('notice',6,85), ('windup',8,75), ('attack_side',16,65),
+             ('notice',6,85), ('windup',8,75), ('attack_side',16,65), ('hammer',18,70),
              ('stomp',14,75), ('grapple',14,75), ('steam_blast',14,70),
              ('hit',6,80), ('death',12,95), ('death_idle',1,200)]
 ROBOT_BODY_BOX = (232., 93., 428., transformation.GROUND + 1.)
@@ -84,6 +84,9 @@ class Pose:
     grab: float = 0.
     grip: float = .7
     stomp: float = 0.
+    # Both fists: -1 is over the hat, 1 is at the rails.
+    hammer: float = 0.
+    crouch: float = 0.
     brace: float = 0.
     vent: float = 0.
     pressure: float = .3
@@ -117,6 +120,11 @@ def pose(row,i,n):
     if row=='stomp':
         st=track(t,[(0,0),(.30,1),(.43,.9),(.51,0),(.62,0),(1,0)])
         return replace(p,stomp=st,bob=4*st+7*math.exp(-((t-.55)/.09)**2),lean=-5*st,brace=.6,squint=.7,pressure=.65)
+    if row=='hammer':
+        h=track(t,[(0,0),(.26,-1),(.42,-1),(.50,1),(.66,1),(1,0)])
+        return replace(p,hammer=h,lean=track(t,[(0,3),(.28,-14),(.42,-16),(.50,50),(.66,47),(1,3)]),
+                       crouch=track(t,[(0,0),(.28,.15),(.42,.1),(.50,1),(.66,.95),(1,0)]),
+                       head=-10*max(0,h),grip=1,pressure=.4+.55*abs(h),squint=.9,mouth=.5*max(0,-h))
     if row=='steam_blast':
         v=track(t,[(0,0),(.30,.15),(.43,1),(.66,1),(1,0)])
         return replace(p,vent=v,pressure=track(t,[(0,.35),(.30,1),(.60,.8),(1,.3)]),lean=-8*v,brace=.7*v,squint=.9*v,mouth=v)
@@ -357,13 +365,17 @@ def render_frame(row,i,n):
     else:
         rear_x, rear_lift = 13. * value.damage, 27. * value.stomp
         front_x, front_lift = -17. * value.damage, 0.
+    rear_lift, front_lift = rear_lift + 78. * value.crouch, front_lift + 78. * value.crouch
     swing = 12. * value.stride * math.sin(math.tau * value.cycle)
     punch = max(0., value.punch)
+    up, down = max(0., -value.hammer), max(0., value.hammer)
     motion = transformation.TrainMotion(
         lean=value.lean - 3. + value.mouth * 2.,
         rear_foot=(rear_x, -rear_lift), front_foot=(front_x, -front_lift),
-        near_hand=(swing + 100. * value.grab + 28. * value.punch, -40. * value.grab - 32. * punch),
-        far_hand=(-swing + 42. * value.grab + 52. * value.punch, -22. * value.grab - 70. * punch),
+        near_hand=(swing + 100. * value.grab + 28. * value.punch + 70. * up + 200. * down,
+                   -40. * value.grab - 32. * punch - 190. * up + 90. * down),
+        far_hand=(-swing + 42. * value.grab + 52. * value.punch - 50. * up + 70. * down,
+                  -22. * value.grab - 70. * punch - 190. * up + 90. * down),
         grip=.65 if base == 'idle' else round(value.grip, 2), pressure=round(value.pressure, 2),
         blink=round(value.blink, 1), squint=round(.26 + value.squint - .2, 2),
         gaze=round(.35 + value.gaze - .4, 2), exhaust=round(value.vent, 2),
