@@ -108,7 +108,9 @@ def pose(row,i,n):
     if row=='talk':return replace(p,mouth=.2+.7*abs(math.sin(2*a)),squint=.1+.25*math.sin(a),grip=.5)
     if row=='notice':
         k=math.sin(math.pi*t/2);return replace(p,lean=-7*k,head=-7*k,squint=-.4*k,gaze=.9)
-    if row=='windup':return replace(p,bob=8+1.2*math.sin(2*a),lean=-12,head=-5,punch=-.75,brace=.7,pressure=.9,squint=.9)
+    if row=='windup':
+        # The game holds this row before the hammer.
+        return replace(p,bob=1.2*math.sin(2*a),lean=-15,hammer=-1+.04*math.sin(2*a),crouch=.1,grip=1,pressure=.95,squint=.9,mouth=.5)
     if row=='attack_side':
         strike=track(t,[(0,0),(.25,-.83),(.40,1),(.54,.93),(.77,.22),(1,0)])
         return replace(p,punch=strike,lean=track(t,[(0,3),(.25,-14),(.40,15),(.57,13),(1,3)]),
