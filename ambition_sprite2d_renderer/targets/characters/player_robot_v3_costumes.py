@@ -25,7 +25,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Dict, List
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 from ...authoring.rigdoc import RigDocument
 from contextlib import nullcontext
@@ -187,9 +187,19 @@ def dresser(name: str, dyeable: bool = False) -> Callable[[RigDocument], RigDocu
     return lambda doc: dress(name, doc, dyeable)
 
 
-def head_picture(name: str) -> Image.Image:
-    """Scout's head in the costume, in the side view: the item's icon."""
-    with player_robot_v3.wearing(dresser(name)):
+def head_picture(name: str, dye: tuple[int, int, int] | None = None) -> Image.Image:
+    """Scout's head in the costume, in the side view: the item's icon. ``dye``
+    is the colour of a bow, which the game multiplies into its light parts."""
+    if dye is not None:
+        plain, light = head_picture(name), _head(name, dyeable=True)
+        tint = ImageChops.multiply(light.convert("RGB"), Image.new("RGB", light.size, dye))
+        ribbon = ImageChops.difference(plain.convert("RGB"), light.convert("RGB")).convert("L").point(lambda v: min(255, v * 8))
+        return Image.merge("RGBA", (*Image.composite(tint, light.convert("RGB"), ribbon).split(), light.getchannel("A")))
+    return _head(name)
+
+
+def _head(name: str, dyeable: bool = False) -> Image.Image:
+    with player_robot_v3.wearing(dresser(name, dyeable)):
         doc = player_robot_v3.load_doc()
     data = copy.deepcopy(doc.data)
     data["parts"] = [part for part in data["parts"] if part["bone"] == "head" or part["name"] == "costume_bow_tie"]
