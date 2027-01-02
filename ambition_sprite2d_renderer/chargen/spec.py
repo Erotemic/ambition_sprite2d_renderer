@@ -93,7 +93,9 @@ HATS = ("none", "cap", "flat_cap", "brimmed", "beanie", "headscarf", "top_hat", 
 EYEWEAR_VARIANTS = ("round_glasses", "rectangular_glasses", "aviators", "sunglasses")
 EYEWEAR = ("glasses",) + EYEWEAR_VARIANTS
 ACCESSORIES = ("glasses", "scarf", "belt", "necklace", "suspenders", "webbing", "dog_tags", "obi", "bow_tie", "neck_goggles") + EYEWEAR_VARIANTS
-SPECIES = ("human", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator", "finch", "rabbit", "bear", "ram", "owl", "nautilus", "elephant", "cephalopod", "tortoise", "walrus", "goose")
+SPECIES = ("human", "horse", "dog", "cat", "pigeon", "alligator", "finch", "rabbit", "bear", "ram", "owl", "elephant", "cephalopod", "tortoise", "walrus", "goose")
+#: The heads that the old drawing (every family but ``toon``) has.
+OLD_HEADS = ("human", "horse", "dog", "pigeon", "finch", "elephant", "cephalopod", "tortoise", "walrus")
 EAR_STYLES = ("default", "floppy", "pointed")
 #: A dog's coat marking, in its second colour (the hair colour): a dark
 #: ``mask`` over the muzzle and round the eyes, a white ``blaze`` up the middle
@@ -753,8 +755,6 @@ SPECIES_KNOBS: Dict[str, Tuple[str, ...]] = {
     "pigeon": ("beak_curve", "cere", "sheen", "eye_ring"),
     "cat": ("ear_size", "cheek_fluff", "stripes"),
     "horse": ("face_length", "face_mark"),
-    "bird": ("crest", "crest_size"),
-    "sea_lion": ("whisker_pads", "whiskers"),
     "walrus": ("whisker_pads", "whiskers", "tusk_length", "berry_calyx"),
     "alligator": ("snout_width", "scute_rows"),
     "finch": ("beak_depth", "cap", "face_patch", "crown_sweep", "crown_color",
@@ -1172,6 +1172,8 @@ def validate(spec: CharacterSpec) -> List[str]:
 
     if spec.family not in FAMILIES:
         errors.append(f"family {spec.family!r} is not one of {sorted(FAMILIES)}")
+    elif spec.head.species not in OLD_HEADS and FAMILIES[spec.family].drawing != "toon":
+        errors.append(f"head.species={spec.head.species}: only the toon family draws it, not {spec.family!r}")
     if spec.motion_profile not in ("standard", "inventor"):
         errors.append(f"unknown motion_profile {spec.motion_profile!r}")
     for field in ("walk_view", "run_view"):
@@ -1508,15 +1510,17 @@ def generate(base: Optional[str] = None, seed: int = 0, overrides: Optional[Mapp
         over.pop("seed", None)
         _merge(drawn, over)
     species = drawn["head"]["species"]
+    if species not in OLD_HEADS and "family" not in over:
+        drawn["family"] = "toon"
     owned = SPECIES_KNOBS.get(species, ())
     for name, default in HEAD_KNOB_DEFAULTS.items():
         if name not in owned:
             drawn["head"][name] = default
     if species != "human" and "skin" not in over.get("palette", {}):
         # An animal's skin is its coat, drawn from the species' coats.
-        from .species import COATS, COATS_BY_SEX
+        from .species import COATS
 
-        coats = COATS_BY_SEX.get(species, {}).get(BASES[first.base].sex, COATS[species])
+        coats = COATS[species]
         drawn["palette"]["skin"] = coats[int(first._coat_pick * len(coats)) % len(coats)]  # type: ignore[attr-defined]
     return check(CharacterSpec.from_dict(drawn))
 

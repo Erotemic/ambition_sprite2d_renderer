@@ -9,6 +9,7 @@ from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument, part_channe
 from ambition_sprite2d_renderer.chargen.body import build
 from ambition_sprite2d_renderer.chargen.combat_turn import FULL_FACING_CYCLE, facing_at, publish_facing_cycle
 from ambition_sprite2d_renderer.chargen.geometry import VIEWS
+from ambition_sprite2d_renderer.chargen.limb_projection import REACTION_CLIPS
 from ambition_sprite2d_renderer.chargen.sheets import row_demand, RiggedCharacter
 
 
@@ -23,7 +24,8 @@ def rendered(request,tmp_path_factory):
 def test_legacy_catalog_is_explicit_and_complete(rendered):
     name,mod,paths,docs=rendered
     old=mod.old.ROWS
-    missing={n for n,_,_ in old}-set(mod.REVIEW_CLIPS)
+    # The shared person rig draws the reactions, and no scholar authors them.
+    missing={n for n,_,_ in old}-set(mod.REVIEW_CLIPS)-REACTION_CLIPS
     assert not missing,(name,missing)
     for doc in docs.values():
         assert set(mod.REVIEW_CLIPS)<=doc.clips.keys()

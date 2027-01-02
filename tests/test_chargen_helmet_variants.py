@@ -59,7 +59,7 @@ def test_variant_is_one_head_bound_wardrobe_feature_in_all_views(kind):
 
 @pytest.mark.parametrize('kind', helmetdesign.VARIANTS)
 def test_variant_nonhuman_fallback_keeps_the_feature_name(kind):
-    s=S.generate('average_male',3,{'head':{'species':'alligator'},'outfit':{'hat':kind}})
+    s=S.generate('average_male',3,{'head':{'species':'dog'},'outfit':{'hat':kind}})
     fig=build(s)
     assert not headwear.supports(fig,(s.hair.style,))
     for view in VIEWS:

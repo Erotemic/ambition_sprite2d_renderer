@@ -168,13 +168,6 @@ def draw_hand(ctx: Ctx, side: str, shape: str = "") -> List:
     pt.flat([capsule_band(P(W), P(add3(W, scale3(u, 0.68 * L))), 3.0 * k, 2.6 * k, 1.0 * k)], ctx.skin_sh)
     if thumb_front:
         thumb()
-    if fig.species == "alligator":
-        # Claws: a short pale point on each curled finger.
-        for off in (-2.7, -0.9, 0.9, 2.7):
-            a = add3(add3(W, scale3(u, L * 0.74)), add3(scale3(v, off * k), scale3(w, 1.3 * k)))
-            tip = add3(a, add3(scale3(u, 0.9 * k), scale3(w, 1.0 * k)))
-            side = scale3(v, 0.45 * k)
-            pt.region([[P(add3(a, side)), P(sub3(a, side)), P(tip)]], "#e2d8bc", outline=FINE * 0.5)
     if abs(ctx.view.s) > 0.5:
         for off in (-1.5, 0.0, 1.5):
             a = add3(add3(W, scale3(u, L * 0.52)), add3(scale3(v, off * k), scale3(w, 0.4 * k)))
@@ -222,9 +215,9 @@ def hand_channels(depth: str, open_: bool) -> Dict[str, float]:
 
 
 def _throat(ctx: Ctx, pt, y0: float, y1: float) -> None:
-    """The front of the neck in a second colour: an animal's pale throat
-    (``HeadModel.throat``), or face paint, which goes down the neck."""
-    from .headdraw import PAINT, coat_colors, painted
+    """The neck's own colours (a tortoise's, a pigeon's, a dog's saddle) and
+    face paint, which goes down its front."""
+    from .headdraw import PAINT, painted
 
     fig = ctx.fig
     paint = painted(ctx)
@@ -247,11 +240,9 @@ def _throat(ctx: Ctx, pt, y0: float, y1: float) -> None:
         from .headdraw import marking_color
 
         pt.flat(loft_region(ctx.view, fig.neck.shell(0.02), y0, y1, lambda a, y: (abs(wrap180(a)) - 105.0) * 0.02), marking_color(ctx))
-    if not (paint or fig.model.throat):
+    if not paint:
         return
-    col = PAINT if paint else coat_colors(ctx)[1]
-    reach = 80.0 if paint else 55.0
-    pt.flat(loft_region(ctx.view, fig.neck.shell(0.02), y0, y1, lambda a, y: (reach - abs(wrap180(a))) * 0.02), col)
+    pt.flat(loft_region(ctx.view, fig.neck.shell(0.02), y0, y1, lambda a, y: (80.0 - abs(wrap180(a))) * 0.02), PAINT)
 
 
 def _clavicle_planes(ctx: Ctx, pt) -> None:
@@ -336,7 +327,7 @@ def body_parts(ctx: Ctx, zmap: Dict[str, float]) -> List[Part]:
         out.extend(belly_calyx_parts(ctx, under, zmap["pelvis"] + .1))
     pt = ctx.new()
     nk = fig.neck
-    smooth_join = fig.anatomical_neck or fig.species == "goose"
+    smooth_join = fig.anatomical_neck
     if smooth_join:
         # The torso is painted over this small overlap. Only the side
         # contours are inked; the lower join is not a collar on bare skin.

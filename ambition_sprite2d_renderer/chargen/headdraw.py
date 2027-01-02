@@ -22,7 +22,7 @@ import math
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from .body import Figure
-from .drawkit import SIDES, Ctx, Part, all_of, dark_of, insignia, shaded_open_loft, shaded_region, surface_line, visible
+from .drawkit import SIDES, Ctx, Part, all_of, dark_of, insignia, shaded_region, surface_line, visible
 from .face import EMOTIONS, TALKING, VISEMES, Expression, brows_part, eyes_part, expression_palette, mouth_part, with_viseme
 from .geometry import Loft, Point, RingKey, Run, Vec3, add3, capsule, capsule_band, clip_convex, column_bands, cross3, ellipse3, gauss, hull, interp_knots, lerp, loft_region, norm3, scale3, smoothstep, sub3, runs_to_polygons, View, wrap180
 from .family import face_construction, family_of
@@ -212,67 +212,6 @@ def _animal_ears(fig: Figure, kind: str, sgn: float) -> Tuple[List[Vec3], List[V
         # The inner ear is the lower two thirds of the leaf: it bends by that part of the droop.
         inner = _leaf(add3(base, (0.0, -0.02 * hh, 0.012 * hh)), axis, across, 0.22 * hh * ln, 0.5 * w, droop=scale3(droop, 0.47))
         return outer, inner, sgn * 40.0
-    if kind == "cat":
-        size = fig.spec.head.ear_size
-        base = sk.point(sgn * 56.0, fig.fy(0.14), 0.0)
-        axis = norm3((sgn * 0.36, -1.0, 0.06))
-        across = norm3((1.0, 0.42 * sgn, -sgn * 0.55))
-        base = add3(base, scale3(axis, -0.07 * hh))
-        outer = _cupped(_triangle(base, axis, across, 0.45 * hh * size, 0.34 * hh * size), (sgn * 0.45, 0.0, 0.9), 0.07 * hh * size)
-        inner = _triangle(add3(base, scale3(axis, 0.07 * hh * size)), axis, across, 0.3 * hh * size, 0.18 * hh * size)
-        return outer, inner, sgn * 40.0
-    if kind in ("rabbit", "rabbit_lop"):
-        # Long ears from the crown: upright, a little apart and raked back;
-        # lopped, they turn out and hang down beside the face.
-        h = fig.spec.head
-        ln, lop = h.ear_length, h.ear_lop
-        # Under the half, the lop only leans the ears apart.
-        if lop < 0.5:
-            lop *= 0.3
-        base = sk.point(sgn * (36.0 + 30.0 * lop), fig.fy(0.05 + 0.07 * lop), 0.0)
-        axis = norm3(add3(scale3((sgn * 0.16, -1.0, -0.14), 1.0 - lop), scale3((sgn * 0.42, 1.0, 0.12), lop)))
-        across = norm3((1.0, 0.2 * sgn, -sgn * 0.5)) if lop < 0.5 else norm3((sgn * 0.2, 0.0, 1.0))
-        droop = (0.0, 0.0, -0.05 * hh * (1.0 - lop))
-        w = 0.27 * hh * (0.8 + 0.2 * ln)
-        cup = (sgn * 0.42, 0.0, 0.9) if lop < 0.5 else (sgn * 1.0, 0.0, 0.1)
-        outer = _cupped(_leaf(base, axis, across, 0.82 * hh * ln, w, droop=droop), cup, 0.06 * hh)
-        inner = _leaf(add3(base, scale3(axis, 0.04 * hh)), axis, across, 0.66 * hh * ln, 0.5 * w, droop=scale3(droop, 0.6))
-        return outer, inner, sgn * (40.0 + 50.0 * lop)
-    if kind == "round":
-        # A bear's: small and round, high at the corners of the skull.
-        size = fig.spec.head.ear_size
-        base = sk.point(sgn * 46.0, fig.fy(0.1), -0.02 * hh)
-        axis = norm3((sgn * 0.55, -1.0, 0.0))
-        across = norm3((1.0, 0.4 * sgn, -sgn * 0.3))
-        outer = _cupped(_leaf(base, axis, across, 0.15 * hh * size, 0.2 * hh * size, n=6), (sgn * 0.3, 0.0, 0.95), 0.05 * hh * size)
-        inner = _leaf(add3(base, (0.0, -0.01 * hh, 0.012 * hh)), axis, across, 0.09 * hh * size, 0.1 * hh * size, n=6)
-        return outer, inner, sgn * 40.0
-    if kind == "ram":
-        # Held out sideways from under the horns, a little down, their flat
-        # faces forward.
-        base = sk.point(sgn * 86.0, fig.fy(0.3), 0.0)
-        axis = norm3((sgn * 1.0, 0.3, -0.1))
-        across = norm3((0.0, 1.0, 0.3))
-        outer = _cupped(_leaf(base, axis, across, 0.28 * hh, 0.13 * hh, n=7), (0.0, -0.3, 1.0), 0.03 * hh)
-        inner = _leaf(add3(base, scale3(axis, 0.03 * hh)), axis, across, 0.2 * hh, 0.06 * hh, n=7)
-        return outer, inner, sgn * 70.0
-    if kind == "tufts":
-        # An owl's feather tufts: narrow points up and out from the brow.
-        t = fig.spec.head.ear_tufts
-        base = sk.point(sgn * 44.0, fig.fy(0.13), 0.0)
-        axis = norm3((sgn * 0.75, -1.0, -0.05))
-        across = norm3((1.0, 0.75 * sgn, -sgn * 0.5))
-        base = add3(base, scale3(axis, -0.06 * hh))
-        outer = _cupped(_triangle(base, axis, across, 0.36 * hh * t, 0.22 * hh), (sgn * 0.3, 0.0, 0.95), 0.04 * hh)
-        inner = _triangle(add3(base, scale3(axis, 0.06 * hh)), axis, across, 0.26 * hh * t, 0.11 * hh)
-        return outer, inner, sgn * 30.0
-    if kind == "flap":
-        # A small rolled flap low behind the eye, laid back along the head.
-        base = sk.point(sgn * 102.0, fig.fy(0.4), 0.0)
-        axis = norm3((sgn * 0.3, 0.3, -1.0))
-        across = norm3((0.0, 1.0, 0.3))
-        outer = _cupped(_leaf(base, axis, across, 0.13 * hh, 0.07 * hh, n=6), (sgn * 1.0, 0.0, 0.0), 0.025 * hh)
-        return outer, [], sgn * 100.0
     return [], [], 0.0
 
 
@@ -282,21 +221,10 @@ def coat_colors(ctx: Ctx) -> Tuple[str, str]:
     skin = ctx.skin
     if sp == "horse":
         return skin, mix(skin, "#241a18", 0.35)
-    if sp in ("dog", "cat"):
+    if sp == "dog":
         return skin, mix(skin, "#f4eadb", 0.45)
-    if sp == "sea_lion":
-        return skin, mix(skin, "#e2d4bc", 0.2)
     if sp == "walrus":
         return skin, skin
-    if sp == "alligator":
-        # A pale cream underside of the jaw and the throat.
-        return skin, mix(skin, "#ece2bf", 0.82)
-    if sp == "rabbit":
-        return skin, mix(skin, "#f6f0e6", 0.5)
-    if sp == "bear":
-        return skin, mix(skin, "#d6b48a", 0.45)
-    if sp == "ram":
-        return skin, mix(skin, "#f2e8da", 0.25)
     return skin, skin
 
 
@@ -407,35 +335,6 @@ def _face_mark(ctx: Ctx, pt: Paint) -> None:
 
         top, bottom = tip - 0.015, tip + 0.055
     pt.flat(loft_region(ctx.view, hd.shell(0.02), fig.fy(top), fig.fy(bottom), m), BLAZE)
-
-
-def _tabby_stripes(ctx: Ctx, pt: Paint) -> None:
-    """A tabby cat's stripes: the M on the brow (three bars up from the brow)
-    and two bars on each cheek, in a dark shade of the coat, as strong as
-    ``head.stripes``. The same on both sides."""
-    fig = ctx.fig
-    strength = fig.spec.head.stripes
-    if not strength or fig.species != "cat":
-        return
-    hd, hh, lay = fig.head, fig.hh, fig.face
-    color = mix(ctx.skin, shade(ctx.skin, 0.45), 0.35 + 0.65 * strength)
-    brow = lay["brow_f"]
-
-    def f_of(y: float) -> float:
-        return (y - fig.crown) / hh
-
-    def brow_m(a: float, y: float) -> float:
-        f, al = f_of(y), wrap180(a)
-        bars = max(2.4 - abs(al - c) for c in (-12.0, 0.0, 12.0)) * 0.01
-        return min(bars, f - 0.08, brow - 0.03 - f)
-
-    def cheek_m(a: float, y: float) -> float:
-        f, al = f_of(y), abs(wrap180(a))
-        bars = max(0.018 - abs(f - c - 0.03 * (al - 50.0) / 50.0) for c in (0.56, 0.64))
-        return min(bars, (al - 44.0) * 0.01, (104.0 - al) * 0.01)
-
-    pt.flat(loft_region(ctx.view, hd.shell(0.02), fig.fy(0.08), fig.fy(brow), brow_m), color)
-    pt.flat(loft_region(ctx.view, hd.shell(0.02), fig.fy(0.52), fig.fy(0.72), cheek_m), color)
 
 
 #: Feather colors are mixed with the selected coat, not an opaque face mask.
@@ -1187,11 +1086,6 @@ def head_parts(ctx: Ctx) -> List[Part]:
         from .elephant import head_parts as elephant_head_parts
 
         return elephant_head_parts(ctx)
-    if fig.species == "nautilus":
-        from .nautilus import shell_paint
-
-        shell_paint(ctx, pt)
-        return [Part("head", "head", 50.0, pt.els, "Nautilus shell and face")]
     top_ears = ctx.new()
     hh = fig.hh
     skin, muzzle = coat_colors(ctx)
@@ -1208,19 +1102,15 @@ def head_parts(ctx: Ctx) -> List[Part]:
         for _n, _side, sgn in SIDES:
             outer, inner, face_a = _animal_ears(fig, model.ears, sgn)
             # A hanging flap is outside the head: over it unless it is on the far side.
-            front = ctx.view.facing(face_a) > (-0.3 if model.ears in ("dog_floppy", "rabbit_lop", "ram") else 0.15)
-            ears.append((front, outer, inner, model.ears in ("horse", "dog_pointed", "cat", "rabbit", "round", "tufts")))
+            front = ctx.view.facing(face_a) > (-0.3 if model.ears == "dog_floppy" else 0.15)
+            ears.append((front, outer, inner, model.ears in ("horse", "dog_pointed")))
     inner_col = mix(skin, "#e8a7a0", 0.45) if fig.species != "human" else ctx.skin_sh
     # A dog's hanging ears are its markings: the hair colour on the coat. A
     # dark mask or saddle darkens every ear (a light one on a dark coat does not).
     mark = marking_color(ctx) if fig.species == "dog" else skin
     dark = fig.species == "dog" and fig.spec.head.marking in ("mask", "saddle") and luminance(mark) < luminance(skin)
     ear_col = mark if dark else mix(skin, ctx.hair, 0.7) if model.ears == "dog_floppy" else skin
-    up_col = mark if dark else shade(skin, 0.25) if model.ears == "tufts" else skin
-    horns = _horns(ctx) if fig.species == "ram" else []
-    for near, polys in horns:
-        if not near:
-            _draw_horn(ctx, pt, polys)
+    up_col = mark if dark else skin
     for front, outer, inner, upright in ears:
         if not front and not upright:
             pt.region([hull(ctx.p(q) for q in outer)], ear_col, smooth=True)
@@ -1228,12 +1118,9 @@ def head_parts(ctx: Ctx) -> List[Part]:
         if not near:
             _paint_smooth_ear(ctx, pt, ear, skin, False)
     hd = fig.head
-    _cheek_tufts(ctx, pt)
     _finch_crown_feathers(ctx, pt, foreground=False)
     if fig.species == "human" and face_construction(fig.spec) == "smooth":
         _smooth_head_surface(ctx, pt, skin)
-    elif fig.species == "goose":
-        shaded_open_loft(ctx, pt, hd, hd.top, hd.bottom, skin, shade_frac=.20, shade_cap=2.5)
     else:
         shaded_region(ctx, pt, hd, hd.top, hd.bottom, skin,
                       shade_frac=0.13 if _anatomical(fig) else 0.17, shade_cap=0.12 * hh)
@@ -1244,11 +1131,6 @@ def head_parts(ctx: Ctx) -> List[Part]:
         def muzzle_m(a: float, y: float) -> float:
             f = (y - fig.crown) / hh
             al = abs(wrap180(a))
-            if fig.species in ("cat", "rabbit"):
-                # Two pads that meet under the nose, and the chin.
-                pads = 1.0 - ((al - 13.0) / 25.0) ** 2 - ((f - mf - 0.09) / 0.13) ** 2
-                chin = 1.0 - (al / 34.0) ** 2 - ((f - 0.9) / 0.16) ** 2
-                return max(pads, chin) * 0.1
             return min(f - mf, (model.muzzle_alpha - al) * 0.01)
 
         pt.flat(loft_region(ctx.view, hd.shell(0.02), fig.fy(mf), hd.bottom, muzzle_m), muzzle)
@@ -1264,12 +1146,10 @@ def head_parts(ctx: Ctx) -> List[Part]:
         pt.flat(loft_region(ctx.view, hd.shell(0.02), fig.fy(sf), hd.bottom, sheen_m), sheen_colors(skin, model.sheen_strength)[0])
     if fig.species == "dog":
         _marking(ctx, pt, mark)
-    _tabby_stripes(ctx, pt)
     _face_mark(ctx, pt)
     _finch_plumage(ctx, pt)
     _finch_crown_feathers(ctx, pt, foreground=True)
     _plumage_marks(ctx, pt)
-    _owl_disc(ctx, pt)
     _eye_rings(ctx, pt)
     if painted(ctx):
         _face_paint(ctx, pt)
@@ -1294,11 +1174,7 @@ def head_parts(ctx: Ctx) -> List[Part]:
         if upright:
             top_ears.region([hull(ctx.p(q) for q in outer)], up_col, smooth=True)
             if inner and front:
-                top_ears.flat([hull(ctx.p(q) for q in inner)], mix(up_col, "#f4ece0", 0.3) if model.ears == "tufts" else inner_col, smooth=True)
-    # The near horn is over the head and a hat; the far one is behind.
-    for near, polys in horns:
-        if near:
-            _draw_horn(ctx, top_ears, polys)
+                top_ears.flat([hull(ctx.p(q) for q in inner)], inner_col, smooth=True)
     behind = ctx.new()
     _species_features(ctx, pt, behind)
     if _articulated_face(ctx) and not ctx.extra.get("articulated_head_variant"):
@@ -1347,212 +1223,34 @@ def _species_features(ctx: Ctx, pt: Paint, behind: Paint) -> None:
         # The line down from the nose to the mouth.
         for run in surface_line(ctx, hd, [(0.0, fig.fy(lay["nose_tip_f"] + 0.05)), (0.0, fig.fy(lay["mouth_f"] - 0.01))], out=0.1, thresh=0.25):
             pt.line(run, shade(ctx.skin, 0.45), FINE)
-    elif kind == "cat":
-        c = hd.point(0.0, fig.fy(lay["nose_tip_f"]), 0.01 * hh)
-        tri = [add3(c, d) for d in ((-0.06 * hh, -0.03 * hh, 0.0), (0.06 * hh, -0.03 * hh, 0.0), (0.0, 0.035 * hh, 0.01 * hh))]
-        if visible(ctx, 0.0, 0.05):
-            pt.region([[ctx.p(q) for q in tri]], "#d98a8a", outline=FINE * 0.6)
-        for sgn in (-1.0, 1.0):
-            for k, df in ((0, -0.01), (1, 0.02)):
-                a0 = sgn * 18.0
-                if visible(ctx, a0, 0.1):
-                    p0 = hd.point(a0, fig.fy(lay["nose_tip_f"] + 0.06 + df), 0.05)
-                    p1 = add3(p0, (sgn * 0.32 * hh, (-0.03 + 0.05 * k) * hh, 0.02 * hh))
-                    pt.line([ctx.p(p0), ctx.p(p1)], shade(ctx.skin, 0.5), FINE * 0.6, smooth=False)
-        for run in surface_line(ctx, hd, [(0.0, fig.fy(lay["nose_tip_f"] + 0.03)), (0.0, fig.fy(lay["mouth_f"] - 0.005))], out=0.1, thresh=0.25):
-            pt.line(run, shade(ctx.skin, 0.45), FINE)
-    elif kind in ("finch", "goose"):
+    elif kind == "finch":
         # The visible bill belongs only to the expression/viseme part;
         # a second closed bill would remain underneath an open one.
         if ctx.view.c <= -0.05:
             _beak(ctx, behind, open_=0.0)
-    elif kind in ("bird", "pigeon", "owl"):
+    elif kind == "pigeon":
         _beak(ctx, pt if ctx.view.c > -0.05 else behind, open_=0.0)
-    elif kind == "rabbit":
-        _rabbit_nose(ctx, pt)
-    elif kind == "ram":
-        _ram_nose(ctx, pt, behind)
-    elif kind == "sea_lion":
-        _sea_lion_nose(ctx, pt)
-    elif kind == "alligator":
-        _alligator_features(ctx, pt, behind)
-
-
-def _rabbit_nose(ctx: Ctx, pt: Paint) -> None:
-    """A small pink nose, the split lip down from it (a Y), two buck teeth
-    under the lip, and long whiskers from the pads."""
-    fig = ctx.fig
-    hd = fig.head
-    hh = fig.hh
-    lay = fig.face
-    tip = lay["nose_tip_f"]
-    c = hd.point(0.0, fig.fy(tip), 0.015 * hh)
-    tri = [add3(c, d) for d in ((-0.055 * hh, -0.028 * hh, 0.0), (0.055 * hh, -0.028 * hh, 0.0), (0.0, 0.032 * hh, 0.008 * hh))]
-    if visible(ctx, 0.0, 0.05):
-        pt.region([[ctx.p(q) for q in tri]], "#d98a94", outline=FINE * 0.6)
-    line = shade(ctx.skin, 0.45)
-    for run in surface_line(ctx, hd, [(0.0, fig.fy(tip + 0.025)), (0.0, fig.fy(tip + 0.07))], out=0.1, thresh=0.25):
-        pt.line(run, line, FINE)
-    # The split lip: from the Y's foot out and down to each side.
-    for sgn in (-1.0, 1.0):
-        pts = [(0.0, fig.fy(tip + 0.07)), (sgn * 6.0, fig.fy(tip + 0.09)), (sgn * 11.0, fig.fy(tip + 0.085))]
-        for run in surface_line(ctx, hd, pts, out=0.1, thresh=0.25):
-            pt.line(run, line, FINE)
-    # The buck teeth, under the lip.
-    if visible(ctx, 0.0, 0.15):
-        for sgn in (-1.0, 1.0):
-            a0, a1 = sgn * 0.4, sgn * 5.0
-            top = fig.fy(tip + 0.088)
-            q = [ctx.p(hd.point(a0, top, 0.08)), ctx.p(hd.point(a1, top, 0.08)), ctx.p(hd.point(a1, top + 0.06 * hh, 0.04)),
-                 ctx.p(hd.point(a0, top + 0.062 * hh, 0.04))]
-            pt.region([q], "#f6f2ea", outline=FINE * 0.55)
-    wcol = "#f2ece2" if luminance(ctx.skin) < 0.5 else shade(ctx.skin, 0.55)
-    for sgn in (-1.0, 1.0):
-        a0 = sgn * 15.0
-        if not visible(ctx, a0, 0.1):
-            continue
-        for k, dy in enumerate((-0.04, 0.0, 0.05)):
-            p0 = hd.point(a0, fig.fy(tip + 0.05 + 0.015 * k), 0.05)
-            p1 = add3(p0, (sgn * 0.34 * hh, dy * hh, -0.05 * hh))
-            pt.line([ctx.p(p0), ctx.p(p1)], wcol, FINE * 0.6, smooth=False)
-
-
-def _ram_nose(ctx: Ctx, pt: Paint, behind: Paint) -> None:
-    """Two slanted nostrils on the end of the muzzle, the groove down to the
-    mouth; a goat's beard under the chin (``head.beard``)."""
-    fig = ctx.fig
-    hd = fig.head
-    hh = fig.hh
-    lay = fig.face
-    tip = lay["nose_tip_f"]
-    dark = shade(ctx.skin, 0.6) if luminance(ctx.skin) > 0.3 else "#14100e"
-    for sgn in (-1.0, 1.0):
-        a = sgn * 11.0
-        if visible(ctx, a, 0.05):
-            p0 = ctx.p(hd.point(sgn * 4.0, fig.fy(tip + 0.005), 0.02))
-            p1 = ctx.p(hd.point(sgn * 15.0, fig.fy(tip - 0.03), 0.02))
-            pt.line([p0, p1], dark, FINE * 1.4, smooth=False)
-    for run in surface_line(ctx, hd, [(0.0, fig.fy(tip + 0.03)), (0.0, fig.fy(lay["mouth_f"] - 0.005))], out=0.1, thresh=0.25):
-        pt.line(run, shade(ctx.skin, 0.45), FINE)
-    beard = fig.spec.head.beard
-    if beard > 0.0 and ctx.view.c > -0.5:
-        # A tapering wedge, as deep as it is wide, so it reads in profile too.
-        base = hd.point(0.0, fig.fy(0.985), 0.0)
-        axis, droop = norm3((0.0, 1.0, 0.2)), (0.0, 0.0, -0.06 * hh)
-        wedge = [q for across in ((1.0, 0.0, 0.0), (0.0, 0.0, 1.0))
-                 for q in _leaf(base, axis, across, 0.32 * hh * beard, 0.1 * hh, n=7, droop=droop)]
-        col = mix(ctx.skin, ctx.hair, 0.6)
-        (pt if ctx.view.c > -0.3 else behind).region([hull(ctx.p(q) for q in wedge)], col, smooth=True)
 
 
 #: A horn's colour: pale keratin.
 HORN = "#d9c9a4"
 
 
-def _horns(ctx: Ctx) -> List[Tuple[bool, List[Tuple[List[Point], Point, Point]]]]:
-    """A ram's two horns as ``(near, segments)``; each segment is its outline
-    (a capsule) and the two ends of a ridge across it. A ``curl`` goes back
-    from the poll, down behind the ear and forward round it, turning out; a
-    ``swept`` goat's horn rises and sweeps back in an arc."""
-    fig = ctx.fig
-    h = fig.spec.head
-    size = h.horns
-    if size <= 0.0:
-        return []
-    hh = fig.hh
-    sk = fig.skull
-    cam = _toward_camera(ctx.view)
-    out = []
-    n = 22
-    for _n, _side, sgn in SIDES:
-        if h.horn_style == "curl":
-            # Far enough back that the curl frames the eye and does not cover it.
-            root = sk.point(sgn * 84.0, fig.fy(0.1), 0.0)
-            r0 = 0.19 * hh * size
-            up, back = (0.0, -1.0, 0.0), (0.0, 0.0, -1.0)
-            centre = add3(root, scale3(up, -r0))
-            path = []
-            for i in range(n + 1):
-                t = i / n
-                psi = 1.75 * math.pi * t
-                r = r0 * (1.0 - 0.45 * t)
-                q = add3(centre, add3(scale3(up, r * math.cos(psi)), scale3(back, r * math.sin(psi))))
-                path.append(add3(q, (sgn * (0.02 + 0.2 * t) * hh * size, 0.0, 0.0)))
-            radii = [0.075 * hh * size * (1.0 - 0.8 * (i / n)) + 0.008 * hh for i in range(n + 1)]
-        else:
-            root = sk.point(sgn * 34.0, fig.fy(0.08), 0.02 * fig.hh)
-            path = [add3(root, scale3((sgn * 0.08 * t, -0.42 * t + 0.08 * t * t, -0.08 * t - 0.36 * t * t), hh * size))
-                    for t in (i / n for i in range(n + 1))]
-            radii = [0.05 * hh * size * (1.0 - 0.85 * (i / n)) + 0.006 * hh for i in range(n + 1)]
-        segs = []
-        for i in range(n):
-            a, b = path[i], path[i + 1]
-            d = norm3(sub3(b, a))
-            w = cross3(d, cam)
-            w = norm3(w) if math.sqrt(sum(x * x for x in w)) > 1e-6 else (1.0, 0.0, 0.0)
-            pa, pb = ctx.p(a), ctx.p(b)
-            ra = math.dist(pa, ctx.p(add3(a, scale3(w, radii[i]))))
-            rb = math.dist(pb, ctx.p(add3(b, scale3(w, radii[i + 1]))))
-            ridge = (ctx.p(add3(a, scale3(w, radii[i] * 0.9))), ctx.p(add3(a, scale3(w, -radii[i] * 0.9))))
-            segs.append((capsule(pa, pb, ra, rb, 8), ridge[0], ridge[1]))
-        near = ctx.view.facing(sgn * 80.0) > -0.25
-        out.append((near, segs))
-    return out
-
-
-def _draw_horn(ctx: Ctx, pt: Paint, segs) -> None:
-    """A horn: its segments root to tip, ridged across."""
-    ridge = shade(HORN, 0.32)
-    for i, (poly, r0, r1) in enumerate(segs):
-        pt.region([poly], HORN if i % 2 == 0 else shade(HORN, 0.06), outline=FINE * 0.7)
-    for i, (_poly, r0, r1) in enumerate(segs):
-        if i % 2 == 1:
-            pt.line([r0, r1], ridge, FINE * 0.7, smooth=False)
-
-
-def _owl_disc(ctx: Ctx, pt: Paint) -> None:
-    """An owl's facial disc: two round dishes of pale feathers round its
-    eyes, rimmed dark (``head.disc``), meeting over the beak."""
-    fig = ctx.fig
-    if fig.species != "owl":
-        return
-    hh = fig.hh
-    lay = fig.face
-    ef, ea = lay["eye_f"], lay["eye_alpha"]
-    rim = 0.18 * lay.get("disc", 1.0)
-
-    def dish(scale: float) -> Callable[[float, float], float]:
-        def m(a: float, y: float) -> float:
-            f = (y - fig.crown) / hh
-            al = wrap180(a)
-            return max(1.0 - ((al - s_ * ea) / (36.0 * scale)) ** 2 - ((f - ef - 0.04) / (0.29 * scale)) ** 2 for s_ in (-1.0, 1.0))
-        return m
-
-    shell = fig.head.shell(0.02)
-    lo, hi = fig.fy(max(0.02, ef - 0.4)), fig.fy(min(1.0, ef + 0.46))
-    if rim > 0.0:
-        pt.flat(loft_region(ctx.view, shell, lo, hi, dish(1.0 + rim)), shade(ctx.skin, 0.4))
-    pt.flat(loft_region(ctx.view, shell, lo, hi, dish(1.0)), mix(ctx.skin, "#f4ece0", 0.55))
-
-
 def _plumage_marks(ctx: Ctx, pt: Paint) -> None:
-    """The feathers of an owl and a pigeon: rows of short curved marks, each
-    row between those of the row above. None is on the face."""
+    """The feathers of a pigeon: rows of short curved marks, each row between
+    those of the row above."""
     fig = ctx.fig
-    if fig.species not in ("owl", "pigeon"):
+    if fig.species != "pigeon":
         return
-    owl = fig.species == "owl"
     lay = fig.face
     col = mix(ctx.skin, shade(ctx.skin, 0.5), 0.75)
-    first, last, step = (0.12, 0.92, 0.135) if owl else (0.62, 0.98, 0.11)
+    first, last, step = 0.62, 0.98, 0.11
     for row in range(int((last - first) / step) + 1):
         f = first + row * step
-        n = 8 if f < 0.2 else 12
+        n = 12
         for k in range(n):
             a = wrap180((k + 0.5 * (row % 2)) * 360.0 / n)
-            if owl and abs(a) < 72.0 and lay["eye_f"] - 0.4 < f < lay["eye_f"] + 0.42:
-                continue
-            w = 7.0 if f < 0.2 else 6.0
+            w = 6.0
             pts = [(a - w, fig.fy(f - 0.02)), (a - 0.6 * w, fig.fy(f + 0.012)), (a, fig.fy(f + 0.026)),
                    (a + 0.6 * w, fig.fy(f + 0.012)), (a + w, fig.fy(f - 0.02))]
             for run in surface_line(ctx, fig.head, pts, out=0.03, thresh=0.3):
@@ -1560,43 +1258,14 @@ def _plumage_marks(ctx: Ctx, pt: Paint) -> None:
                     pt.line(run, col, FINE * 1.1)
 
 
-def _cheek_tufts(ctx: Ctx, pt: Paint) -> None:
-    """The fur at the corners of a cat's jaw: two points a side, under the head."""
-    fig = ctx.fig
-    if fig.species != "cat":
-        return
-    hh = fig.hh
-    k = 0.75 + 0.5 * fig.spec.head.cheek_fluff
-    for _n, _s, sgn in SIDES:
-        for f, length, down in ((0.6, 0.2, 0.35), (0.72, 0.2, 0.75)):
-            axis = norm3((sgn, down, -0.25))
-            across = norm3((-down * sgn, 1.0, 0.1))
-            base = add3(fig.head.point(sgn * 78.0, fig.fy(f), 0.0), scale3(axis, -0.08 * hh))
-            pt.region([hull(ctx.p(q) for q in _triangle(base, axis, across, length * hh * k, 0.19 * hh))], ctx.skin)
-
-
 def _face_paint(ctx: Ctx, pt: Paint) -> None:
     """White face paint over the front of the face, from under the hairline
     (on an animal, from over the brows) down to the chin; the ears and the
-    back of the head stay bare. On a snout (``layout["eye_alpha"]`` of an
-    alligator) only the face is painted: the top and the tip of the snout
-    down to the jaw line, and round each eye; the hide shows at the edges."""
+    back of the head stay bare."""
     fig = ctx.fig
     hh = fig.hh
     human = fig.species == "human"
     lay = fig.face
-    if lay["nose"] == "alligator":
-        ef, ea, tf, mf = lay["eye_f"], lay["eye_alpha"], lay["nose_tip_f"], lay["mouth_f"]
-
-        def snout(a: float, y: float) -> float:
-            f = (y - fig.crown) / hh
-            al = wrap180(a)
-            top = min(f - 0.3, mf + 0.005 - f, ((44.0 if f < tf + 0.02 else 28.0) - abs(al)) * 0.01)
-            eyes = max(1.0 - ((al - s_ * ea) / 21.0) ** 2 - ((f - ef - 0.01) / 0.085) ** 2 for s_ in (-1.0, 1.0)) * 0.05
-            return max(top, eyes)
-
-        pt.flat(loft_region(ctx.view, fig.head.shell(0.03), fig.fy(ef - 0.1), fig.fy(mf + 0.01), snout), PAINT)
-        return
     f0 = 0.17 if human else lay["brow_f"] - 0.07
     reach = 80.0 if human else 96.0
     # On an animal the paint stops at the jaw line: the pale underside of
@@ -1608,26 +1277,6 @@ def _face_paint(ctx: Ctx, pt: Paint) -> None:
         return min(f - f0, f1 - f, (reach - abs(wrap180(a))) * 0.01)
 
     pt.flat(loft_region(ctx.view, fig.head.shell(0.03), fig.fy(f0), fig.fy(f1), m), PAINT)
-
-
-def _raised(ctx: Ctx, pt: Paint, loft: Loft, alpha: float, y: float, ru: float, rv: float, height: float, color: str,
-            outline: Optional[float] = None) -> None:
-    """A small raised bump on a loft (a scute, a scale): an oval on the
-    surface and its top pushed out, as one hull."""
-    c = loft.point(alpha, y, 0.0)
-    ra = math.radians(alpha)
-    n = (math.sin(ra), 0.0, math.cos(ra))
-    t = (math.cos(ra), 0.0, -math.sin(ra))
-    base = ellipse3(c, t, (0.0, 1.0, 0.0), ru, rv, 10)
-    top = ellipse3(add3(c, scale3(n, height)), t, (0.0, 1.0, 0.0), 0.55 * ru, 0.55 * rv, 8)
-    if outline is None:
-        pt.flat([hull(ctx.p(q) for q in base + top)], color, smooth=True)
-    else:
-        pt.region([hull(ctx.p(q) for q in base + top)], color, outline=outline, smooth=True)
-
-
-def _pale(ctx: Ctx) -> bool:
-    return luminance(ctx.skin) > 0.75
 
 
 def _dome(ctx: Ctx, pt: Paint, behind: Paint, c: Vec3, r: Vec3, color: str, *, far: Optional[bool] = None) -> None:
@@ -1647,130 +1296,6 @@ def _dome(ctx: Ctx, pt: Paint, behind: Paint, c: Vec3, r: Vec3, color: str, *, f
     p.region([poly], color, smooth=True)
     top = [add3(c, (0.55 * r[0] * math.cos(a), -0.8 * r[1], 0.55 * r[2] * math.sin(a))) for a in (2 * math.pi * i / 10 for i in range(10))]
     p.flat([hull(ctx.p(q) for q in top)], mix(color, "#fffaf0", 0.18), smooth=True)
-
-
-def _raised(ctx: Ctx, pt: Paint, loft: Loft, alpha: float, y: float, ru: float, rv: float, height: float, color: str,
-            outline: Optional[float] = None, square: bool = False) -> None:
-    """A small raised bump on a loft (a scale), or with ``square`` a raised
-    square plate (a scute): its outline on the surface and its top pushed
-    out, as one hull."""
-    c = loft.point(alpha, y, 0.0)
-    ra = math.radians(alpha)
-    n = (math.sin(ra), 0.0, math.cos(ra))
-    t = (math.cos(ra), 0.0, -math.sin(ra))
-    if square:
-        ring = [(math.copysign(abs(math.cos(a)) ** 0.4, math.cos(a)), math.copysign(abs(math.sin(a)) ** 0.4, math.sin(a)))
-                for a in (2 * math.pi * i / 16 for i in range(16))]
-        base = [add3(c, add3(scale3(t, ru * x), (0.0, rv * y_, 0.0))) for x, y_ in ring]
-        top = [add3(add3(c, scale3(n, height)), add3(scale3(t, 0.7 * ru * x), (0.0, 0.7 * rv * y_, 0.0))) for x, y_ in ring]
-    else:
-        base = ellipse3(c, t, (0.0, 1.0, 0.0), ru, rv, 10)
-        top = ellipse3(add3(c, scale3(n, height)), t, (0.0, 1.0, 0.0), 0.55 * ru, 0.55 * rv, 8)
-    if outline is None:
-        pt.flat([hull(ctx.p(q) for q in base + top)], color, smooth=True)
-    else:
-        pt.region([hull(ctx.p(q) for q in base + top)], color, outline=outline, smooth=True)
-
-
-def _alligator_features(ctx: Ctx, pt: Paint, behind: Paint) -> None:
-    """The fixed marks of an alligator's head, drawn over its paint:
-
-    * the eye bumps: a dome over each eye that rises above the flat top of
-      the head (the eye and its lid ridge are drawn on it by the face);
-    * the nostril knob on the tip of the snout, with two nostrils;
-    * the edges of the snout's top and the outline of its tip, and a sparse
-      pattern of raised scales on its top;
-    * an ear slit behind each eye and a row of pits along the upper jaw;
-    * square scute plates in rows on the back of the head and the neck,
-      which stand out of the outline in a side view."""
-    fig = ctx.fig
-    hd = fig.head
-    hh = fig.hh
-    lay = fig.face
-    pale = _pale(ctx)
-    paint = painted(ctx)
-    dark = shade(ctx.skin, 0.55)
-    edge = mix(style().ink, dark, 0.35)
-    ef, ea, tf = lay["eye_f"], lay["eye_alpha"], lay["nose_tip_f"]
-
-    def line(pts, color, width, thresh=0.1) -> None:
-        for run in surface_line(ctx, hd, pts, out=0.04, thresh=thresh):
-            pt.line(run, color, width, smooth=True)
-
-    # The snout: its top's edges, its tip's outline, sparse scales on its top.
-    for sgn in (-1.0, 1.0):
-        line([(sgn * lerp(54.0, 50.0, i / 6.0), fig.fy(lerp(0.1, tf + 0.02, i / 6.0))) for i in range(7)], edge, FINE * 0.9)
-    line([(a, fig.fy(tf + 0.03 + 0.012 * (abs(a) / 50.0) ** 2)) for a in range(-50, 51, 5)], edge, FINE)
-    scale_col = shade(PAINT, 0.12) if paint else shade(ctx.skin, 0.12 if pale else 0.2)
-    for r, f in enumerate((0.1, 0.16, 0.22)):
-        for a in (-27.0, -9.0, 9.0, 27.0) if r % 2 == 0 else (-18.0, 0.0, 18.0):
-            if visible(ctx, a, 0.25):
-                _raised(ctx, pt, hd, a, fig.fy(f), 0.03 * hh, 0.024 * hh, 0.012 * hh, scale_col)
-    # The nostril knob on the tip, and its nostrils.
-    if ctx.view.c > -0.8:
-        k0 = add3(hd.point(0.0, fig.fy(tf - 0.04), 0.0), (0.0, -0.02 * hh, -0.2 * hh))
-        _dome(ctx, pt, behind, k0, (0.12 * hh, 0.06 * hh, 0.09 * hh), ctx.skin)
-        nostril = "#b8707a" if pale else "#141210"
-        if ctx.view.c > -0.3:
-            for sgn in (-1.0, 1.0):
-                c = add3(k0, (sgn * 0.045 * hh, -0.045 * hh, 0.02 * hh))
-                q = [ctx.p(add3(c, (0.028 * hh * math.cos(t), 0.0, 0.012 * hh * math.sin(t)))) for t in (2 * math.pi * i / 10 for i in range(10))]
-                pt.flat([hull(q)], nostril, smooth=True)
-    # The eye bumps, the far one first.
-    for sgn in sorted((-1.0, 1.0), key=lambda s: ctx.view.depth(_gator_bump(fig, s))):
-        _dome(ctx, pt, behind, _gator_bump(fig, sgn), scale3(GATOR_BUMP, hh), ctx.skin, far=gator_far(ctx, sgn))
-    for sgn in (-1.0, 1.0):
-        a0 = sgn * (ea + 34.0)
-        line([(a0, fig.fy(ef + 0.06)), (a0 + sgn * 5.0, fig.fy(ef + 0.09)), (a0 + sgn * 12.0, fig.fy(ef + 0.1))], dark, FINE * 1.1, thresh=0.15)
-    pit = shade(ctx.skin, 0.25 if pale else 0.35)
-    for sgn in (-1.0, 1.0):
-        for a in (16.0, 30.0, 44.0, 60.0, 74.0):
-            if visible(ctx, sgn * a, 0.2):
-                pt.dot(ctx.p(hd.point(sgn * a, fig.fy(lay["mouth_f"] - 0.09), 0.04)), 0.012 * hh, pit)
-    # Square scute plates in rows on the back of the head and the neck.
-    scute = shade(ctx.skin, 0.1)
-    rows = {"two": (-162.0, 162.0), "four": (-170.0, -152.0, 152.0, 170.0), "none": ()}[fig.spec.head.scute_rows]
-    for al in rows:
-        if ctx.view.facing(al) < -0.35:
-            continue
-        for f in (0.22, 0.42, 0.62, 0.82):
-            _raised(ctx, pt, hd, al, fig.fy(f), 0.05 * hh, 0.06 * hh, 0.03 * hh, scute, FINE * 0.55, square=True)
-        _raised(ctx, pt, fig.neck, al, fig.chin + 0.12 * hh, 0.045 * hh, 0.055 * hh, 0.025 * hh, scute, FINE * 0.55, square=True)
-
-
-def _sea_lion_nose(ctx: Ctx, pt: Paint) -> None:
-    """A small dark nose pad at the muzzle's tip with two slit nostrils, the
-    split down to the mouth, and long whiskers fanned back from the pads."""
-    fig = ctx.fig
-    hd = fig.head
-    hh = fig.hh
-    lay = fig.face
-    tip = lay["nose_tip_f"]
-    c = hd.point(0.0, fig.fy(tip + 0.03), 0.01 * hh)
-    pad = [add3(c, (0.06 * hh * math.cos(t) * math.cos(u), 0.04 * hh * math.sin(u), 0.035 * hh * math.sin(t) * math.cos(u)))
-           for t in (2 * math.pi * i / 10 for i in range(10)) for u in (math.radians(d) for d in (-70, -30, 0, 30, 70))]
-    if ctx.view.depth(c) > -0.05 * hh or abs(ctx.view.s) > 0.5:
-        pt.region([hull(ctx.p(q) for q in pad)], "#2c2422", smooth=True)
-        for sgn in (-1.0, 1.0):
-            if ctx.view.facing(sgn * 12.0) > 0.0:
-                a = add3(c, (sgn * 0.014 * hh, -0.006 * hh, 0.036 * hh))
-                b = add3(c, (sgn * 0.042 * hh, 0.012 * hh, 0.026 * hh))
-                pt.line([ctx.p(a), ctx.p(b)], "#0e0a0a", FINE * 1.1, smooth=False)
-    dark = shade(ctx.skin, 0.45)
-    for run in surface_line(ctx, hd, [(0.0, fig.fy(tip + 0.08)), (0.0, fig.fy(lay["mouth_f"] - 0.01))], out=0.1, thresh=0.25):
-        pt.line(run, dark, FINE)
-    # Whiskers: pale on a dark coat, dark on a pale one.
-    wcol = "#efe7d8" if luminance(ctx.skin) < 0.5 else shade(ctx.skin, 0.5)
-    for sgn in (-1.0, 1.0):
-        a0 = sgn * 20.0
-        reach = fig.spec.head.whiskers
-        if not visible(ctx, a0, 0.1):
-            continue
-        for k, (df, dy) in enumerate(((0.0, -0.03), (0.035, 0.03), (0.07, 0.09), (0.1, 0.15))):
-            p0 = hd.point(a0 + sgn * 4.0 * k, fig.fy(tip + 0.08 + df), 0.04)
-            mid = add3(p0, scale3((sgn * 0.17 * hh, dy * 0.5 * hh, -0.03 * hh), reach))
-            p1 = add3(p0, scale3((sgn * 0.3 * hh, (dy + 0.04) * hh, -0.09 * hh), reach))
-            pt.line([ctx.p(p0), ctx.p(mid), ctx.p(p1)], wcol, FINE * 0.7)
 
 
 def _shaped_bill(ctx: Ctx, pt: Paint, open_: float, *, expression: Optional[Expression] = None) -> None:
@@ -1890,7 +1415,7 @@ def _beak(ctx: Ctx, pt: Paint, open_: float) -> None:
     by ``beak_droop``; a ``cere`` (a pigeon's) is the white puff over its
     base."""
     fig = ctx.fig
-    if fig.species in ("finch", "goose"):
+    if fig.species == "finch":
         _shaped_bill(ctx, pt, open_)
         return
     hd = fig.head
@@ -1949,8 +1474,7 @@ def hair_thickness(fig: Figure, style: Optional[str] = None) -> float:
         # A wig: as thick on any head.
         return 0.05 * hh
     if fig.species != "human":
-        return {"horse": 0.04, "dog": 0.0, "cat": 0.04, "bird": 0.05, "pigeon": 0.0, "goose": 0.0, "sea_lion": 0.0, "alligator": 0.0,
-                "finch": 0.0, "rabbit": 0.03, "bear": 0.035, "ram": 0.06, "owl": 0.0, "nautilus": 0.0, "elephant": 0.0, "cephalopod": 0.0, "tortoise": 0.0, "walrus": 0.0}[fig.species] * hh
+        return {"horse": 0.04, "dog": 0.0, "pigeon": 0.0, "finch": 0.0, "elephant": 0.0, "cephalopod": 0.0, "tortoise": 0.0, "walrus": 0.0}[fig.species] * hh
     if face_construction(fig.spec) == "smooth":
         if st in ("bun", "ponytail", "braid") and fig.spec.hair.crown_volume:
             return (.025 + .085*fig.spec.hair.crown_volume)*hh
@@ -2027,10 +1551,7 @@ def _hair_margin(fig: Figure, st: str) -> Callable[[float, float], float]:
             return max(forelock, ridge)
 
         return m
-    if fig.species == "ram":
-        # The wool of the poll: a cap over the crown, between the horns.
-        return lambda alpha, y: 0.2 - (y - fig.crown) / fig.hh - 0.06 * (abs(wrap180(alpha)) / 180.0) + 0.02 * math.cos(math.radians(alpha * 9.0))
-    if fig.species in ("dog", "cat", "rabbit", "bear"):
+    if fig.species == "dog":
         return lambda alpha, y: 0.1 - (y - fig.crown) / fig.hh + 0.02 * math.cos(math.radians(alpha * 7.0))
     knots = _HAIRLINES.get(st, _SHORT)
     if fig.spec.body.age > 0.6 and st not in ("bob", "long", "pixie"):
@@ -2069,20 +1590,11 @@ def hair_parts(ctx: Ctx, style: str, feature: str) -> List[Part]:
         if style == "buzz":
             col = mix(ctx.hair, ctx.skin, 0.4)
         hairdesign.paint(ctx, pt, style, hair_thickness(fig, style), col, far=far)
-    elif fig.species == "bird":
-        _crest(ctx, pt, col)
     else:
         loft = _hair_loft(fig, style)
         m = _hair_margin(fig, style)
         if style == "buzz" and fig.species == "human":
             col = mix(ctx.hair, ctx.skin, 0.4)
-        elif fig.species in ("rabbit", "bear"):
-            # A crown tuft of the coat itself, only tinged by the hair
-            # colour: a contrasting cap on fur reads as a toupee.
-            col = mix(ctx.skin, ctx.hair, 0.25)
-        elif fig.species == "ram":
-            # The wool of the poll, pale whatever the face.
-            col = mix("#ece3cf", ctx.hair, 0.2)
         polys = loft_region(ctx.view, loft, loft.top, loft.bottom, m, step=0.4)
         if polys:
             pt.region(polys, col)
@@ -2311,45 +1823,6 @@ def _nihongami_parts(ctx: Ctx, feature: str) -> List[Part]:
     return [Part("hair", "head", 52.0, pt.els, "Hair", feature=feature)] if pt.els else []
 
 
-def _crest(ctx: Ctx, pt: Paint, col: str) -> None:
-    """A bird's crest (``spec.CRESTS``), its feathers ``head.crest_size`` long."""
-    fig = ctx.fig
-    hh = fig.hh
-    sk = fig.skull
-    kind, size = fig.spec.head.crest, fig.spec.head.crest_size
-    if kind == "none":
-        return
-    w = 0.025 * hh  # a feather's half width side to side, so it reads from the front
-    if kind == "fan":
-        # Five feathers standing up from the crown and opening from the brow
-        # back to the nape, broad in profile and narrow from the front.
-        for i, ang in enumerate((-8.0, 18.0, 44.0, 70.0, 96.0)):
-            ln = (0.34 - 0.03 * abs(i - 1)) * size
-            base = sk.point(0.0, fig.fy(0.05 + 0.025 * i), 0.0)
-            r = math.radians(ang)
-            tip = add3(base, (0.0, -ln * hh * math.cos(r), -ln * hh * math.sin(r)))
-            quad = [add3(base, (-w, 0.0, 0.0)), add3(base, (w, 0.0, 0.0)), add3(base, (0.0, 0.0, -0.08 * hh)), tip]
-            pt.region([hull(ctx.p(q) for q in quad)], shade(col, 0.05 * abs(i - 1)), smooth=True)
-        return
-    if kind == "swept":
-        # One long point raked back off the crown, a shorter one under it.
-        for i, ln in enumerate((0.46, 0.3)):
-            ln *= size
-            base = sk.point(0.0, fig.fy(0.05 + 0.07 * i), 0.0)
-            tip = add3(base, (0.0, -ln * hh * 0.55, -ln * hh * 0.95))
-            quad = [add3(base, (-w, 0.0, 0.0)), add3(base, (w, 0.0, 0.0)), add3(base, (0.0, 0.04 * hh, -0.14 * hh)), tip]
-            pt.region([hull(ctx.p(q) for q in quad)], col if i == 0 else shade(col, 0.12), smooth=True)
-        return
-    for i, (a_off, ln) in enumerate(((0.0, 0.3), (-12.0, 0.24), (12.0, 0.24))):
-        if size != 1.0:
-            ln *= size
-        base = sk.point(a_off, fig.fy(0.06 + 0.05 * i), 0.0)
-        tip = add3(base, (0.0, -ln * hh * 0.7, -ln * hh * 0.75))
-        side = add3(base, (0.0, 0.0, -0.1 * hh))
-        tri = [base, add3(base, (0.03 * hh, 0.0, 0.03 * hh)), tip, side]
-        pt.region([hull(ctx.p(q) for q in tri)], col if i == 0 else shade(col, 0.12), smooth=True)
-
-
 def _mane_parts(ctx: Ctx, feature: str) -> List[Part]:
     """A horse's mane: a ridge of hair along the back of the neck, from
     behind the ears to the shoulders. The part above the head's carried
@@ -2553,49 +2026,10 @@ def facial_hair_parts(ctx: Ctx) -> List[Part]:
     return [Part("face_beard", "head", 54.5, pt.els, "Facial Hair", feature=f"facial_hair:{kind}")]
 
 
-#: An alligator's eye bump: its radii (parts of ``hh``), and the direction
-#: its eye looks (forward, out to the side and up).
-GATOR_BUMP = (0.12, 0.1, 0.14)
-GATOR_LOOK = (0.5, -0.45, 0.75)
-
-
 def _toward_camera(view: View) -> Vec3:
     """The unit direction from the figure to the camera (with its pitch)."""
     cp = math.sqrt(max(0.0, 1.0 - view.sp * view.sp))
     return (-view.s * cp, -view.sp, view.c * cp)
-
-
-def _gator_bump(fig: Figure, sgn: float) -> Vec3:
-    """The centre of the alligator's eye bump on side ``sgn``."""
-    hh, lay = fig.hh, fig.face
-    e = fig.head.point(sgn * lay["eye_alpha"], fig.fy(lay["eye_f"]), 0.0)
-    return add3(e, (-sgn * 0.02 * hh, -0.03 * hh, -0.05 * hh))
-
-
-def gator_far(ctx: Ctx, sgn: float) -> bool:
-    """Whether the alligator's eye bump on side ``sgn`` is on the far side of
-    the head's midline: it and its eye then go under the head, and only
-    what rises above the head's outline shows."""
-    return ctx.fig.species == "alligator" and -_gator_bump(ctx.fig, sgn)[0] * ctx.view.s < -0.03 * ctx.fig.hh
-
-
-def _eye_frame(fig: Figure, g: Dict[str, object]):
-    """An alligator's eye is on the outer face of its eye bump, not on the
-    head's ring (that ring goes round the long snout and would pull the eye
-    along it). Returns the eye's centre, its forward and down directions on
-    the bump, its normal, and the length of one degree of ``alpha``."""
-    sgn = 1.0 if g["alpha"] > 0 else -1.0
-    hh = fig.hh
-    n = norm3((sgn * GATOR_LOOK[0], GATOR_LOOK[1], GATOR_LOOK[2]))
-    r = scale3(GATOR_BUMP, hh)
-    s = 1.0 / math.sqrt(sum((n[i] / r[i]) ** 2 for i in range(3)))
-    centre = add3(_gator_bump(fig, sgn), scale3(n, s))
-    fwd = norm3((-sgn * n[2], 0.0, sgn * n[0]))
-    down = norm3(cross3(n, fwd))
-    if down[1] < 0.0:
-        down = scale3(down, -1.0)
-    half = abs(g["inner"][0] - g["outer"][0]) / 2.0
-    return centre, fwd, down, n, (g["ew"] / 2.0) / max(1e-6, half)
 
 
 def _facial_surface_angle(fig: Figure, a: float, y: float) -> float:
@@ -2617,17 +2051,9 @@ def _facial_surface_angle(fig: Figure, a: float, y: float) -> float:
 def _eye_point(fig: Figure, g: Dict[str, object], a: float, y: float, out: float = 0.0) -> Vec3:
     """The point of eye ``g`` at (``a``, ``y``) pushed ``out`` along its
     normal: on the head's surface, or on an alligator's eye bump."""
-    if fig.species != "alligator":
-        if _anatomical(fig):
-            a = _facial_surface_angle(fig, a, y)
-        return fig.head.point(a, y, out)
-    centre, fwd, down, n, k = _eye_frame(fig, g)
-    sgn = 1.0 if g["alpha"] > 0 else -1.0
-    c = _gator_bump(fig, sgn)
-    r = scale3(GATOR_BUMP, fig.hh)
-    reach = math.sqrt(sum((centre[i] - c[i]) ** 2 for i in range(3)))
-    d = norm3(add3(add3(n, scale3(fwd, -sgn * (a - g["alpha"]) * k / reach)), scale3(down, (y - g["y"]) / reach)))
-    return add3(c, scale3(d, 1.0 / math.sqrt(sum((d[i] / r[i]) ** 2 for i in range(3))) + out))
+    if _anatomical(fig):
+        a = _facial_surface_angle(fig, a, y)
+    return fig.head.point(a, y, out)
 
 
 def _ocular_frame(fig: Figure, g: Dict[str, object]):
@@ -2742,47 +2168,18 @@ def _curved_eyes(ctx: Ctx) -> bool:
             face_construction(ctx.fig.spec) == 'smooth' and not painted(ctx))
 
 
-def _wrapped(ctx: Ctx, g: Dict[str, object], q: Vec3) -> Vec3:
-    """``q`` on an alligator's eye bump, moved onto the bump's rim (as the
-    camera sees it) when it is on the side turned away: the eye wraps round
-    the bump and is cut by its outline."""
-    if ctx.fig.species != "alligator":
-        return q
-    sgn = 1.0 if g["alpha"] > 0 else -1.0
-    c = _gator_bump(ctx.fig, sgn)
-    r = scale3(GATOR_BUMP, ctx.fig.hh)
-    d = sub3(q, c)
-    w = _toward_camera(ctx.view)
-    toward = sum(d[i] * w[i] for i in range(3))
-    if toward >= 0.0:
-        return q
-    d = norm3(sub3(d, scale3(w, toward)))
-    return add3(c, scale3(d, 1.0 / math.sqrt(sum((d[i] / r[i]) ** 2 for i in range(3)))))
-
-
 def _eye_shown(ctx: Ctx, g: Dict[str, object], thresh: float) -> bool:
     """Whether eye ``g`` faces the camera enough to draw. An alligator's eye
     is on a bump and shows a sliver until it is well past the bump's rim."""
-    if ctx.fig.species != "alligator":
-        return visible(ctx, _facial_surface_angle(ctx.fig, g["alpha"], g["y"]) if _anatomical(ctx.fig) else g["alpha"], thresh)
-    n = _eye_frame(ctx.fig, g)[3]
-    return sum(n[i] * w for i, w in enumerate(_toward_camera(ctx.view))) > 0.0
-
-
-def _eye_normal(fig: Figure, g: Dict[str, object]) -> Vec3:
-    return (0.0, 0.0, 1.0) if fig.species != "alligator" else _eye_frame(fig, g)[3]
+    return visible(ctx, _facial_surface_angle(ctx.fig, g["alpha"], g["y"]) if _anatomical(ctx.fig) else g["alpha"], thresh)
 
 
 def _eye_runs(ctx: Ctx, g: Dict[str, object], pts: Sequence[Tuple[float, float]], out: float, thresh: float) -> List[List[Point]]:
     """``surface_line`` for marks at the eye (brows, lid paint): an
     alligator's go on its eye bump."""
-    if ctx.fig.species != "alligator":
-        if _anatomical(ctx.fig):
-            pts = [(_facial_surface_angle(ctx.fig, a, y), y) for a,y in pts]
-        return surface_line(ctx, ctx.fig.head, pts, out=out, thresh=thresh)
-    if not _eye_shown(ctx, g, thresh):
-        return []
-    return [[ctx.p(_wrapped(ctx, g, _eye_point(ctx.fig, g, a, y, out))) for a, y in pts]]
+    if _anatomical(ctx.fig):
+        pts = [(_facial_surface_angle(ctx.fig, a, y), y) for a,y in pts]
+    return surface_line(ctx, ctx.fig.head, pts, out=out, thresh=thresh)
 
 
 # ---- the face's parts --------------------------------------------------------------------------
@@ -2792,9 +2189,7 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression, *, finch_globe: bool =
     s = fig.spec.face
     hh = fig.hh
     lay = fig.face
-    shape = s.eye_shape if fig.species == "human" else {"horse": "almond", "dog": "round", "cat": "almond", "bird": "round", "pigeon": "round", "goose": "hooded",
-                                                                "sea_lion": "round", "alligator": "almond", "finch": "round", "rabbit": "round",
-                                                                "bear": "round", "ram": "almond", "owl": "round", "nautilus": "round", "elephant": "almond", "cephalopod": "almond", "tortoise": "almond", "walrus": "round"}[fig.species]
+    shape = s.eye_shape if fig.species == "human" else {"horse": "almond", "dog": "round", "pigeon": "round", "finch": "round", "elephant": "almond", "cephalopod": "almond", "tortoise": "almond", "walrus": "round"}[fig.species]
     ratio = {"almond": 0.42, "round": 0.56, "narrow": 0.3, "hooded": 0.36, "downturned": 0.42, "upturned": 0.42}[shape]
     if fig.species == "human":
         ratio *= family_of(fig.spec).face.eye_open * s.eye_opening
@@ -2814,8 +2209,6 @@ def _eye_geometry(fig: Figure, sgn: float, e: Expression, *, finch_globe: bool =
         d = min(d, abs(ac)*.65)
         ew = 2.*r*math.radians(d)
     tilt = {"downturned": 0.22, "upturned": -0.22}.get(shape, -0.04) * eh
-    if fig.species in ("cat", "alligator"):
-        tilt = -0.25 * eh
     top_lift = eh * (0.5 if shape != "round" else 0.52)
     bot = eh * (0.42 if shape != "round" else 0.5)
     if _anatomical(fig):
@@ -3093,7 +2486,7 @@ def _eye_shapes(ctx: Ctx, g: Dict[str, object]) -> Optional[Dict[str, List[Point
         # A large outlined far eye is pressed inside the head's outline.
         lim = 78.0
         g = dict(g, **{k: (max(-lim, min(lim, wrap180(g[k][0] + ctx.view.yaw))) - ctx.view.yaw, g[k][1]) for k in ("inner", "outer", "top", "bottom")})
-    P = {k: ctx.p(_wrapped(ctx, g, _eye_point(ctx.fig, g, *g[k], 0.06))) for k in ("inner", "outer", "top", "bottom")}
+    P = {k: ctx.p(_eye_point(ctx.fig, g, *g[k], 0.06)) for k in ("inner", "outer", "top", "bottom")}
     if "eye_open" in ctx.fig.face and g["shape"] == "round":
         # An open round eye is an oval through the four points, not a lozenge.
         def lid(a: Point, m: Point, b: Point) -> List[Point]:
@@ -3381,11 +2774,11 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
         pt.flat([eye], "#f4f4f4" if fig.spec.family == "void" else "#f4efe6")
         eh = g["eh"]
         c3 = add3(_eye_point(fig, g, *g["center"], 0.06),
-                  scale3(_eye_normal(fig, g), 0.035 * eh if _anatomical(fig) else 0.3 * eh + 0.15))
+                  scale3((0.0, 0.0, 1.0), 0.035 * eh if _anatomical(fig) else 0.3 * eh + 0.15))
         cx, cy = ctx.p(c3)
         iris_frac = fig.face["iris"]
         ry = eh * (iris_frac if g["shape"] != "narrow" else min(0.62, iris_frac + 0.12))
-        turn = ctx.view.c if fig.species != "alligator" else ctx.view.facing(g["alpha"])
+        turn = ctx.view.c
         rx = ry * max(0.38, abs(turn) ** 0.8)
         if _anatomical(fig):
             # Measure the iris on the same frontal landmark surface as the lids.
@@ -3408,12 +2801,7 @@ def _draw_eye(ctx: Ctx, pt: Paint, g: Dict[str, object], e: Expression) -> None:
         clip = hull(eye)
         cut = clip_convex(iris, clip)
         if len(cut) >= 3:
-            eye_col = fig.spec.palette.eyes if fig.species == "human" else {"horse": "#3a261c", "dog": "#4a2e1e", "cat": "#9aa83a",
-                                                                             "bird": "#2a2020", "pigeon": "#d8681f", "goose": "#302821", "sea_lion": "#1e1612",
-                                                                             "finch": "#1a1312", "rabbit": "#2a1a14", "bear": "#2e1e14",
-                                                                             "ram": "#c8962c", "owl": "#f0a81e", "nautilus": "#533b2b", "elephant": "#9c723d", "cephalopod": "#d2a24e", "tortoise": "#bd964e", "walrus": "#262439",
-                                                                             "alligator": "#c4405a" if luminance(ctx.skin) > 0.75 else
-                                                                             "#b39a3c"}[fig.species]
+            eye_col = fig.spec.palette.eyes if fig.species == "human" else {"horse": "#3a261c", "dog": "#4a2e1e", "pigeon": "#d8681f", "finch": "#1a1312", "elephant": "#9c723d", "cephalopod": "#d2a24e", "tortoise": "#bd964e", "walrus": "#262439"}[fig.species]
             if fig.species == "human" and family_of(fig.spec).face.pupil == "dot":
                 # A dark pupil with the iris' colour in it, and a catch-light.
                 pt.flat([cut], mix(eye_col, "#1a1412", 0.6))
@@ -4180,10 +3568,10 @@ def _mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
     fig = ctx.fig
     hd = fig.head
     kind = fig.face["nose"]
-    if kind in ("bird", "pigeon", "finch", "owl", "goose"):
+    if kind in ("pigeon", "finch"):
         # From behind, the beak is the fixed one drawn under the head.
         if ctx.view.c > -0.05:
-            if kind in ("finch", "goose"):
+            if kind == "finch":
                 _shaped_bill(ctx, pt, e.open, expression=e)
             else:
                 _beak(ctx, pt, e.open)
@@ -4196,14 +3584,6 @@ def _mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
         from .elephant import mouth_paint
 
         mouth_paint(ctx, pt, e)
-        return
-    if kind == "nautilus":
-        from .nautilus import mouth_paint
-
-        mouth_paint(ctx, pt, e)
-        return
-    if kind == "alligator":
-        _alligator_mouth(ctx, pt, e)
         return
     lips = fig.spec.face.makeup == "geisha" and fig.species == "human"
     if fig.species == 'human' and face_construction(fig.spec) == 'smooth' and not lips:
@@ -4297,98 +3677,10 @@ def _painted_lips(ctx: Ctx, pt: Paint, e: Expression) -> None:
         pt.flat([poly], PAINT_RED, smooth=True)
 
 
-def _jaw_line(fig: Figure, e: Expression, lower: bool) -> List[Tuple[float, float]]:
-    """An alligator's jaw line along the snout (or, with ``lower``, the lower
-    jaw's edge when the mouth is open), as (alpha, y): it runs back from the
-    tip along each side, waves a little, and turns up at the corner behind
-    (a smile turns it up more). The jaw opens on a hinge at the back, so an
-    open mouth is widest at the tip."""
-    lay = fig.face
-    hh = fig.hh
-    mw = lay["mouth_alpha"] * (1.0 + 0.4 * e.wide)
-    ym = fig.fy(lay["mouth_f"])
-    wave = lay.get("mouth_wave", 0.0)
-    out = []
-    for i in range(49):
-        t = lerp(-1.0, 1.0, i / 48.0)
-        u = abs(t)
-        # Down over the big front teeth, up, down again, then up at the back
-        # into the corner of the mouth.
-        y = ym + wave * hh * (gauss(u, 0.2, 0.09) - 0.8 * gauss(u, 0.4, 0.08) + 0.7 * gauss(u, 0.6, 0.1))
-        # The smile: the line curls up behind and under the eye.
-        y -= (0.22 + 0.05 * e.smile) * hh * smoothstep(0.7, 1.0, u) ** 1.4
-        y -= 0.02 * e.skew * hh * smoothstep(0.6, 1.0, max(0.0, t))
-        if lower:
-            y += 0.12 * e.open * hh * (1.0 - u) ** 0.85
-        out.append((t * mw, y))
-    return out
-
-
-def _alligator_mouth(ctx: Ctx, pt: Paint, e: Expression) -> None:
-    """The jaw line and the teeth. Shut, the upper teeth show along the jaw
-    line (the lower ones fit inside the upper jaw); open, the mouth is a
-    wedge from the hinge with teeth on both edges. Face paint puts red on the
-    front of the jaw line."""
-    fig = ctx.fig
-    hd = fig.head
-    hh = fig.hh
-    full_up, full_lo = _jaw_line(fig, e, False), _jaw_line(fig, e, True)
-    up = [q for q in full_up if ctx.view.facing(q[0]) > 0.04]
-    lo = [q for q in full_lo if ctx.view.facing(q[0]) > 0.04]
-    if len(up) < 2:
-        return
-    # Seen from behind, only the corners show: draw each visible stretch
-    # on its own, never a line across the back of the head.
-    runs: List[List[Tuple[float, float]]] = [[]]
-    for q in full_up:
-        if ctx.view.facing(q[0]) > 0.04:
-            runs[-1].append(q)
-        elif runs[-1]:
-            runs.append([])
-    runs = [r for r in runs if len(r) >= 2]
-    out = 0.06
-    tooth = "#efe8d2"
-    is_open = e.open > 0.06
-
-    def teeth(line: List[Tuple[float, float]], down: float) -> None:
-        # Small cones along the line, every other sample, pointing ``down``
-        # (+1) or up (-1); none in the corners.
-        for i in range(1, len(line) - 1, 1):
-            a, y = line[i]
-            if i % 2 or abs(a) > 0.72 * fig.face["mouth_alpha"] or not visible(ctx, a, 0.12):
-                continue
-            ln = (0.13 if i % 4 == 2 else 0.1) * hh * (1.0 - 0.3 * abs(a) / fig.face["mouth_alpha"])
-            da = 2.8
-            tri = [ctx.p(hd.point(a - da, y, out)), ctx.p(hd.point(a + da, y, out)), ctx.p(hd.point(a, y + down * ln, out + 0.004 * hh))]
-            pt.region([tri], tooth, outline=FINE * 0.45)
-
-    if is_open and len(runs) == 1:
-        poly = [ctx.p(hd.point(a, y, out)) for a, y in up] + [ctx.p(hd.point(a, y, out * 0.5)) for a, y in reversed(lo)]
-        pt.region([poly], "#c46a72" if _pale(ctx) else "#4a2422", outline=0.22, smooth=True)
-        tongue = [ctx.p(hd.point(a * 0.7, y - 0.018 * hh, out * 0.5)) for a, y in lo if abs(a) < 0.6 * fig.face["mouth_alpha"]]
-        if len(tongue) >= 2 and e.open > 0.3:
-            pt.line(tongue, "#b8746a", 0.03 * hh, smooth=True, fixed=True)
-        teeth(lo, -1.0)
-    # The dark line of the closed jaw, wide enough that the white teeth
-    # read against it at game scale (on a white hide too).
-    gum = mix(style().ink, shade(ctx.skin, 0.5), 0.2)
-    for r in runs:
-        pt.line([ctx.p(hd.point(a, y, out)) for a, y in r], gum, max(0.6, 0.07 * hh))
-    teeth(up, 1.0)
-    if fig.spec.face.makeup == "geisha":
-        # Red on the front of the jaw line, like painted lips.
-        for edge in ((up, lo) if is_open else (up,)):
-            front = [ctx.p(hd.point(a, y, out + 0.01)) for a, y in edge if abs(a) < 0.3 * fig.face["mouth_alpha"]]
-            if len(front) >= 2:
-                pt.line(front, PAINT_RED, 0.022 * hh, smooth=True)
-
-
 def _eye_corners(ctx: Ctx, pt: Paint, eyes: Dict[float, Dict[str, object]]) -> None:
     """Face paint's red at the outer corner of each eye (mejiri)."""
     fig = ctx.fig
     for sgn, g in eyes.items():
-        if gator_far(ctx, sgn):
-            continue
         o = g["outer"]
         pts = [(o[0] - sgn * 1.5, o[1] - 0.2 * g["eh"]), (o[0] + sgn * 3.0, o[1] - 0.45 * g["eh"]), (o[0] + sgn * 7.0, o[1] - 0.5 * g["eh"])]
         for run in _eye_runs(ctx, g, pts, 0.07, 0.2):
@@ -4411,9 +3703,6 @@ def face_parts(ctx: Ctx) -> List[Part]:
     if fig.species == "cephalopod":
         from .cephalopod import face_parts as cephalopod_face_parts
         return cephalopod_face_parts(ctx, expressions)
-    if fig.species == "nautilus":
-        from .nautilus import face_parts as nautilus_face_parts
-        return nautilus_face_parts(ctx, expressions)
     fixed = ctx.new()
     neutral_eyes = {sgn: _eye_geometry(fig, sgn, expressions["neutral"]) for _n, _s, sgn in SIDES}
     _age_lines(ctx, fixed, neutral_eyes)
@@ -4434,24 +3723,15 @@ def face_parts(ctx: Ctx) -> List[Part]:
         out.append(Part("face_lines", "head", 54.0, fixed.els, "Face Lines"))
     for name, e in expressions.items():
         eyes, brows = ctx.new(), ctx.new()
-        # An eye on the far side of an alligator's head is under the head
-        # (with its bump); it shares the expression's channel.
-        eyes_far, brows_far = ctx.new(), ctx.new()
         for _n, _s, sgn in SIDES:
             g = _eye_geometry(fig, sgn, e)
-            far = gator_far(ctx, sgn)
-            _draw_eye(ctx, eyes_far if far else eyes, g, e)
-            _brow(ctx, brows_far if far else brows, g, sgn, e)
+            _draw_eye(ctx, eyes, g, e)
+            _brow(ctx, brows, g, sgn, e)
         default = 1 if name == "neutral" else 0
         if eyes.els:
             out.append(Part(eyes_part(name), "head", 54.2, eyes.els, f"Eyes - {name}", eyes_part(name) + "_vis", default))
         if brows.els:
             out.append(Part(brows_part(name), "head", 54.3, brows.els, f"Brows - {name}", brows_part(name) + "_vis", default))
-        if eyes_far.els:
-            out.append(Part(eyes_part(name) + "_far", "head", 49.6, eyes_far.els, f"Eyes - {name} (far)", eyes_part(name) + "_vis", default))
-        if brows_far.els:
-            out.append(Part(brows_part(name) + "_far", "head", 49.7, brows_far.els, f"Brows - {name} (far)", brows_part(name) + "_vis",
-                            default))
     articulated = _articulated_face(ctx) and "neutral_head_elements" in ctx.extra
     variants = {}
     for name in TALKING:
@@ -4484,15 +3764,15 @@ def face_parts(ctx: Ctx) -> List[Part]:
             if mouth.els:
                 default = 1 if (name, vis) == ("neutral", "rest") else 0
                 z = (27.0 if fig.species == "elephant" and ctx.view.c < -.15 else
-                     49.4 if fig.species == "nautilus" and ctx.view.c < -.25 else 54.6)
+                     54.6)
                 out.append(Part(mouth_part(name, vis), "head", z, mouth.els, f"Mouth - {name} {vis}", mouth_part(name, vis) + "_vis", default))
-    blink, blink_far, crossed = ctx.new(), ctx.new(), ctx.new()
+    blink, crossed = ctx.new(), ctx.new()
     for _n, _s, sgn in SIDES:
         g = _eye_geometry(fig, sgn, expressions["neutral"])
         sh = _eye_shapes(ctx, g)
         if sh is None:
             continue
-        b = blink_far if gator_far(ctx, sgn) else blink
+        b = blink
         lid = [(x, y - 0.06 * g["eh"]) for x, y in sh["top"]] + [(x, y + 0.06 * g["eh"]) for x, y in sh["bottom"][1:-1]]
         if fig.species == "finch":
             # Runtime blinks can overlay any emotion, including surprise.
@@ -4536,8 +3816,6 @@ def face_parts(ctx: Ctx) -> List[Part]:
         out.append(Part("death_eyes", "head", 54.3, crossed.els, "Closed eyes", "death_eye_vis", 0))
     if blink.els:
         out.append(Part("face_blink", "head", 54.25 if fig.species == "finch" else 55.9, blink.els, "Blink", "face_blink_vis", 0))
-    if blink_far.els:
-        out.append(Part("face_blink_far", "head", 49.8, blink_far.els, "Blink (far)", "face_blink_vis", 0))
     return out
 
 
@@ -4695,7 +3973,7 @@ def glasses_parts(ctx: Ctx) -> List[Part]:
         from .facial_details import paint_spectacles
         return paint_spectacles(ctx, eyes, _eye_point, kind)
     for sgn, g in eyes.items():
-        c = add3(_eye_point(fig, g, *g["center"], 0.0), scale3(_eye_normal(fig, g), 0.9))
+        c = add3(_eye_point(fig, g, *g["center"], 0.0), scale3((0.0, 0.0, 1.0), 0.9))
         r = g["ew"] * 0.62
         if ctx.view.facing(g["alpha"]) > 0.1:
             rim = [ctx.p(add3(c, (r * math.cos(t), 0.85 * r * math.sin(t), 0.0))) for t in (2 * math.pi * i / 18 for i in range(18))]
@@ -4772,10 +4050,7 @@ def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
     # A head whose eyes sit on bumps at its very top (an alligator's) wears
     # the band level with the tops of the bumps, behind them, so that no
     # brim comes down over the eyes.
-    if fig.species == "alligator":
-        lift = front - (fig.face["eye_f"] - 0.15)
-    else:
-        lift = min(lift, max(0.0, front - 0.05))
+    lift = min(lift, max(0.0, front - 0.05))
     front, back = front - lift, back - lift
 
     def band(a: float) -> float:
@@ -4821,7 +4096,7 @@ def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
             ln = (0.3 if hat == "cap" else 0.16) * hh
             pts3 = [shell.point(a, fig.fy(band(a)), 0.0) for a in range(-70, 71, 10)]
             # An alligator wears its peak tipped up, clear of its eyes.
-            dip = (0.1 if hat == "cap" else 0.05) * (-0.6 if fig.species == "alligator" else 1.0)
+            dip = (0.1 if hat == "cap" else 0.05)
             tip3 = [shell.point(a, yb + dip * hh * math.cos(math.radians(a)), ln * math.cos(math.radians(a)) ** 0.7) for a in range(-60, 61, 10)]
             brim_poly = hull(ctx.p(q) for q in pts3 + tip3)
             brim_front = ctx.view.c > -0.2
@@ -4841,11 +4116,7 @@ def hat_parts(ctx: Ctx, hat: str, color: str, feature: str) -> List[Part]:
     elif hat == "headscarf":
         shell = sk.shell(t + 0.3)
         knots = [(0, 0.22), (40, 0.25), (58, 0.4), (70, 0.95), (180, 1.0)]
-        if fig.species == "alligator":
-            # Over the back of the head only: its front edge is behind the
-            # eye bumps.
-            knots = [(0, 0.04), (90, 0.06), (118, 0.9), (180, 1.0)]
-        elif fig.species != "human":
+        if fig.species != "human":
             # An animal's eyes are further round the head: the scarf's front
             # edge goes back with them.
             push = 1.3 * max(0.0, fig.face["eye_alpha"] - 23.5)
@@ -4936,10 +4207,6 @@ def _military_hat(ctx: Ctx, pt: Paint, hat: str, col: str, t: float, band: Calla
         # tops of the ears.
         tt = t + 0.075 * hh
         knots = [(0, 0.22 - lift), (50, 0.27 - lift), (95, 0.43 - lift), (140, 0.47 - lift), (180, 0.46 - lift)]
-        if fig.species == "alligator":
-            # Its eyes look out to the sides: the rim stays up until it is
-            # behind them.
-            knots = [(0, 0.22 - lift), (110, 0.24 - lift), (140, 0.47 - lift), (180, 0.46 - lift)]
 
         def rim(a: float) -> float:
             return interp_knots(abs(wrap180(a)), knots)
@@ -4967,10 +4234,6 @@ def _military_hat(ctx: Ctx, pt: Paint, hat: str, col: str, t: float, band: Calla
         for sgn in (-1.0, 1.0):
             pts = [(sgn * 84.0, fig.fy(rim(84.0) - 0.01)), (sgn * 74.0, fig.fy(0.62)), (sgn * 58.0, fig.fy(0.82)), (sgn * 36.0, fig.fy(0.95)),
                    (sgn * 12.0, fig.fy(1.0)), (0.0, fig.fy(1.0))]
-            if fig.species == "alligator":
-                # Down behind the eye bumps and the jaw's hinge, and under the throat.
-                pts = [(sgn * 118.0, fig.fy(rim(118.0) - 0.01)), (sgn * 114.0, fig.fy(0.5)), (sgn * 104.0, fig.fy(0.85)), (sgn * 70.0, fig.fy(1.0)),
-                       (sgn * 20.0, fig.fy(1.0)), (0.0, fig.fy(1.0))]
             dense = [(lerp(a0, a1, i / 4.0), lerp(y0, y1, i / 4.0)) for (a0, y0), (a1, y1) in zip(pts, pts[1:]) for i in range(4)] + [pts[-1]]
             for run in surface_line(ctx, hd, dense, out=0.25, thresh=0.05):
                 pt.line(run, INK, 0.75)

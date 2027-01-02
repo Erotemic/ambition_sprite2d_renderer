@@ -982,38 +982,20 @@ look (`look_left`…). Each face's eyes, brows and each talking mouth (visemes
 `face_blink` is an overlay part for the engine's blink (an effect of the
 body, not a sheet row).
 
-**Species heads** (`species.py`, `head.species`: `human`, `horse`, `dog`,
-`cat`, `bird`, `pigeon`, `sea_lion`, `alligator`, `finch`) are fresh anthropomorphic heads on the same humanoid body,
-each a head model (rows, relief, face layout, ears, mane/tuft/crest or none). They
-wear every hat, take every expression and pose like any other spec. Never
-trace or adapt an existing animal sprite for one. A species head says where
-its neck goes into it (`HeadModel.neck_f`): the neck's top ring is fitted
-inside the head there, the head turns about that point (less far than a
-human's, `pose3d.SPECIES_HEAD_TURN`), and the neck's upper part
-(`neck_upper`, and a horse's mane) is carried by the head over the neck the
-body carries. Every rig declares that join to `pose_audit` (`continuity`:
-`head_on_neck`, `neck_under_head`), so a head that floats or a neck that
-opens is an audit error.
+**Species heads** (`head.species`, `spec.SPECIES`): an animal's head on the body of a
+person. The cartoon look (`family: toon`) draws them in `toon/beast.py`, and a generated
+animal with no stated family takes that look. The old drawing (`species.py`) has the human
+and the animals of the old looks that we keep (`spec.OLD_HEADS`); another animal in an old
+family is an error that says so.
 
-The `finch` head is round and full-cheeked on a short neck, with a short,
-deep, conical seed-cracker's beak (`head.beak_depth`, the trait Darwin's
-finches differ most in), dark bead eyes, no crest and no ears. Its plumage
-may have a dark cap over the crown (`head.cap`, a goldfinch's) and a red
-face round the beak (`head.face_patch`, a goldfinch's or a house finch's).
-
-The `alligator` head is LOW and FLAT, not a dinosaur's tall skull: the
-snout is most of its length, broad, ending in a bulbous U (not a crocodile's
-V), with a nostril knob on top of the tip. The top is a nearly flat line back
-to a thick neck; the eye bumps (drawn domes, `headdraw._dome`) rise above it
-with the eyes high at the back, under a heavy lid. The jaw line is scalloped
-and curls up behind the eye (the smile), with a row of white teeth on a dark
-gum line that reads at game scale; it opens on a hinge at the back. Square
-scute plates run down the back of the head and the neck, sparse raised
-scales sit on the snout, and the hands have claws. The lower jaw and throat
-are pale (`HeadModel.muzzle_alpha`, `throat`). Hair and hats sit on the back
-of the head, not the snout (`HeadModel.skull_keys`). Coats are dark olive to
-black, and albino (`species.ALBINO`, with pink-red eyes and pink nostrils
-and mouth); on a white hide, face paint adds only the red.
+In the old drawing each head is a head model: rows, relief, face layout, ears, and a mane or
+none. It wears every hat and takes every expression. It says where the neck goes into it
+(`HeadModel.neck_f`): the top ring of the neck is fitted inside the head there, the head
+turns about that point (less far than a human's, `pose3d.SPECIES_HEAD_TURN`), and the head
+carries the upper part of the neck (`neck_upper`, and a horse's mane). Every rig declares
+that join to `pose_audit` (`continuity`: `head_on_neck`, `neck_under_head`), so a head that
+floats or a neck that opens is an audit error. Never trace or adapt an existing animal
+sprite for a head.
 
 **The geisha wardrobe** is in the same vocabulary: `outer: kimono` (ankle
 long, wrapped left over right, the collar over a white under-collar and
