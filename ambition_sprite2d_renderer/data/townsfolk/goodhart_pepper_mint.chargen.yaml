@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Pepper Mint'
+base: heavy_female
+family: toon
+seed: 1623
+body:
+  height_cm: 164
+  age: 0.5
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: round
+hair:
+  style: bun
+  facial: none
+palette:
+  skin: '#7a4c34'
+  hair: '#2c2220'
+outfit:
+  top: blouse
+  sleeves: rolled
+  neckline: crew
+  top_color: '#bfe0d2'
+  outer: vest
+  outer_length: hip
+  outer_color: '#3f6f68'
+  bottom: long_skirt
+  bottom_color: '#3a4450'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_pepper_mint
+  description: 'The attendant of the transfer lounge in the port of Administration. She can tell a person who will be sick from across the room, and how soon.'
+  gear: [keys]

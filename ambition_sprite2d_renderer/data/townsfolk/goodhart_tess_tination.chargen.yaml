@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Tess Tination'
+base: slim_female
+family: toon
+seed: 1621
+body:
+  height_cm: 172
+  age: 0.35
+face:
+  brow: arched
+  mouth: smile
+  eye_shape: round
+hair:
+  style: bob
+  facial: none
+palette:
+  skin: '#c98f64'
+  hair: '#2b1d1a'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: collar
+  top_color: '#f2ecd8'
+  outer: vest
+  outer_length: hip
+  outer_color: '#763048'
+  bottom: skirt
+  bottom_color: '#28325f'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_tess_tination
+  description: 'The clerk of the travel office in the port of Administration. She has sold a way to everywhere, and has been to none of it.'
+  gear: [pen_pocket]

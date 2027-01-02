@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Hugh Gurgle'
+base: heavy_male
+family: toon
+seed: 1625
+body:
+  height_cm: 181
+  age: 0.6
+face:
+  brow: soft
+  mouth: neutral
+  eye_shape: downturned
+hair:
+  style: balding
+  facial: none
+palette:
+  skin: '#bcc79a'
+  hair: '#7a6a58'
+outfit:
+  top: shirt
+  sleeves: long
+  neckline: collar
+  top_color: '#f0ece0'
+  outer: vest
+  outer_length: hip
+  outer_color: '#54617e'
+  bottom: trousers
+  bottom_color: '#39404c'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_hugh_gurgle
+  description: 'A traveler in samples who waits in the transfer lounge. He has changed gates twice a week for thirty years and has never got used to it.'
+  gear: []

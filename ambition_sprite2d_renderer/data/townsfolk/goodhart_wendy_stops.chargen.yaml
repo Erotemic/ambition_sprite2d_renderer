@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Wendy Stops'
+base: average_female
+family: toon
+seed: 1624
+body:
+  height_cm: 167
+  age: 0.3
+face:
+  brow: soft
+  mouth: frown
+  eye_shape: downturned
+hair:
+  style: ponytail
+  facial: none
+palette:
+  skin: '#c9cf9c'
+  hair: '#a8502c'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: crew
+  top_color: '#e6c27a'
+  outer: cardigan
+  outer_length: hip
+  outer_color: '#8a5a7a'
+  bottom: trousers
+  bottom_color: '#4a4a66'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_wendy_stops
+  description: 'A traveler who waits in the transfer lounge to be well. The green of her face is not her usual color.'
+  gear: []
