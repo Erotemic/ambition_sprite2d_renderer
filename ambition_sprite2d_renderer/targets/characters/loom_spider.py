@@ -370,7 +370,7 @@ def render(out_dir: str | Path, **opts) -> List[Path]:
     from ...authoring.part_flipbook import publish_rig_flipbook
 
     paths = K.render_target(TARGET_NAME, ROWS, _render_frame, FRAME_SIZE, ACTOR_METADATA, out_dir, **opts)
-    sheet = {path.suffix: path for path in paths if path.name.startswith(f"{TARGET_NAME}_spritesheet")}
+    sheet = {path.suffix: path for path in paths if path and path.name.startswith(f"{TARGET_NAME}_spritesheet")}
     if ".yaml" not in sheet:
         return paths
     counts = {row: frames for row, frames, _ms in ROWS}
