@@ -90,16 +90,18 @@ register(skin='#f4bf94', skin_sh=None, hair='#242565', hair_sh=None, hair_lt='#4
 def c(x, y): return (x, y, True)          # a corner; a plain (x, y) is on a smooth curve
 def smooth(pts, closed=True):
     """A path through ``pts``."""
-    n = len(pts); out = [f'M{pts[0][0]:.2f} {pts[0][1]:.2f}']
-    def handle(i, j, k):                    # from point j toward k, i is on the other side of j
-        a, b, d = pts[i % n], pts[j % n], pts[k % n]
-        if len(b) > 2 or (not closed and j in (0, n - 1)): return b[0] + (d[0] - b[0]) / 3, b[1] + (d[1] - b[1]) / 3
+    n = len(pts); before, after, hypot = [], [], math.hypot         # the handles of each point: toward the last point and toward the next one
+    for j, b in enumerate(pts):
+        a, d, bx, by = pts[j - 1], pts[(j + 1) % n], b[0], b[1]
+        if len(b) > 2 or (not closed and j in (0, n - 1)):
+            before.append((bx + (a[0] - bx) / 3, by + (a[1] - by) / 3)); after.append((bx + (d[0] - bx) / 3, by + (d[1] - by) / 3)); continue
         # The tangent at b leans toward its SHORT side: for points on a circle, however uneven, it is exactly the circle's.
-        l1, l2 = math.hypot(b[0] - a[0], b[1] - a[1]) or 1e-6, math.hypot(d[0] - b[0], d[1] - b[1]) or 1e-6; x, y = (b[0] - a[0]) / l1 * l2 + (d[0] - b[0]) / l2 * l1, (b[1] - a[1]) / l1 * l2 + (d[1] - b[1]) / l2 * l1
-        m = l2 * .352 / (math.hypot(x, y) or 1); return b[0] + x * m, b[1] + y * m
+        ax, ay, dx, dy = bx - a[0], by - a[1], d[0] - bx, d[1] - by; l1, l2 = hypot(ax, ay) or 1e-6, hypot(dx, dy) or 1e-6
+        x, y = ax / l1 * l2 + dx / l2 * l1, ay / l1 * l2 + dy / l2 * l1; h = hypot(x, y) or 1; m, k = l2 * .352 / h, l1 * .352 / h
+        before.append((bx - x * k, by - y * k)); after.append((bx + x * m, by + y * m))
+    out = ['M%.2f %.2f' % (pts[0][0], pts[0][1])]
     for i in range(n if closed else n - 1):
-        p, q = handle(i - 1, i, i + 1), handle(i + 2, i + 1, i); e = pts[(i + 1) % n]
-        out.append(f'C{p[0]:.2f} {p[1]:.2f} {q[0]:.2f} {q[1]:.2f} {e[0]:.2f} {e[1]:.2f}')
+        j = (i + 1) % n; e = pts[j]; out.append('C%.2f %.2f %.2f %.2f %.2f %.2f' % (*after[i], *before[j], e[0], e[1]))
     return ' '.join(out) + (' Z' if closed else '')
 
 #: How strong a shade is on its own colour: 0 is none, 1 is the full dark colour. The hair needs its bands.

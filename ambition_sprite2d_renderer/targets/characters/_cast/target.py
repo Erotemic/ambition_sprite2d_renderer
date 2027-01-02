@@ -75,6 +75,7 @@ class Actor:
     palette: dict = field(default_factory=dict)     # colours that this look changes (``palette.colours``)
 
     def __post_init__(self):
+        self._posed = {}
         # An actor made from another one (`replace`) starts from its plain figure.
         drawn = getattr(self.figure, "plain", self.figure)
         self.marks, self.looks = (None, {}) if self.palette else marks_of(self.name)
@@ -97,7 +98,12 @@ class Actor:
         return self.frame[0] / 2 + (p[0] - v.middle[0]) / self.scale, self.ground + (p[1] - v.s.floor) / self.scale
 
     def posed(self, row, t, view=None, face=None):
-        """What is drawn: (picture parts, joints)."""
+        """What is drawn: (picture parts, joints). The sheet asks for each frame some times: to find its parts, to measure it and to draw it."""
+        key = row, t, view, face
+        if key not in self._posed: self._posed[key] = self._pose(row, t, view, face)
+        parts, v = self._posed[key]; return list(parts), v
+
+    def _pose(self, row, t, view, face):
         if row == "idle" and self.made_idle: pose, seen, f = breathe(t), "quarter", None
         else: pose, seen, f = self.motion.at(row, t)
         if self.ground_steps:
@@ -106,23 +112,36 @@ class Actor:
         look = self.look(face or self.faces.get(f, "calm") if f else face or "calm")
         return self.figure(look, view or seen, pose)
 
-    def draw(self, figures, supersample=None, scale=None, padding=None, to_read=False):
+    def draw(self, figures, supersample=None, scale=None, padding=None, to_read=False, window=None):
         """``figures``: a list of (parts, joints, size, tint). ``tint`` is a colour that covers the body, for a flash of light.
-        ``to_read``: an effect reads the pixels of this picture. It is not part of the frame, and it is the same however the frame is made."""
+        ``to_read``: an effect reads the pixels of this picture. It is not part of the frame, and it is the same however the frame is made.
+        ``window``: the box of the frame that is necessary, in base pixels. The other pixels stay empty, and the picture has the same size."""
         rs = int(scale or self.pixels); ss = 2 if to_read else max(int(supersample or 4), rigdoc.part_supersample.get(), canvas_detail.get()); S = rs * ss
         left, top, right, bottom = normalize_render_padding(padding)
-        size_px = (int(self.frame[0] + left + right) * S, int(self.frame[1] + top + bottom) * S); canvas = rigdoc.raster_input_canvas(size_px) if to_read else Image.new("RGBA", size_px)
+        size_px = (int(self.frame[0] + left + right) * S, int(self.frame[1] + top + bottom) * S); box = None
+        if window:
+            box = tuple(n * S for n in (max(0, math.floor(window[0]) - 2), max(0, math.floor(window[1]) - 2), min(size_px[0] // S, math.ceil(window[2]) + 2), min(size_px[1] // S, math.ceil(window[3]) + 2)))
+        x0, y0 = box[:2] if box else (0, 0); canvas = rigdoc.raster_input_canvas(size_px) if to_read else rigdoc.clear_canvas((box[2] - x0, box[3] - y0) if box else size_px)
         for parts, v, size, tint in figures:
             for part in parts:
+                if box and self.outside(part, v, size, [n / S for n in box], left, top): continue
                 made = marked(part, S / self.scale * size, self.marks, 1.0 - tint[3] if tint else 1.0)
                 if made is None: continue
                 im, pivot, paint = made
                 if tint:
                     flat = Image.new("RGBA", im.size, tint[:3] + (255,)); flat.putalpha(im.getchannel("A")); im = Image.blend(im, flat, tint[3])
                 x, y = self.on_frame(v, part.point); x = self.frame[0] / 2 + (x - self.frame[0] / 2) * size; y = self.ground + (y - self.ground) * size
-                rigdoc.blit_rotated(canvas, im, pivot, ((x + left) * S, (y + top) * S), part.angle, part_name=part.track, **paint)
+                rigdoc.blit_rotated(canvas, im, pivot, ((x + left) * S - x0, (y + top) * S - y0), part.angle, part_name=part.track, **paint)
         if to_read: return canvas.resize((canvas.width // ss, canvas.height // ss), Image.Resampling.BOX)
-        return canvas if ss == 1 else rigdoc.downsampled_canvas(canvas, (canvas.width // ss, canvas.height // ss))
+        made = canvas if ss == 1 else rigdoc.downsampled_canvas(canvas, (canvas.width // ss, canvas.height // ss))
+        if not box: return made
+        k = made.width / canvas.width; whole = Image.new("RGBA", tuple(round(n * k) for n in size_px)); whole.paste(made, (round(x0 * k), round(y0 * k))); return whole
+
+    def outside(self, part, v, size, box, left, top):
+        """If no pixel of ``part`` can be in ``box``, at any angle."""
+        x, y = self.on_frame(v, part.point); x = self.frame[0] / 2 + (x - self.frame[0] / 2) * size + left; y = self.ground + (y - self.ground) * size + top
+        a, b, w, h = part.reach; far = math.hypot(max(abs(a), abs(a + w)), max(abs(b), abs(b + h))) / self.scale * size + 1
+        return x + far < box[0] or y + far < box[1] or x - far > box[2] or y - far > box[3]
 
     def frame_of(self, row, index, count):
         if row == "turnaround":
@@ -180,12 +199,13 @@ class Actor:
     def framing(self, view, face="calm"):
         """How the portrait sees the head in ``view``. It is one for all the frames of a clip, so that the head moves in it and the picture does not."""
         parts, v = self.posed("idle", 0.0, view, face); x, y, w, h = self.face_box; k = 1 / self.scale; on = getattr(v, 'on_head', v.move); X, _ = self.on_frame(v, on((x, y))); _, chin = self.on_frame(v, on((x, self.chin)))
-        return Framing.of(self.draw([(parts, v, 1.0, None)], supersample=2, scale=4), self.frame, X, chin, w * k * .22)
+        half = w * k * .22
+        return Framing.of(self.draw([(parts, v, 1.0, None)], supersample=2, scale=4, window=(X - half, 0, X + half, chin)), self.frame, X, chin, half)
 
     def render_portraits(self, out_dir, width=1.35):
         views = {view: self.framing(view) for _, view, *_ in self.portraits.values()}; wide = self.face_box[2] / self.scale * width
 
-        def drawn(row, view, face, t, scale=8): return self.draw([(*self.posed(row, t, view, face), 1.0, None)], supersample=2, scale=scale)
+        def drawn(row, view, face, t, scale=8): return self.draw([(*self.posed(row, t, view, face), 1.0, None)], supersample=2, scale=scale, window=views[view].room(wide))
         def still(row, view, face, t): return views[view].portrait(drawn(row, view, face, t), wide)
         clips = {}
         for name, (row, view, face, moment, ms) in self.portraits.items():
