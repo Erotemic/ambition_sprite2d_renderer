@@ -494,9 +494,10 @@ def surface(fig: Figure, cut: str, thickness: float, lateral: float, *, field=No
             front = lerp(front, k.rzf, (.50 if cut!='pixie' else .30)*smoothstep(.22,.58,f))
             if cut == 'swept_waves':
                 # Keep the wave behind the temples full rather than tightly clipped.
-                rx += .08*t*gauss(f,.53,.23)
-                rear += .11*t*gauss(f,.48,.25)
-                rear += .14*t*fig.spec.hair.nape_fill*gauss(f,.72,.18)
+                pole = smoothstep(0., .06, f)
+                rx += .08*t*gauss(f,.53,.23)*pole
+                rear += .11*t*gauss(f,.48,.25)*pole
+                rear += .14*t*fig.spec.hair.nape_fill*gauss(f,.72,.18)*pole
                 # Support the counter-sweep with a continuous underlying mass.
                 rx += .18*t*fig.spec.hair.part_fill*gauss(f,.18,.13)*smoothstep(0.,.06,f)
                 front += .24*t*fig.spec.hair.part_fill*gauss(f,.14,.12)*smoothstep(0.,.06,f)

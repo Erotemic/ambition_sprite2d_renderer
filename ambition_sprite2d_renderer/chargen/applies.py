@@ -109,6 +109,8 @@ def enable(spec_dict: Dict[str, Any], dotted: str) -> Dict[str, Any]:
         spec_dict = _set(_set(spec_dict,"outfit.outer","coat"),"outfit.outer_open",True)
     elif dotted in ("outfit.sleeve_band_color", "outfit.sleeve_band_mark"):
         spec_dict = _set(spec_dict,"outfit.outer","coat")
+        # The views for this measurement see the outer face of one arm.
+        spec_dict = _set(spec_dict, "outfit.sleeve_band_side", "both")
         if dotted == "outfit.sleeve_band_mark" and not _get(spec_dict,"outfit.sleeve_band_color"):
             spec_dict = _set(spec_dict,"outfit.sleeve_band_color","#b82428")
     rule = REQUIRES.get(dotted)

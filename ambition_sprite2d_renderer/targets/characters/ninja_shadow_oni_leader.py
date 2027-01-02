@@ -944,6 +944,8 @@ for _name, _frames, _fn in FIGHT:
     X.poses[_name] = _fn
 
 
+# He has a drawing of his own for each of the reactions that the rig gives.
+X.reactions = frozenset()
 X.rows = [("idle", 8, 120), ("walk", 8, 95), ("run", 8, 75), ("jump", 6, 95), ("fall", 6, 95), ("slash", 8, 68), ("hit", 5, 90), ("death", 8, 110),
           ("blink_out", 6, 62), ("blink_in", 6, 62), ("dash", 6, 58)]
 
@@ -1931,7 +1933,7 @@ def render_conference_portraits(out_dir, **opts):
 
 
 TARGETS = {
-    TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA},
+    TARGET_NAME: {"render": render, "actor_metadata": ACTOR_METADATA, "render_portraits": render_portraits},
     BUSINESS_NAME: {"render": render_business, "actor_metadata": BUSINESS_METADATA, "render_portraits": render_business_portraits},
     CONFERENCE_NAME: {"render": render_conference, "actor_metadata": CONFERENCE_METADATA, "render_portraits": render_conference_portraits},
 }

@@ -557,9 +557,10 @@ TALL_FORM = FormSpec(
     tall=True,
     magic_stage=1,
     rows=TALL_ROWS + _attack_rows() + _fighter_rows(),
-    # Cap tip starts at y=8.
-    collision_top_px=24,
-    collision_bottom_px=192,
+    # Her shoe line is 1 px lower than the box, as on the fire form. At the edge
+    # of her shoes she stood in the air: the floor showed under them.
+    collision_top_px=22,
+    collision_bottom_px=190,
     head_scale=1.0,
     head_offset=10.0,
     body_dy=2.4,
@@ -574,6 +575,9 @@ CLASSIC_TALL_FORM = replace(
     target_name=f"{TARGET_BASE}_tall_classic",
     display_name="Mary-O v2 Tall Classic",
     rows=TALL_ROWS + [("fall", 1, 120)] + _attack_rows(),
+    # The box that the levels of her home game are made for.
+    collision_top_px=24,
+    collision_bottom_px=192,
     pose_aliases=(("fall", "jump"),),
 )
 

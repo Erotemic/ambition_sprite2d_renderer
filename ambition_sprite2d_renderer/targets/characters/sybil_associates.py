@@ -39,13 +39,14 @@ _work = {
     "sybil_tank": "Floats asleep in the tank of the private room, in a wetsuit. She is the main one: the others bring their days back to her.",
     "sybil_rose": "Makes up a crowd or a queue for Sybil & Associates, in rose.",
 }
+# The browns of a suit are not the brown of her skin: the game finds the suit by its colour, to put it in the colour of a team.
 DISGUISES = {
     "sybil_reception": Disguise(Outfit("jacket", glasses=True, hair=.92), dict(tunic="#c69a6c", lapel="#dcb488", vest="#2f7074", cloth="#453c3c", shoe="#6e4630"), _work["sybil_reception"], sleeps=True),
-    "sybil_client": Disguise(Outfit("long", hat="fedora", scarf=True), dict(tunic="#85543a", lapel="#9a6646", lining="#4a2c24", vest="#c98a3c", shirt="#c98a3c", button="#d9a860", cloth="#3f3638", shoe="#4f3526"), _work["sybil_client"], sleeps=True),
+    "sybil_client": Disguise(Outfit("long", hat="fedora", scarf=True), dict(tunic="#80603a", lapel="#947346", lining="#4a2c24", vest="#c98a3c", shirt="#c98a3c", button="#d9a860", cloth="#3f3638", shoe="#4f3526"), _work["sybil_client"], sleeps=True),
     "sybil_guard": Disguise(Outfit(hat="cap"), dict(tunic="#34448a", gold="#ffd23c", cloth="#272c4a", shoe="#33303f", hat="#34448a", hat_sh="#27346a", band="#ffd23c"), _work["sybil_guard"]),
     "sybil_director": Disguise(Outfit("frock", tie="cravat"), dict(tunic="#1f5660", lapel="#2f7480", lining="#e0a83c", vest="#e0a83c", cloth="#2c3038", shoe="#33282a"), _work["sybil_director"]),
     "sybil_mother": Disguise(Outfit(glasses=True, hair=.9), dict(tunic="#4a5f9a", gold="#ffe08a", cloth="#5b5670", shoe="#8a4a3c", hair="#a8a2b4", hair_lt="#dcd8e4", hair_sh="#77718a", brow="#6d6878", frame="#ffd23c"), _work["sybil_mother"]),
-    "sybil_brother": Disguise(Outfit("jacket", tie="bow", moustache=True, rings=False, hair=.74), dict(tunic="#8a5638", lapel="#a46c48", vest="#c79a5c", cloth="#6e4430", shoe="#3c2a26"), _work["sybil_brother"]),
+    "sybil_brother": Disguise(Outfit("jacket", tie="bow", moustache=True, rings=False, hair=.74), dict(tunic="#80603a", lapel="#987648", vest="#c79a5c", cloth="#664c2e", shoe="#3c2a26"), _work["sybil_brother"]),
     "sybil_blue": Disguise(Outfit(glasses=True), dict(tunic="#4f8ae0", gold="#f6f1e6", cloth="#4750a8", shoe="#f6f1e6", frame="#fbf6ea"), _work["sybil_blue"]),
     "sybil_green": Disguise(Outfit(hat="fedora"), dict(tunic="#64903a", gold="#ffd667", cloth="#46602e", shoe="#c0904a", hat="#76863e", hat_sh="#5a682e", band="#46402a"), _work["sybil_green"]),
     "sybil_tank": Disguise(Outfit("suit", circlet=True, hair=1.06), _suit, _work["sybil_tank"], afloat=True),

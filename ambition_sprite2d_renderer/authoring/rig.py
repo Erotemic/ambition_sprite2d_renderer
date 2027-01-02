@@ -102,6 +102,27 @@ def perp(point: Point) -> Point:
     return (-point[1], point[0])
 
 
+def outside_polygon(p: Point, poly: Sequence[Point]) -> float:
+    """How far ``p`` is outside ``poly`` (0 inside)."""
+    inside = False
+    n = len(poly)
+    for i in range(n):
+        a, b = poly[i], poly[(i + 1) % n]
+        if (a[1] > p[1]) != (b[1] > p[1]):
+            x = a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+            if p[0] < x:
+                inside = not inside
+    if inside:
+        return 0.0
+    best = math.inf
+    for i in range(n):
+        a, b = poly[i], poly[(i + 1) % n]
+        ab = sub(b, a)
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / max(1e-9, ab[0] ** 2 + ab[1] ** 2)))
+        best = min(best, math.dist(p, (a[0] + ab[0] * t, a[1] + ab[1] * t)))
+    return best
+
+
 def rotate_point(p: Point, degrees: float) -> Point:
     """Turn a point about the origin in screen coordinates, clockwise positive."""
     return rotate_radians(p, math.radians(degrees))

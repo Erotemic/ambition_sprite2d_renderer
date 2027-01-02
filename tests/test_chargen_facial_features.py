@@ -117,7 +117,7 @@ def test_eye_size_and_spacing_do_not_cross_bridge(size, spacing):
 
 def test_brow_orbit_and_lip_relief_are_facial_not_cranial():
     fig=figure(relief=0.)
-    relief=fig.head.bumps[1]
+    relief=fig.head.bumps[-1]
     hh=fig.hh
     eye=fig.face['eye_alpha']
     orbit=relief(eye,fig.fy(fig.face['eye_f']))
