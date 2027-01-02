@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Lin Guini'
+base: slim_female
+family: toon
+seed: 1903
+body:
+  height_cm: 167
+  age: 0.3
+face:
+  brow: arched
+  mouth: neutral
+  eye_shape: almond
+hair:
+  style: braid
+  facial: none
+palette:
+  skin: '#e0b890'
+  hair: '#1c1820'
+outfit:
+  top: tunic
+  sleeves: rolled
+  neckline: v
+  top_color: '#e8c058'
+  outer: vest
+  outer_length: hip
+  outer_color: '#7c3c48'
+  bottom: trousers
+  bottom_color: '#4c3c44'
+  shoes: boots
+  shoe_color: '#33241e'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_noodle_lin_guini
+  description: 'A resident of Brothlehem. Brothlehem''s market. She hangs the linguine, and can tell the weather from it.'
+  gear: [neckerchief]

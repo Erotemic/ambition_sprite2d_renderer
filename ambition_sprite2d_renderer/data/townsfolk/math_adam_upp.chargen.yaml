@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Adam Upp'
+base: broad_male
+family: toon
+seed: 1802
+body:
+  height_cm: 172
+  age: 0.6
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: downturned
+hair:
+  style: balding
+  facial: full_beard
+palette:
+  skin: '#d8a078'
+  hair: '#a89c90'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: collar
+  top_color: '#dce4c8'
+  outer: apron
+  outer_length: knee
+  outer_color: '#5c7c48'
+  bottom: trousers
+  bottom_color: '#5c4c3c'
+  shoes: boots
+  shoe_color: '#3c2c20'
+  hat: brimmed
+  hat_color: '#c8a868'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_math_adam_upp
+  description: 'A resident of the country east of Math Town. The Counting Gardens. He plants one bed for each number, and weeds the ones that divide.'
+  gear: [towel]

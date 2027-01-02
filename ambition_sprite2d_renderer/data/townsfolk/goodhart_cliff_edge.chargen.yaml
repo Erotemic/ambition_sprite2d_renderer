@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Cliff Edge'
+base: average_male
+family: toon
+seed: 1617
+body:
+  height_cm: 180
+  age: 0.5
+face:
+  brow: straight
+  mouth: neutral
+  eye_shape: almond
+hair:
+  style: ponytail
+  facial: stubble
+palette:
+  skin: '#b87c58'
+  hair: '#6c4c34'
+outfit:
+  top: sweater
+  sleeves: rolled
+  neckline: crew
+  top_color: '#f0e4c8'
+  outer: none
+  outer_length: hip
+  outer_color: '#f0e4c8'
+  bottom: shorts
+  bottom_color: '#3c7c84'
+  shoes: shoes
+  shoe_color: '#a07850'
+  hat: brimmed
+  hat_color: '#e4cc94'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_cliff_edge
+  description: 'A resident of Goodhart, the capital of Administration. The western shore. He keeps the beach. It has no tide, and he writes that down twice a day.'
+  gear: [lanyard, whistle]

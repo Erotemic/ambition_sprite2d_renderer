@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Newt Matic'
+base: average_male
+family: toon
+seed: 1612
+body:
+  height_cm: 174
+  age: 0.3
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: round
+hair:
+  style: curly
+  facial: none
+palette:
+  skin: '#e0b48c'
+  hair: '#b06038'
+outfit:
+  top: shirt
+  sleeves: rolled
+  neckline: crew
+  top_color: '#e8e4d4'
+  outer: vest
+  outer_length: hip
+  outer_color: '#b04a3a'
+  bottom: trousers
+  bottom_color: '#3c4654'
+  shoes: boots
+  shoe_color: '#2c2420'
+  hat: cap
+  hat_color: '#3c4654'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_goodhart_newt_matic
+  description: 'A resident of Goodhart, the capital of Administration. The records facility. He keeps the tubes. He can tell from the sound what floor a paper is on.'
+  gear: [bib_tools]

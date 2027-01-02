@@ -1,0 +1,38 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Dusty Third'
+base: slim_male
+family: toon
+seed: 1804
+body:
+  height_cm: 158
+  age: 0.7
+face:
+  brow: heavy
+  mouth: neutral
+  eye_shape: hooded
+hair:
+  style: long
+  facial: stubble
+palette:
+  skin: '#c49070'
+  hair: '#c8c0b4'
+outfit:
+  top: tunic
+  sleeves: long
+  neckline: crew
+  top_color: '#b8a078'
+  outer: none
+  outer_length: hip
+  outer_color: '#b8a078'
+  bottom: trousers
+  bottom_color: '#6c5840'
+  shoes: boots
+  shoe_color: '#3c2c20'
+  hat: none
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_math_dusty_third
+  description: 'A resident of the country east of Math Town. The east end of Cantor Gorge. He sweeps up what is left.'
+  gear: [neckerchief]
