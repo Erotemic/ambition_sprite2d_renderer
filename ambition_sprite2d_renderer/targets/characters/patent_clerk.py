@@ -17,6 +17,7 @@ from PIL import Image
 from ...authoring.portrait import FaceGuide, PortraitClip, render_framed_portrait, write_portrait_sheet
 from ...authoring.canonical_scientist_rig import load_scientist_rig
 from ...authoring.rigdoc import RigDocument
+from ...authoring.facing_rows import FacingRows
 from ...authoring.part_flipbook import publish_rig_flipbook
 from ...authoring.sheet_build import build_sheet, write_canonical
 from .patent_clerk_motion import EFFECT_ALIASES, FIGHTER_MOTION_COVERAGE, PATENT_ROWS
@@ -25,6 +26,7 @@ from ._svg_fighter_effects import (
     bone_origin,
     clock,
     compose_rig_frame,
+    facing_twin,
     fade,
     orbit_point,
     pulse,
@@ -39,6 +41,11 @@ FRAME_SIZE = (
     RIG_FRAME_SIZE[1] + RIG_RENDER_PADDING * 2,
 )
 ROWS: List[Tuple[str, int, int]] = list(PATENT_ROWS)
+#: The rows with words, by the effect that draws them. Each has a twin for the
+#: other facing, or its words are reversed.
+WORDED = {"application_review", "known_result", "block", "reference_frame", "elevator_thought", "synchronize_clocks",
+          "mass_energy_conversion", "annus_mirabilis"}
+FACING = FacingRows.with_twins(ROWS, {name for name, _n, _ms in ROWS if EFFECT_ALIASES.get(name, name) in WORDED})
 
 ACTOR_METADATA = {'actor': {'character_id': 'special_patent_clerk', 'display_name': 'Patent Clerk'},
  'body': {'body_plan': 'HumanoidBiped',
@@ -208,7 +215,7 @@ def _doc() -> RigDocument:
 
 
 def _label(canvas: FxCanvas, center: tuple[float, float], text: str, color=STAMP, size: float = 5.0) -> None:
-    padding = max(4.0, len(text) * size * 0.28)
+    padding = max(4.0, len(text) * size * 0.40)
     canvas.polygon(
         [
             (center[0] - padding, center[1] - 4.5),
@@ -320,6 +327,8 @@ def _front(animation: str, canvas: FxCanvas, t: float, world, params) -> None:
 
 
 def render_frame(animation: str, frame_idx: int, frame_count: int) -> Image.Image:
+    if animation in FACING.mirror_of:
+        return facing_twin(render_frame, FACING.mirror_of[animation], frame_idx, frame_count)
     return compose_rig_frame(
         _doc(),
         animation,
@@ -376,7 +385,8 @@ def render(out_dir: str | Path, **opts):
     outputs = build_sheet(parts=True, 
         frame_transform_out=frame_transform,
         target=TARGET_NAME,
-        rows=ROWS,
+        rows=FACING.rows(),
+        mirror_of=FACING.mirror_of,
         render_fn=render_frame,
         out_dir=Path(out_dir),
         frame_size=FRAME_SIZE,
@@ -394,7 +404,7 @@ def render(out_dir: str | Path, **opts):
         # that safety margin from becoming permanent atlas residency.
     )
     keys = ("spritesheet", "yaml", "ron", "actor", "canonical", "canonical_transparent", "preview")
-    parts = publish_rig_flipbook(TARGET_NAME, ROWS, render_frame, outputs, frame_transform, Path(out_dir))
+    parts = publish_rig_flipbook(TARGET_NAME, FACING.rows(), render_frame, outputs, frame_transform, Path(out_dir))
     return [Path(outputs[key]) for key in keys if outputs.get(key)] + list(parts.values())
 
 
