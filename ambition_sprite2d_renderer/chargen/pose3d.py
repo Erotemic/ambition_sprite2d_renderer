@@ -342,6 +342,46 @@ def _angle(v: Point) -> float:
 # ---- one frame in one view -------------------------------------------------------
 
 
+def _neck_limits(doc, pivot, maximum):
+    """Find the first angle where the two neck pieces separate in this view."""
+    from ..authoring.rig import add, outside_polygon, rotate_point, sub
+
+    contacts = []
+    for joint in doc.get("continuity", ()):
+        a, b = joint["carried"], joint["within"]
+        if {a["bone"], b["bone"]} != {"torso", "head"}:
+            continue
+        sign = 1 if a["bone"] == "head" else -1
+        polygons = b.get("polygons") or [b["polygon"]]
+        for point in a["points"]:
+            contacts.append((sub(point, pivot), sign, polygons, joint["tolerance"]))
+
+    def fits(angle):
+        for point, sign, polygons, tolerance in contacts:
+            at = add(pivot, rotate_point(point, sign * angle))
+            if all(outside_polygon(at, poly) > tolerance for poly in polygons):
+                return False
+        return True
+
+    def limit(sign):
+        # The same limits apply to every clip of this view.
+        low = 0.
+        while low < maximum:
+            high = min(low + 4., maximum)
+            if not fits(sign * high):
+                while high - low > .25:
+                    mid = (low + high) / 2
+                    if fits(sign * mid):
+                        low = mid
+                    else:
+                        high = mid
+                break
+            low = high
+        return sign * low
+
+    return limit(-1), limit(1)
+
+
 class ViewSolver:
     """Solves poses into one view's rig channels."""
 
@@ -372,7 +412,8 @@ class ViewSolver:
         # How far the head turns on its neck either way (degrees): a head the
         # neck goes into (a horse's, a dog's) turns less than a human's, or
         # its carried neck kinks off the neck below.
-        self.head_turn = HEAD_TURN if fig.model is None or fig.model.neck_f is None else SPECIES_HEAD_TURN
+        maximum = HEAD_TURN if fig.model is None or fig.model.neck_f is None else SPECIES_HEAD_TURN
+        self.head_low, self.head_high = _neck_limits(doc, world["head"].origin, maximum)
         self.legs = {c["channel_prefix"]: c for c in doc.get("ik_legs", [])}
 
     def reset(self, depth: bool = True) -> None:
@@ -404,7 +445,7 @@ class ViewSolver:
         out = {
             "pelvis": pose.spin * s,
             "torso": pose.lean * s + pose.side * c,
-            "head": max(-self.head_turn, min(self.head_turn, (pose.head[0] + self.fig.spec.body.rest_head_pitch + ep) * s + (pose.head[1] + er) * c)),
+            "head": max(self.head_low, min(self.head_high, (pose.head[0] + self.fig.spec.body.rest_head_pitch + ep) * s + (pose.head[1] + er) * c)),
         }
         stage_view = VIEW_BY_KEY["side"] if stage else v
         rx, ry = stage_view.project(pose.root)[0], pose.root[1]
