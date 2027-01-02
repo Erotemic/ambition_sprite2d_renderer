@@ -187,6 +187,16 @@ def taunt(i: int, n: int):
                                (1.0, X.full(X.rest))])
 
 
+
+def _on_the_floor(row: str):
+    """The club is level on a body at the floor: it does not go through it."""
+    lying = X.poses[row]
+    X.poses[row] = lambda i, n: dict(X.full(lying(i, n)), nh="fist", wa=-6.0)
+
+
+_on_the_floor("prone_face_down")
+_on_the_floor("getup")
+
 X.rows = [("idle", 8, 160), ("walk", 8, 115), ("run", 8, 85), ("notice", 10, 85), ("attack_side", 17, 95), ("hit", 5, 90),
           ("death", 8, 115), ("taunt", 10, 100)]
 
