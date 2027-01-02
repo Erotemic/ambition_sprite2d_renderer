@@ -186,9 +186,9 @@ def summarize(results: Mapping[Tuple[str, str, Any], str]) -> Dict[str, Dict[str
         values: Dict[str, List[Any]] = {}
         for key, vals in knobs():
             prints = [results[(sp, key, v)] for v in vals]
-            fields[key] = len(set(prints)) > 1
+            fields[key] = len(set(prints) - {REFUSED}) > 1
             if key in S.CHOICES:
-                seen, kept = set(), []
+                seen, kept = {REFUSED}, []
                 for v, p in zip(vals, prints):
                     if p not in seen:
                         seen.add(p)
@@ -215,8 +215,15 @@ def measure(species: Sequence[str], mapper: Callable = map) -> Dict[str, Dict[st
     return summarize(dict(zip(todo, prints)))
 
 
+#: The print of a value that the look of a species does not draw.
+REFUSED = "refused"
+
+
 def _fingerprint_task(task: Tuple[str, str, Any]) -> str:
-    return fingerprint(variant(*task))
+    try:
+        return fingerprint(variant(*task))
+    except ValueError:  # the look refuses this value
+        return REFUSED
 
 
 #: Modules of the package that do not draw: editing them keeps a measure.

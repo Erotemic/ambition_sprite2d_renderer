@@ -229,7 +229,7 @@ def test_the_rig_derives_from_the_spec_for_many_seeds(tmp_path):
     from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
     from ambition_sprite2d_renderer.chargen.rig import CELL_H, CELL_W
 
-    specs = S.crowd(3, 31) + [S.crowd(1, 32 + i, species=sp)[0] for i, sp in enumerate(("horse", "dog", "cat", "bird", "pigeon", "sea_lion", "alligator"))]
+    specs = S.crowd(3, 31) + [S.crowd(1, 32 + i, species=sp)[0] for i, sp in enumerate(("horse", "dog", "cat", "pigeon", "alligator"))]
     for n, spec in enumerate(specs):
         rigs = _rest_rigs(spec, tmp_path / str(n))
         for view, path in rigs.items():
@@ -261,15 +261,12 @@ def test_the_rig_derives_from_the_spec_for_many_seeds(tmp_path):
     S.generate("average_female", 21, {"outfit": {"outer": "robe"}}),
     S.crowd(2, 1, species="horse")[1],
     S.crowd(2, 2, species="dog")[1],
-    S.crowd(2, 3, species="cat")[1],
-    S.crowd(2, 4, species="bird")[1],
     S.crowd(2, 6, species="pigeon")[1],
-    S.crowd(2, 5, species="sea_lion")[1],
     S.generate("broad_male", 7, {"outfit": {"outer": "field_jacket", "outer_open": False, "hat": "helmet", "accessories": ["webbing"]}}),
     S.generate("broad_female", 61, {"family": "crew", "hair": {"style": "bun"}, "outfit": {
         "outer": "field_jacket", "outer_open": False, "hat": "campaign", "shoes": "boots", "accessories": ["webbing"], "wardrobe": ["hat:helmet"]}}),
     _gator_geisha(),
-], ids=["robe", "horse", "dog", "cat", "bird", "pigeon", "sea_lion", "soldier", "crew_soldier", "gator_geisha"])
+], ids=["robe", "horse", "dog", "pigeon", "soldier", "crew_soldier", "gator_geisha"])
 def test_every_library_clip_poses_without_audit_errors_in_every_view(spec, tmp_path):
     from ambition_sprite2d_renderer.authoring.pose_audit import audit_document
     from ambition_sprite2d_renderer.authoring.rigdoc import RigDocument
@@ -357,14 +354,14 @@ def test_wardrobe_alternates_swap_as_features_and_layer_by_slot():
 def test_every_species_head_draws_in_every_view():
     from ambition_sprite2d_renderer.chargen.rig import draw_views
 
-    for i, species in enumerate(S.SPECIES):
+    for i, species in enumerate(S.OLD_HEADS):
         spec = S.crowd(1, 50 + i, species=species)[0]
         assert spec.head.species == species
         _fig, drawn = draw_views(spec)
         for dv in drawn:
             assert any(p.name == "head" for p in dv.parts), (species, dv.view.key)
             assert _alpha_box(render_view(spec, dv.view, 0.5)) is not None
-        if species in ("bird", "pigeon", "finch"):
+        if species in ("pigeon", "finch"):
             # From behind, the beak is drawn under the head, not over it.
             back = {p.name for p in drawn[-1].parts}
             assert "head_behind" in back
@@ -438,10 +435,10 @@ MILITARY_HATS = ("helmet", "beret", "garrison_cap", "peaked_cap", "campaign")
 
 
 def _hat_heads():
-    """A human, a horse and a male sea lion (whose crest rises above the crown)."""
+    """A human, a horse and a walrus."""
     return [("human", S.generate("average_male", 3, {"hair": {"style": "short"}})),
             ("horse", S.generate("average_male", 3, {"head": {"species": "horse"}})),
-            ("sea_lion", S.generate("broad_male", 3, {"head": {"species": "sea_lion"}}))]
+            ("walrus", S.generate("broad_male", 3, {"head": {"species": "walrus"}}))]
 
 
 @pytest.mark.parametrize("hat", MILITARY_HATS)
@@ -460,7 +457,7 @@ def test_military_hats_draw_on_every_species_head_in_every_view(hat):
         for key in ("front", "side", "back"):
             a, b = render_view(spec, VIEW_BY_KEY[key], 1.0), render_view(bare, VIEW_BY_KEY[key], 1.0)
             hat_top = ImageChops.difference(a, b).getbbox(alpha_only=False)[1]
-            # The hat covers the top of the skull (a sea lion's crest too):
+            # The hat covers the top of the skull:
             # it reaches above it on screen.
             skull_top = (GROUND + sk_top * UNIT) / UNIT
             assert hat_top < skull_top, (label, key, hat_top, skull_top)
@@ -580,7 +577,7 @@ def test_the_crew_family_draws_its_look_in_every_view():
     assert not re.search(CREW_INK, character_svg(plain))
 
 
-@pytest.mark.parametrize("species", S.SPECIES)
+@pytest.mark.parametrize("species", S.OLD_HEADS)
 def test_every_species_head_and_hat_draws_in_the_crew_family(species):
     from ambition_sprite2d_renderer.chargen.rig import draw_views
 
@@ -593,29 +590,7 @@ def test_every_species_head_and_hat_draws_in_the_crew_family(species):
             assert "head" in names and (hat == "none" or f"hat_{hat}" in names), (species, hat, dv.view.key)
 
 
-# ---- the alligator head and the geisha wardrobe --------------------------------------------------
-
-
-def test_the_alligator_head_draws_in_every_view_with_its_teeth_and_faces():
-    from ambition_sprite2d_renderer.chargen import face as F
-    from ambition_sprite2d_renderer.chargen.rig import draw_views
-
-    for base in ("slim_female", "broad_male"):
-        spec = S.generate(base, 5, {"head": {"species": "alligator"}, "outfit": {"hat": "none"}})
-        assert S.validate(spec) == []
-        _fig, drawn = draw_views(spec)
-        for dv in drawn:
-            names = {p.name for p in dv.parts}
-            assert "head" in names, (base, dv.view.key)
-            if dv.view.key != "back":
-                # Shut, the upper teeth show along the jaw line.
-                mouth = next(p for p in dv.parts if p.name == F.mouth_part("neutral", "rest"))
-                assert any(el.fill == "#efe8d2" for el in mouth.els), (base, dv.view.key)
-        side = VIEW_BY_KEY["side"]
-        neutral = render_view(spec, side, 2.0)
-        for f, vis in (("happy", "rest"), ("neutral", "a"), ("angry", "rest")):
-            assert _differs(neutral, render_view(spec, side, 2.0, state=F.face_channels(f, vis))), (base, f, vis)
-        assert _differs(neutral, render_view(spec, side, 2.0, state=F.face_channels("neutral", blink=1.0)))
+# ---- the geisha wardrobe --------------------------------------------------
 
 
 def test_the_geisha_wardrobe_draws_in_every_view_and_its_fields_are_optional(tmp_path):
@@ -705,7 +680,7 @@ def test_no_hat_or_wig_covers_the_eyes():
         return np.abs(a - b).sum(axis=2) > 60
 
     bad = []
-    for species in S.SPECIES:
+    for species in S.OLD_HEADS:
         bare_over = {"head": {"species": species}, "hair": {"style": "bald"}, "outfit": {"hat": "none"}}
         bare = S.generate("slim_female", seed=3, overrides=bare_over)
         looks = [("nihongami", {"hair": {"style": "nihongami"}})] + [(h, {"outfit": {"hat": h}}) for h in S.HATS if h != "none"]

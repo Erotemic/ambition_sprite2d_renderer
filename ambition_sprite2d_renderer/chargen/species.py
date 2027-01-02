@@ -1,11 +1,8 @@
-"""Heads: the human head and anthropomorphic animal heads on the same body.
+"""The head models of the old drawing: the human, and the animals that an
+old look still has.
 
-Jon, 2026-10-23: "characters can have different species heads for a bojack
-horseman style flavor to the world ... A horse head seems like a good first
-test", and: "every humanoid head needs the fresh anthropomorphic design."
-Every head here is drawn fresh, from the same primitives as the rest of the
-generator (a loft of rings, relief bumps, 3D points); none reuses, traces or
-adapts an existing animal's art (the companion dog, the gnu, the birds).
+The other animals are only in ``toon.beast``, in the cartoon look. The coats
+here are for both.
 
 A head is a :class:`HeadModel`: its loft (with the face's relief), its skull
 (the loft without relief: what hair and hats sit on), and a face *layout*:
@@ -29,18 +26,15 @@ from .geometry import Loft, RingKey, gauss, lerp, interp_knots, smoothstep, wrap
 from .spec import SPECIES
 
 #: A species' head height against a human's of the same build.
-HEAD_SCALE = {"human": 1.0, "horse": 1.16, "dog": 1.05, "cat": 0.98, "bird": 1.0, "pigeon": 0.94, "sea_lion": 1.02, "alligator": 0.64, "finch": 0.94,
-              "rabbit": 1.0, "bear": 1.12, "ram": 1.08, "owl": 1.05, "nautilus": 1.16, "elephant": 1.18, "cephalopod": 1.25, "tortoise": .96, "walrus": 1.12, "goose": .96}
+HEAD_SCALE = {"human": 1.0, "horse": 1.16, "dog": 1.05, "pigeon": 0.94, "finch": 0.94, "elephant": 1.18, "cephalopod": 1.25, "tortoise": 0.96, "walrus": 1.12}
 #: Coats: fur and feathers, by species.
 COATS: Dict[str, Tuple[str, ...]] = {
     "horse": ("#7a4a2c", "#5c3a24", "#a8672f", "#2e2622", "#8d8a86", "#c9a26a", "#e6dfd2", "#4a3528"),
     "dog": ("#c08a4e", "#8a5a34", "#e4cfa6", "#3a3230", "#a9a39b", "#d7a45c", "#6e4a33", "#f0e8da"),
     "cat": ("#d68c4a", "#8b8580", "#3a3436", "#e8dcc8", "#b97a46", "#c9b9a4", "#5e5550", "#f2ece2"),
-    "bird": ("#3f6f9e", "#c9473a", "#e3c24a", "#5b8f4f", "#ece6da", "#2e2c34", "#8a6a9e", "#d98a3e"),
     # Blue-bar grey, ash red, white, brown, black: the town pigeon's morphs.
     "pigeon": ("#8b94a3", "#7a8292", "#9aa2ae", "#5d6370", "#a77a68", "#e9e6e0", "#6b5a50", "#3c3d44"),
     "goose": ("#f1ede3", "#c3bdb0", "#a99d8c", "#77736f"),
-    "sea_lion": ("#c9a876", "#b8946a", "#d4b384", "#a9804f", "#4e3628", "#5c4232", "#3e3029", "#6b4a32"),
     # Dark olive to near black hides.
     "alligator": ("#3d4a2e", "#2f3a26", "#4a5434", "#2a2f24", "#424a30", "#55603a", "#33392a", "#262a20", "#efece3"),
     # A house finch's streaky brown, a goldfinch's yellow, a greenfinch's
@@ -57,18 +51,10 @@ COATS: Dict[str, Tuple[str, ...]] = {
     "tortoise": ("#8e8960", "#9f906c", "#777c55", "#a69b70", "#7b7762"),
     "cephalopod": ("#858eaa", "#9c879d", "#748e99", "#aa8186", "#747587"),
     "elephant": ("#89858a", "#8e817c", "#9c9290", "#777d85", "#777274"),
-    "nautilus": ("#bd8870", "#ae795e", "#c39574", "#a46e58", "#b99079", "#d2ab87"),
     "owl": ("#8a6a4a", "#c9a06a", "#9a9690", "#ece6da", "#6e5440", "#b88a56", "#7a7068", "#a88460"),
 }
 #: The alligator's albino coat: white to pale cream (its eyes are pink-red).
 ALBINO = "#efece3"
-#: Coats where the sexes differ: a sea lion cow is blonde to tan, a bull dark brown.
-COATS_BY_SEX: Dict[str, Dict[str, Tuple[str, ...]]] = {
-    "sea_lion": {"female": ("#c9a876", "#b8946a", "#d4b384", "#a9804f", "#c2a27a", "#9a7a56"),
-                 "male": ("#4e3628", "#5c4232", "#3e3029", "#6b4a32", "#584538", "#47382f")},
-}
-
-
 @dataclass
 class HeadModel:
     species: str
@@ -78,18 +64,14 @@ class HeadModel:
     #: height of an animal's eye for its width; such an eye has a full contour,
     #: and ``iris`` is the part of it that the iris fills.
     layout: Dict[str, float] = field(default_factory=dict)
-    #: The ear: ``human``, ``horse``, ``dog_floppy``, ``dog_pointed``, ``cat``,
-    #: ``flap`` (a small rolled ear flap), ``none``.
+    #: The ear: ``human``, ``horse``, ``dog_floppy``, ``dog_pointed`` or ``none``.
     ears: str = "human"
-    #: What the head's hair is: ``human`` (the spec's style), ``mane``,
-    #: ``tuft``, ``crest``, ``none`` (a sleek coat).
+    #: What the head's hair is: ``human`` (the spec's style), ``mane`` or ``none``.
     hair: str = "human"
     #: Below this ``f`` and in front, the muzzle (a second colour), or None.
     muzzle_f: float = 0.0
     #: How far round from the front the muzzle's colour reaches (degrees).
     muzzle_alpha: float = 75.0
-    #: The neck's front (the throat) is in the muzzle's colour too.
-    throat: bool = False
     #: The neck is iridescent (a pigeon's): green over purple at its sides
     #: and front, from this ``f`` of the head down; 0 for none.
     sheen: float = 0.0
@@ -617,64 +599,11 @@ def _dog(fig) -> HeadModel:
 # ---- cat ------------------------------------------------------------------------------------
 
 
-def _cat(fig) -> HeadModel:
-    """A round head, wider than it is deep, with full cheeks that end in tufts
-    of fur; a short muzzle of two pale pads under a small nose; large
-    triangular ears; large slanted eyes with slit pupils. No hair, as on a
-    dog: the hair colour is in its stripes and its ears."""
-    hh = fig.hh
-    m = fig.spec.head.muzzle
-    rows = [
-        (0.00, 0.0, 0.0, 0.0, -0.04, 2.0),
-        (0.05, 0.22, 0.22, 0.25, -0.04, 2.0),
-        (0.14, 0.36, 0.36, 0.40, -0.04, 2.0),
-        (0.3, 0.46, 0.42, 0.46, -0.02, 2.0),
-        (0.48, 0.50, 0.43 + 0.03 * m, 0.45, 0.0, 2.0),
-        (0.64, 0.49, 0.44 + 0.07 * m, 0.39, 0.02, 2.0),
-        (0.78, 0.42, 0.41 + 0.07 * m, 0.32, 0.03, 2.0),
-        (0.9, 0.30, 0.34 + 0.03 * m, 0.26, 0.03, 2.0),
-        (1.00, 0.13, 0.22, 0.18, 0.03, 2.0),
-    ]
-    layout = {
-        "eye_f": 0.46, "brow_f": 0.31, "eye_alpha": 27.0, "eye_w": 0.235, "eye_open": 0.68, "iris": 1.0, "nose_tip_f": 0.62, "mouth_f": 0.73,
-        "mouth_alpha": 15.0, "nose": "cat", "pupil": "slit",
-    }
-
-    def relief(alpha: float, y: float) -> float:
-        f = (y - fig.crown) / hh
-        al = wrap180(alpha)
-        v = 0.03 * m * gauss(f, 0.64, 0.06) * (gauss(al, 12.0, 12.0) + gauss(al, -12.0, 12.0))
-        v += 0.03 * gauss(f, 0.66, 0.08) * (gauss(al, 62.0, 18.0) + gauss(al, -62.0, 18.0))
-        # Cheek fluff: the fur stands out below and behind the eyes.
-        fluff = fig.spec.head.cheek_fluff
-        if fluff:
-            v += 0.06 * fluff * gauss(f, 0.72, 0.09) * (gauss(al, 78.0, 20.0) + gauss(al, -78.0, 20.0))
-        return hh * v
-
-    return HeadModel("cat", _rows(fig.fy, hh, rows), [relief], layout, ears="cat", hair="none", muzzle_f=0.6, neck_f=0.72)
 
 
 # ---- bird -----------------------------------------------------------------------------------
 
 
-def _bird(fig) -> HeadModel:
-    """A round head on which the beak is a separate cone, eyes set wide, a
-    crest of feathers for hair, no ears."""
-    hh = fig.hh
-    rows = [
-        (0.00, 0.0, 0.0, 0.0, -0.04, 2.0),
-        (0.15, 0.36, 0.38, 0.42, -0.04, 2.0),
-        (0.32, 0.41, 0.43, 0.45, -0.02, 2.0),
-        (0.5, 0.41, 0.44, 0.42, 0.0, 2.0),
-        (0.68, 0.36, 0.4, 0.34, 0.0, 2.0),
-        (0.84, 0.27, 0.32, 0.27, 0.0, 2.0),
-        (1.00, 0.12, 0.2, 0.18, 0.0, 2.0),
-    ]
-    layout = {
-        "eye_f": 0.45, "brow_f": 0.37, "eye_alpha": 44.0, "eye_w": 0.12, "iris": 0.7, "nose_tip_f": 0.55, "mouth_f": 0.6,
-        "mouth_alpha": 0.0, "nose": "bird", "pupil": "round", "beak": 0.34 * fig.spec.head.muzzle,
-    }
-    return HeadModel("bird", _rows(fig.fy, hh, rows), [], layout, ears="none", hair="crest", neck_f=0.72)
 
 
 # ---- pigeon ---------------------------------------------------------------------------------
@@ -708,37 +637,6 @@ def _pigeon(fig) -> HeadModel:
                      sheen_strength=h.sheen)
 
 
-def _goose(fig) -> HeadModel:
-    """Round cheeks taper into a long neck. The forehead slopes into the bill."""
-    rows = [
-        (0.00, 0.00, 0.00, 0.00, -0.06, 2.0),
-        (0.12, 0.24, 0.24, 0.29, -0.04, 2.0),
-        (0.27, 0.34, 0.32, 0.37, -0.03, 2.0),
-        (0.43, 0.37, 0.37, 0.38, 0.00, 2.0),
-        (0.59, 0.35, 0.36, 0.35, 0.00, 2.0),
-        (0.75, 0.28, 0.25, 0.32, -0.02, 2.0),
-        (1.00, 0.22, 0.23, 0.26, -0.09, 2.0),
-    ]
-    layout = {
-        "eye_f": 0.38, "brow_f": 0.24, "eye_alpha": 50.0, "eye_w": 0.145,
-        "eye_open": 0.95, "iris": 0.95, "nose_tip_f": 0.59, "mouth_f": 0.64, "mouth_alpha": 0.0,
-        "nose": "goose", "pupil": "round", "beak": 0.58 * fig.spec.head.muzzle,
-        "beak_w": 1.0, "beak_h": 1.0, "beak_col": "#d18036",
-        # Distance from the root, half width, upper and lower depth, seam height.
-        "bill_sections": (
-            (0.00, 0.214, 0.193, 0.073, -0.025),
-            (0.12, 0.197, 0.178, 0.075, -0.009),
-            (0.25, 0.174, 0.145, 0.071, 0.006),
-            (0.42, 0.148, 0.110, 0.063, 0.023),
-            (0.62, 0.126, 0.080, 0.052, 0.038),
-            (0.80, 0.112, 0.061, 0.041, 0.052),
-            (0.91, 0.095, 0.052, 0.033, 0.064),
-            (0.98, 0.057, 0.028, 0.020, 0.070),
-            (1.00, 0.000, 0.000, 0.000, 0.074),
-        ),
-    }
-    return HeadModel("goose", _rows(fig.fy, fig.hh, rows), [], layout,
-                     ears="none", hair="none", neck_f=0.65, shape_preserving=True)
 
 
 # ---- finch ----------------------------------------------------------------------------------
@@ -799,326 +697,34 @@ def _finch(fig) -> HeadModel:
 # ---- sea lion -------------------------------------------------------------------------------
 
 
-def _sea_lion(fig) -> HeadModel:
-    """A sleek round head on a thick neck, a tapered muzzle with full
-    whisker pads and a small nose pad at its tip, big dark eyes, small ear
-    flaps low behind the eyes, no hair. A male (a bull) has the sagittal
-    crest: a tall narrow dome over the brow, above the skull's crown."""
-    hh = fig.hh
-    m = fig.spec.head.muzzle
-    if fig.female:
-        # The forehead slopes smoothly down into the muzzle.
-        top = [
-            (0.00, 0.0, 0.0, 0.0, -0.06, 2.0),
-            (0.12, 0.3, 0.33, 0.36, -0.05, 2.0),
-            (0.26, 0.35, 0.41, 0.42, -0.03, 2.0),
-        ]
-    else:
-        # The crest rises steeply over the eyes, its top forward of the
-        # skull's centre, and slopes down behind to the thick nape. It is
-        # narrow across (a ridge), so from the front it is a raised dome.
-        top = [
-            (-0.17, 0.0, 0.0, 0.0, 0.08, 2.0),
-            (-0.16, 0.13, 0.13, 0.14, 0.08, 2.0),
-            (-0.13, 0.19, 0.2, 0.21, 0.075, 2.0),
-            (-0.07, 0.24, 0.28, 0.29, 0.06, 2.0),
-            (0.02, 0.28, 0.36, 0.35, 0.04, 2.0),
-            (0.12, 0.31, 0.42, 0.4, 0.01, 2.0),
-            (0.24, 0.34, 0.46, 0.43, -0.02, 2.0),
-        ]
-    # The back of the head stays deep down to the jaw: the head runs into
-    # the neck with no step.
-    rows = top + [
-        (0.4, 0.36, 0.48 + 0.04 * m, 0.43, 0.01 * m, 2.1),
-        (0.52, 0.35, 0.54 + 0.08 * m, 0.42, 0.04 * m, 2.2),
-        (0.63, 0.33, 0.57 + 0.11 * m, 0.41, 0.07 * m, 2.3),
-        (0.73, 0.31, 0.54 + 0.11 * m, 0.41, 0.08 * m, 2.3),
-        (0.83, 0.29, 0.45 + 0.08 * m, 0.41, 0.07 * m, 2.1),
-        (0.93, 0.25, 0.36 + 0.04 * m, 0.39, 0.04 * m, 2.0),
-        (1.00, 0.19, 0.28, 0.35, 0.03, 2.0),
-    ]
-    layout = {
-        "eye_f": 0.38, "brow_f": 0.3, "eye_alpha": 42.0, "eye_w": 0.185, "iris": 0.95, "nose_tip_f": 0.6, "mouth_f": 0.84,
-        "mouth_alpha": 26.0, "nose": "sea_lion", "pupil": "round",
-    }
-    pads = fig.spec.head.whisker_pads
-
-    def relief(alpha: float, y: float) -> float:
-        f = (y - fig.crown) / hh
-        al = wrap180(alpha)
-        return hh * 0.035 * pads * gauss(f, 0.72, 0.06) * (gauss(al, 16.0, 11.0) + gauss(al, -16.0, 11.0))
-
-    return HeadModel("sea_lion", _rows(fig.fy, hh, rows), [relief], layout, ears="flap", hair="none", muzzle_f=0.56, neck_f=0.58)
 
 
 # ---- alligator ------------------------------------------------------------------------------
 
 
-def _alligator(fig) -> HeadModel:
-    """A LOW, FLAT head (not a dinosaur's tall skull on a thin neck): the
-    snout is most of its length, long, flat and broad, ending in a round,
-    bulbous U (not a crocodile's narrow V). The top is almost a flat line
-    from the tip back to the thick neck; only the eye bumps (drawn by
-    ``headdraw``) rise above it, with the eyes high at the back looking
-    forward over the snout. A nostril knob sits on the tip. The jaw line runs
-    back along each side and curls up behind the eye (the smile), with the
-    upper teeth showing when it is shut. The lower jaw and the throat are
-    pale. A male's head is broader.
-
-    The rings stay centred on the skull (``cz`` 0), so the neck goes in
-    under the back of the head. Hair and hats sit on ``skull_keys``: the
-    back part of the head, not the snout."""
-    hh = fig.hh
-    m = fig.spec.head.muzzle
-    w = 0.94 if fig.female else 1.06
-    # The snout's breadth widens the head's rings, not the skull's (hats and
-    # hair fit the skull).
-    sw = w * fig.spec.head.snout_width
-    tip = 1.55 + 0.5 * m
-    # (f, rx, rzf, rzb, cz, sq); the snout's rows are boxy (sq) for the U.
-    rows = [
-        (0.00, 0.0, 0.0, 0.0, 0.0, 2.0),
-        # The back of the head slopes down into the thick neck.
-        (0.07, 0.36 * sw, 0.5, 0.3, 0.0, 2.4),
-        (0.15, 0.4 * sw, 0.66 * tip, 0.4, 0.0, 2.7),
-        (0.24, 0.42 * sw, 0.83 * tip, 0.47, 0.0, 2.9),
-        (0.33, 0.43 * sw, 0.96 * tip, 0.52, 0.0, 3.0),
-        (0.44, 0.44 * sw, tip, 0.56, 0.0, 3.0),
-        (0.58, 0.44 * sw, tip, 0.59, 0.0, 3.0),
-        # The lower jaw is deep at the back and thin at the tip: its
-        # underside rises toward the tip.
-        (0.7, 0.43 * sw, tip - 0.1, 0.6, 0.0, 2.9),
-        (0.8, 0.41 * sw, tip - 0.32, 0.6, 0.0, 2.8),
-        (0.9, 0.37 * sw, tip - 0.68, 0.58, 0.0, 2.6),
-        (1.00, 0.27 * sw, tip - 1.1, 0.5, 0.0, 2.3),
-    ]
-    # The skull that hair and hats sit on is behind the eye bumps (their
-    # back edge is about 0.2 hh in front of the centre), so a wig or a hat
-    # never covers the eyes.
-    skull = [
-        (0.00, 0.0, 0.0, 0.0, -0.17, 2.0),
-        (0.07, 0.34 * w, 0.3, 0.42, -0.17, 2.2),
-        (0.3, 0.4 * w, 0.34, 0.44, -0.15, 2.3),
-        (0.6, 0.42 * w, 0.36, 0.44, -0.12, 2.3),
-        (1.00, 0.24 * w, 0.26, 0.32, -0.06, 2.2),
-    ]
-    layout = {
-        "eye_f": 0.13, "brow_f": 0.085, "eye_alpha": 50.0, "eye_w": 0.2, "iris": 0.9, "nose_tip_f": 0.38, "mouth_f": 0.6,
-        "mouth_alpha": 104.0, "nose": "alligator", "pupil": "slit", "mouth_wave": 0.04, "tip": tip,
-        # Hats fit the skull above this (the snout is not under them).
-        "crown_f": 0.7, "hat_flat": 0.0,
-    }
-    tf = layout["nose_tip_f"]
-
-    def relief(alpha: float, y: float) -> float:
-        f = (y - fig.crown) / hh
-        al = wrap180(alpha)
-        # The bulbous end of the snout, a little wider than behind it.
-        return hh * 0.06 * gauss(f, tf + 0.15, 0.16) * (gauss(al, 36.0, 14.0) + gauss(al, -36.0, 14.0))
-
-    return HeadModel("alligator", _rows(fig.fy, hh, rows), [relief], layout, ears="none", hair="none", muzzle_f=0.68, muzzle_alpha=124.0,
-                     throat=True, neck_f=0.62, skull_keys=_rows(fig.fy, hh, skull))
 
 
 # ---- rabbit ---------------------------------------------------------------------------------
 
 
-def _rabbit(fig) -> HeadModel:
-    """A rounded head, a little taller than wide, with full cheeks and a
-    short soft muzzle: whisker pads either side of a small nose and a split
-    lip, buck teeth under it. Big dark eyes set out on the sides. Long ears
-    upright from the crown, or lopped down beside the face
-    (``head.ear_lop``)."""
-    hh = fig.hh
-    m = fig.spec.head.muzzle
-    rows = [
-        (0.00, 0.0, 0.0, 0.0, -0.04, 2.0),
-        (0.05, 0.20, 0.21, 0.24, -0.04, 2.0),
-        (0.14, 0.32, 0.34, 0.39, -0.04, 2.0),
-        (0.30, 0.40, 0.42, 0.45, -0.03, 2.0),
-        (0.48, 0.44, 0.46 + 0.04 * m, 0.44, -0.01, 2.0),
-        (0.64, 0.46, 0.49 + 0.08 * m, 0.39, 0.0, 2.0),
-        (0.78, 0.40, 0.46 + 0.08 * m, 0.32, 0.01, 2.0),
-        (0.90, 0.28, 0.37 + 0.03 * m, 0.25, 0.01, 2.0),
-        (1.00, 0.12, 0.24, 0.17, 0.01, 2.0),
-    ]
-    layout = {
-        "eye_f": 0.43, "brow_f": 0.27, "eye_alpha": 38.0, "eye_w": 0.19, "eye_open": 0.98, "iris": 0.92, "nose_tip_f": 0.6, "mouth_f": 0.72,
-        "mouth_alpha": 11.0, "nose": "rabbit", "pupil": "round",
-    }
-
-    def relief(alpha: float, y: float) -> float:
-        f = (y - fig.crown) / hh
-        al = wrap180(alpha)
-        # The whisker pads, and the full cheeks behind them.
-        v = 0.035 * m * gauss(f, 0.66, 0.05) * (gauss(al, 13.0, 10.0) + gauss(al, -13.0, 10.0))
-        v += 0.03 * gauss(f, 0.64, 0.09) * (gauss(al, 64.0, 18.0) + gauss(al, -64.0, 18.0))
-        return hh * v
-
-    ears = "rabbit_lop" if fig.spec.head.ear_lop >= 0.5 else "rabbit"
-    return HeadModel("rabbit", _rows(fig.fy, hh, rows), [relief], layout, ears=ears, hair="none", muzzle_f=0.58, muzzle_alpha=58.0,
-                     neck_f=0.72)
 
 
 # ---- bear -----------------------------------------------------------------------------------
 
 
-def _bear(fig) -> HeadModel:
-    """A big, broad, round skull with small round ears high at its corners;
-    under a shallow stop a short deep muzzle in a lighter colour, a big dark
-    nose on its tip. Small eyes set close to the muzzle. Heavy cheeks."""
-    hh = fig.hh
-    m = fig.spec.head.muzzle
-    mz = 0.24 * m
-    rows = [
-        (0.00, 0.0, 0.0, 0.0, -0.05, 2.0),
-        (0.10, 0.34, 0.32, 0.38, -0.05, 2.0),
-        (0.22, 0.46, 0.42, 0.47, -0.04, 2.0),
-        (0.36, 0.50, 0.47, 0.48, -0.03, 2.1),
-        (0.46, 0.49, 0.50, 0.46, -0.02, 2.1),
-        # The muzzle steps out under the brow.
-        (0.52, 0.36, 0.50 + mz, 0.43, -0.02, 2.5),
-        (0.62, 0.34, 0.52 + mz, 0.39, -0.02, 2.6),
-        (0.70, 0.33, 0.50 + mz, 0.35, -0.02, 2.5),
-        (0.80, 0.29, 0.40 + 0.6 * mz, 0.31, -0.02, 2.3),
-        (0.90, 0.23, 0.32 + 0.3 * mz, 0.27, -0.02, 2.1),
-        (1.00, 0.11, 0.20, 0.20, -0.02, 2.0),
-    ]
-    layout = {
-        "eye_f": 0.4, "brow_f": 0.32, "eye_alpha": 30.0, "eye_w": 0.11, "iris": 0.92, "nose_tip_f": 0.55, "mouth_f": 0.71,
-        "mouth_alpha": 48.0, "nose": "dog", "pupil": "round",
-    }
-
-    def relief(alpha: float, y: float) -> float:
-        f = (y - fig.crown) / hh
-        al = wrap180(alpha)
-        v = 0.025 * gauss(f, 0.36, 0.04) * (gauss(al, 24.0, 13.0) + gauss(al, -24.0, 13.0))
-        # Heavy cheeks: the fur stands out at the sides of the jaw.
-        v += 0.05 * gauss(f, 0.62, 0.1) * (gauss(al, 74.0, 20.0) + gauss(al, -74.0, 20.0))
-        return hh * v
-
-    return HeadModel("bear", _rows(fig.fy, hh, rows), [relief], layout, ears="round", hair="tuft", muzzle_f=0.5, muzzle_alpha=62.0,
-                     neck_f=0.72)
 
 
 # ---- ram ------------------------------------------------------------------------------------
 
 
-def _ram(fig) -> HeadModel:
-    """A ram's (or a goat's) head: long and narrow, the face running down
-    from a flat poll over a gently Roman nose to a narrow muzzle; the eyes
-    set on the sides with horizontal pupils; ears held out sideways; horns
-    (``head.horns``, ``head.horn_style``) and a goat's beard (``head.beard``)
-    are drawn by ``headdraw``."""
-    hh = fig.hh
-    m = fig.spec.head.muzzle
-    rows = [
-        (0.00, 0.0, 0.0, 0.0, -0.06, 2.0),
-        (0.10, 0.27, 0.30, 0.32, -0.06, 2.0),
-        (0.24, 0.33, 0.36, 0.40, -0.05, 2.1),
-        (0.38, 0.33, 0.40 + 0.03 * m, 0.40, -0.01, 2.2),
-        (0.52, 0.30, 0.43 + 0.05 * m, 0.36, 0.03 * m, 2.3),
-        (0.66, 0.26, 0.45 + 0.07 * m, 0.28, 0.08 * m, 2.3),
-        (0.78, 0.23, 0.44 + 0.07 * m, 0.20, 0.13 * m, 2.3),
-        (0.90, 0.21, 0.38 + 0.06 * m, 0.17, 0.17 * m, 2.2),
-        (1.00, 0.15, 0.30 + 0.05 * m, 0.12, 0.18 * m, 2.1),
-    ]
-    layout = {
-        "eye_f": 0.38, "brow_f": 0.28, "eye_alpha": 46.0, "eye_w": 0.18, "eye_open": 0.62, "iris": 0.95, "nose_tip_f": 0.86, "mouth_f": 0.95,
-        "mouth_alpha": 24.0, "nose": "ram", "pupil": "bar",
-    }
-
-    def relief(alpha: float, y: float) -> float:
-        f = (y - fig.crown) / hh
-        al = wrap180(alpha)
-        # The Roman nose: a ridge down the face.
-        v = 0.03 * m * gauss(f, 0.6, 0.12) * gauss(al, 0.0, 14.0)
-        v += 0.02 * gauss(f, 0.34, 0.05) * (gauss(al, 42.0, 14.0) + gauss(al, -42.0, 14.0))
-        return hh * v
-
-    return HeadModel("ram", _rows(fig.fy, hh, rows), [relief], layout, ears="ram", hair="tuft", muzzle_f=0.8, muzzle_alpha=40.0,
-                     neck_f=0.56)
 
 
 # ---- owl ------------------------------------------------------------------------------------
 
 
-def _owl(fig) -> HeadModel:
-    """A broad round head with a FLAT face: the facial disc (two rounded
-    dishes of pale feathers, rimmed dark, ``head.disc``) round big eyes that
-    look forward; a small hooked beak low between them; feather tufts over
-    the eyes (``head.ear_tufts``). No neck to speak of: the head sits on the
-    shoulders."""
-    hh = fig.hh
-    h = fig.spec.head
-    rows = [
-        (0.00, 0.0, 0.0, 0.0, -0.02, 2.0),
-        (0.05, 0.24, 0.20, 0.26, -0.03, 2.0),
-        (0.13, 0.38, 0.29, 0.41, -0.04, 2.0),
-        (0.28, 0.48, 0.34, 0.48, -0.05, 2.1),
-        (0.45, 0.49, 0.36, 0.48, -0.05, 2.3),
-        (0.62, 0.47, 0.35, 0.45, -0.05, 2.3),
-        (0.78, 0.40, 0.33, 0.40, -0.04, 2.2),
-        (0.90, 0.33, 0.29, 0.35, -0.03, 2.0),
-        (1.00, 0.29, 0.27, 0.33, -0.03, 2.0),
-    ]
-    layout = {
-        "eye_f": 0.43, "brow_f": 0.24, "eye_alpha": 27.0, "eye_w": 0.29, "eye_open": 0.98, "iris": 0.94, "nose_tip_f": 0.56, "mouth_f": 0.62,
-        "mouth_alpha": 0.0, "nose": "owl", "pupil": "round", "beak": 0.15 * h.muzzle, "beak_w": 0.72, "beak_h": 1.35,
-        "beak_col": "#d6c49a", "beak_droop": 0.06, "disc": h.disc,
-    }
-    ears = "tufts" if h.ear_tufts > 0.0 else "none"
-    return HeadModel("owl", _rows(fig.fy, hh, rows), [], layout, ears=ears, hair="none", neck_f=0.74)
 
 
 
-def _nautilus(fig) -> HeadModel:
-    """A planispiral shell surrounding a separate protruding soft head.
-
-    The skull loft represents the coiled shell and is used for hat fit and
-    the neck socket. The face loft represents the animal in the aperture;
-    the shell's concave anterior edge and the face are not the same surface.
-    """
-    # f, transverse radius, forward radius, rear radius, sagittal centre.
-    # The broad lower body whorl curves up into the aperture at the front.
-    # A circular involute body whorl in the sagittal plane, narrowed across
-    # its axis. The anterior indentation is the aperture's upper return;
-    # the lower whorl then curves forward around the animal. Sample the
-    # continuous contour densely so the shell is round at all sprite scales.
-    shell = []
-    for i in range(41):
-        f = -.09 + 1.18*i/40
-        r = math.sqrt(max(0., 1.-((f-.50)/.59)**2))
-        back = -.35-.64*r
-        front = -.35+.63*r-.44*gauss(f,.435,.105)+.13*gauss(f,.755,.17)
-        cz = -.35+.28*smoothstep(.79,.99,f)
-        if i in (0,40):
-            shell.append((f,0.,0.,0.,-.35,2.))
-        else:
-            # Keep the neck socket central while preserving the actual
-            # front and rear contours of the last whorl.
-            cz = min(front-.001,max(back+.001,cz))
-            shell.append((f,.52*r,front-cz,cz-back,cz,2.))
-    # Soft head is tucked into the recess, not a humanoid face painted on
-    # the shell. The lower portion is the muscular oral crown and funnel.
-    rows = [
-        (.24, 0., 0., 0., .015, 2.),
-        (.32, .15, .16, .20, .08, 2.),
-        (.42, .25, .28, .26, .13, 2.),
-        (.53, .31, .38, .29, .21, 2.),
-        (.63, .34, .39, .25, .23, 2.),
-        (.73, .30, .39, .26, .20, 2.),
-        (.83, .25, .30, .27, .15, 2.),
-        (.94, .17, .21, .22, .06, 2.),
-        (1.0, .11, .15, .14, .015, 2.),
-    ]
-    layout = {"eye_f": .655, "brow_f": .57, "eye_alpha": 52.,
-              "eye_w": .18 * fig.spec.face.eye_size, "iris": .70,
-              "nose_tip_f": .70, "mouth_f": .82, "mouth_alpha": 14.,
-              "nose": "nautilus", "pupil": "round"}
-    return HeadModel("nautilus", _rows(fig.fy, fig.hh, rows), [], layout,
-                     ears="none", hair="none", neck_f=.94,
-                     skull_keys=_rows(fig.fy, fig.hh, shell))
 
 
 def _elephant(fig) -> HeadModel:
@@ -1228,8 +834,8 @@ def _walrus(fig) -> HeadModel:
                      muzzle_f=.66, muzzle_alpha=85., shape_preserving=True)
 
 
-_BUILDERS = {"human": _human, "horse": _horse, "dog": _dog, "cat": _cat, "bird": _bird, "pigeon": _pigeon, "goose": _goose, "sea_lion": _sea_lion, "alligator": _alligator,
-             "finch": _finch, "rabbit": _rabbit, "bear": _bear, "ram": _ram, "owl": _owl, "nautilus": _nautilus, "elephant": _elephant, "cephalopod": _cephalopod, "tortoise": _tortoise, "walrus": _walrus}
+_BUILDERS = {"human": _human, "horse": _horse, "dog": _dog, "pigeon": _pigeon, "finch": _finch, "elephant": _elephant,
+             "cephalopod": _cephalopod, "tortoise": _tortoise, "walrus": _walrus}
 
 
 def head_model(fig) -> HeadModel:
@@ -1257,4 +863,4 @@ def head_loft(model: HeadModel) -> Loft:
                 forward_bumps=list(model.forward_bumps))
 
 
-__all__ = ["ALBINO", "COATS", "COATS_BY_SEX", "HEAD_SCALE", "HeadModel", "SPECIES", "head_loft", "head_model", "skull_loft"]
+__all__ = ["ALBINO", "COATS", "HEAD_SCALE", "HeadModel", "SPECIES", "head_loft", "head_model", "skull_loft"]
