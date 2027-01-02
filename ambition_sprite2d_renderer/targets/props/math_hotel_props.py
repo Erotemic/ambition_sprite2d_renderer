@@ -315,7 +315,7 @@ def lobby_room(c, k):
     c.put(c.mask(lambda p: p.ellipse(640, g - 26, 25, 13)), WOOD_DARK)
     infinity(c, 640, g - 26, 14, BRASS, 1.5)
     bx = DESK_X0 + 40
-    c.put(c.mask(lambda p: (p.rect(bx - 7, DESK_TOP - 2, bx + 7, DESK_TOP), p.ellipse(bx, DESK_TOP - 3, 5.5, 5), p.rect(bx - 0.6, DESK_TOP - 11, bx + 0.6, DESK_TOP - 7))), BRASS)
+    F.T(F.desk_bell, bx, DESK_TOP)(c, None)
     rx = DESK_X1 - 60
     c.put(c.mask(lambda p: p.poly([(rx - 22, DESK_TOP - 2), (rx + 22, DESK_TOP - 2), (rx + 18, DESK_TOP - 8), (rx - 18, DESK_TOP - 8)])), PAPER)
     c.put(c.mask(lambda p: [p.rect(rx - 16, DESK_TOP - 7 + i * 1.4, rx + (8 if i % 2 else 14), DESK_TOP - 6.6 + i * 1.4) for i in range(4)]), (90, 80, 70))
