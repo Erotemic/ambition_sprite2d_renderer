@@ -157,6 +157,11 @@ ROWS: List[Tuple[str, int, int]] = [
     # The notice row shows first sight. The windup row shows a prepared strike.
     ("notice", 3, 110),
     ("windup", 3, 90),
+    # Thrown by a blow, on her back on the deck, and up again. The game takes
+    # these for each direction of a launch and for each way to lie.
+    ("launch", 4, 80),
+    ("prone", 6, 150),
+    ("getup", 8, 75),
 ]
 
 OUTLINE = (20, 16, 18, 255)
@@ -504,6 +509,34 @@ def pose_for(anim: str, i: int, n: int) -> Pose:
         p.mouth = 0.45 * hit
         p.skirt_sway = 9.0 * hit
         p.hair_swing = 10.0 * hit
+    elif anim == "launch":
+        # Off her feet: her seat leads, and her arms, her boots and her hair
+        # point back at the blow.
+        k = 0.55 + 0.45 * _ease(t / 0.5)
+        p.body_rot = -34.0 * k - 6.0 * t
+        p.root = (0.0, -26.0 * k)
+        p.pelvis = (-8.0 * k, HIP_Y + 4.0)
+        p.lean = 16.0 * k
+        p.head_tilt = 10.0 * k
+        p.r_hand = _lerp_p((69.0, -57.0), (88.0, -118.0), k)
+        p.weapon = -66.0 + 40.0 * k
+        p.l_hand = _lerp_p((-40.0, -56.0), (70.0, -140.0), k)
+        p.l_foot = (-21.0 + 22.0 * k, 16.0 * k)
+        p.r_foot = (21.0 + 26.0 * k, 22.0 * k)
+        p.mouth = 0.6
+        p.wide = True
+        p.skirt_sway = -12.0 * k
+        p.hair_swing = -16.0 * k
+    elif anim == "prone":
+        p = pose_for("death", 7, 8)
+        p.x_eyes, p.blink, p.mouth = False, True, 0.1 + 0.08 * max(0.0, s)
+        p.r_hand = (34.0 + 1.5 * s, -62.0)
+        p.head_tilt += 1.2 * s
+    elif anim == "getup":
+        # The fall, the other way, and the cleaver up off the deck.
+        p = pose_for("death", n - 1 - i, n)
+        p.x_eyes = False
+        p.mouth = 0.3 * math.sin(t * math.pi)
     elif anim == "death":
         # She goes over on her back. The cleaver leaves her hand and comes to
         # rest on the deck in front of her.
@@ -1137,7 +1170,7 @@ def _draw_variant(
         "RGBA", (WORK_FRAME_SIZE[0] * SUPER, WORK_FRAME_SIZE[1] * SUPER), (0, 0, 0, 0)
     )
     pose = pose_for(anim, frame_idx, nframes)
-    if spec.blade == "none" and anim != "death":
+    if spec.blade == "none" and anim not in ("death", "prone", "getup"):
         _hold_a_gun(pose, anim, frame_idx)
     pal = spec.palette
     slug = spec.slug

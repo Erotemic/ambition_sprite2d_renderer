@@ -36,7 +36,7 @@ from ...authoring.part_hierarchy import PartPlacement
 from ._ai_era_kit import OUTLINE, WHITE, Kit, Part, Point, Pose, RGBA, angle, blend, ease, keys, lerp, mix, pin, solve, turned
 
 __all__ = [
-    "AIR", "APEX", "Build", "CROUCH", "DASH", "FALL", "FIGHT_ROWS", "FP", "FRONT_REST", "GUARD", "HALF_UP", "HANG", "LANDED", "LIBRARY", "MAIN_ROWS", "P", "PERCH", "Person", "REACTION_ROWS", "REST",
+    "AIR", "APEX", "Build", "CROUCH", "DASH", "FALL", "FIGHT_ROWS", "FP", "FRONT_REST", "GUARD", "HALF_UP", "HANG", "LANDED", "LIBRARY", "MAIN_ROWS", "P", "PERCH", "Person", "REACTION_ROWS", "REST", "UPRIGHT_REACTIONS",
     "RISE", "SAT", "STRUCK", "SUPINE", "TUCK", "UP", "MountedStamp", "Seg", "Stamp", "bone", "burst", "chain", "chalk", "cycle", "dust", "glyph", "loop", "make_brows",
     "brow_mood", "entry_points", "front_arms", "make_back_shoe", "make_eyes", "make_figure", "make_front_shoe", "make_hand", "make_head", "make_mouth", "make_neck", "make_shoe", "make_torso", "paint_stamps", "ribbon", "shot", "stride", "swoosh", "tick",
 ]
@@ -721,7 +721,9 @@ REACTION_ROWS: List[Tuple[str, int, int]] = [
     ("tumble", 8, 70), ("prone_face_up", 6, 150), ("prone_face_down", 6, 150), ("getup", 6, 80),
 ]
 
-TURNED_ROWS = frozenset(row[0] for row in REACTION_ROWS if not row[0].startswith("hit_"))
+#: Those that keep the feet under the body: all that a body can do that has a
+#: part which does not turn with the trunk (the back half of a centaur).
+UPRIGHT_REACTIONS = frozenset(row[0] for row in REACTION_ROWS if row[0].startswith("hit_"))
 
 
 # ---- The person seen from the front -------------------------------------------
@@ -1660,9 +1662,8 @@ class Person:
         #: round the shoulders. A character opts in.
         self.polar: Tuple[str, ...] = ()
         self.poses: Dict[str, Callable[[int, int], Pose]] = dict(LIBRARY, prone_face_up=self._floored, getup=self._getup)
-        #: False for a body with a part that does not turn with the trunk (the
-        #: back half of a centaur): it gets no row that turns it over.
-        self.turns_over = True
+        #: Which of :data:`REACTION_ROWS` this body can do.
+        self.reactions = frozenset(row[0] for row in REACTION_ROWS)
         self.rows = list(MAIN_ROWS)
         self.torso: Callable[[int, int], object] = lambda hb, hf: None
         # Optional independently authored lateral view. Both the painted
@@ -2107,7 +2108,7 @@ class Person:
         if not named & {"attack_side", "slash"}:
             self._rows.append(SWING_ROW)
         self._rows += [row for row in FIGHT_ROWS + REACTION_ROWS
-                       if row[0] not in named and (self.turns_over or row[0] not in TURNED_ROWS)]
+                       if row[0] not in named and (row in FIGHT_ROWS or row[0] in self.reactions)]
 
     @property
     def body_box(self) -> Tuple[float, float, float, float]:

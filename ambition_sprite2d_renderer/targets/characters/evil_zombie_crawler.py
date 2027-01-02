@@ -312,6 +312,8 @@ def death_idle(i: int, n: int):
     return dict(DEAD)
 
 
+#: It has no legs to stand on, so a blow moves it as ``hit`` has it, along the floor.
+X.reactions = frozenset()
 X.rows = [("idle", 8, 170), ("walk", 10, 120), ("run", 10, 90), ("notice", 8, 90), ("windup", 6, 90), ("attack_side", 12, 80), ("hit", 5, 100),
           ("death", 8, 130), ("death_idle", 1, 220), ("fight_idle", 8, 110), ("fight_walk", 8, 95)]
 
