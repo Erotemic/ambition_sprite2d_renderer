@@ -20,7 +20,7 @@ from ._cast.swaps import RECOLOURED, SWAPS
 #: The name in ``SWAPS``, and the target that wears it. The forms of one character wear the same palettes.
 WHO = [
     ("alice", "alice_v3"), ("bob", "bob_v2"), ("eve", "eve_v2"), ("fia", "fia_v4"), ("galwah", "galwah_v2"),
-    ("oiler", "oiler_v2"), ("oiler", "oiler_buff_v2"),
+    ("oiler", "oiler_v2"), ("oiler", "oiler_buff_v2"), ("sybil", "sybil_v2"),
     ("mallory", "mallory_v2"), ("chaos", "mallory_malice_v2"), ("heart", "mallory_heart_of_gold_v2"),
 ]
 #: These two have a renderer of their own that takes the name of the target.
