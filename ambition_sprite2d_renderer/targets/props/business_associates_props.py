@@ -24,6 +24,7 @@ import numpy as np
 from PIL import Image
 
 from . import _toon_loops as TL
+from . import _associates_street as ST
 from . import _furniture as F
 from ._district_props import DoorLeaf, INK, Piece, draw, split_door, targets
 from ._finish import ornate_frame
@@ -128,101 +129,39 @@ def mark(c, x, y, r):
 
 
 def associates_front(c, k):
-    """Five storeys of offices in plum render with cream trim, a marigold
-    canopy over the door, and the lights on."""
+    """Five storeys in the plum and the cream of the rooms behind it, over a base
+    of dark stone: brass doors under a marigold canopy, and the lobby's own
+    things in two shop windows."""
     x0, x1 = FRONT
-    m = c.mask(box(x0, ROOF, x1, LANE))
-    c.put(m, PLUM)
-    c.tone(m * c.ramp([(ROOF, (255, 0, 0)), (LANE, (0, 0, 0))])[:, :, 0] / 255.0, 0.16)
-    # The bays: the middle one stands forward under the canopy.
-    c.put(c.mask(box(1104, ROOF, 1376, LANE)), scale(PLUM, 1.1))
-    c.put(c.mask(lambda p: [p.rect(x, ROOF, x + 10, LANE) for x in (x0, 1094, 1376, x1 - 10)]), CREAM)
-    c.put(c.mask(lambda p: [p.rect(x + 7, ROOF, x + 10, LANE) for x in (x0, 1094, 1376, x1 - 10)]), STONE_DARK, 0.55)
-    # Belt courses on each storey, thick black-plum under a cream edge.
-    for y in STOREYS[1:]:
-        c.put(c.mask(box(x0, y - 7, x1, y)), CREAM)
-        c.put(c.mask(box(x0, y, x1, y + 4)), PLUM_DEEP)
-    # The windows: one size, one spacing, floor after floor.
-    xs = (802, 876, 950, 1024, 1128, 1214, 1300, 1410, 1484, 1558, 1632)
-    dark = {(0, 5), (1, 2), (1, 7), (2, 0), (2, 8), (3, 3), (3, 10), (4, 6), (4, 0)}
-    for s, y in enumerate(STOREYS[:-1]):
-        for n, x in enumerate(xs):
-            if s == 4 and 1104 < x < 1376:
-                continue
-            lit = (s, n) not in dark
-            c.put(c.mask(box(x - 6, y + 28, x + 54, y + 118)), PLUM_DEEP)
-            c.put(c.mask(box(x - 3, y + 31, x + 51, y + 115)), CREAM)
-            glass = c.mask(box(x, y + 34, x + 48, y + 112))
-            c.put(glass, MARI_LIGHT if lit else GLASS_DARK)
-            c.put(c.mask(box(x, y + 34, x + 48, y + 52)), (255, 236, 186) if lit else (84, 92, 124))
-            if lit and (s * 5 + n * 3) % 4 == 0:  # a blind half down
-                c.put(c.mask(lambda p: [p.rect(x, y + 34 + j * 6, x + 48, y + 38 + j * 6) for j in range(6)]), LILAC)
-            c.put(c.mask(lambda p: (p.rect(x + 23, y + 34, x + 25, y + 112), p.rect(x, y + 71, x + 48, y + 73))), PLUM_DEEP)
-            c.put(c.mask(box(x - 9, y + 115, x + 57, y + 121)), CREAM)
-            c.put(c.mask(box(x - 9, y + 121, x + 57, y + 123)), PLUM_DEEP)
-    # The ground floor: panes with the blinds closed, and a dark plinth.
-    for left, right in ((790, 1070), (1400, 1690)):
-        c.put(c.mask(box(left - 6, 1222, right + 6, 1318)), PLUM_DEEP)
-        c.put(c.mask(box(left, 1228, right, 1312)), LILAC)
-        c.put(c.mask(lambda p: [p.rect(left, y, right, y + 2.2) for y in range(1234, 1312, 8)]), LILAC_DARK)
-        c.put(c.mask(lambda p: [p.rect(left + (right - left) * f - 2, 1228, left + (right - left) * f + 2, 1312) for f in (1 / 3, 2 / 3)]), PLUM_DEEP)
-    c.put(c.mask(box(x0, 1322, x1, LANE)), PLUM_DEEP)
-    c.put(c.mask(box(x0, 1320, x1, 1324)), CREAM)
-    # The entrance: a cream surround, the mark over the door, two lamps.
-    c.put(c.mask(box(1176, 1226, 1304, LANE)), PLUM_DEEP)
-    c.put(c.mask(box(1181, 1230, 1299, LANE)), CREAM)
-    c.put(c.mask(box(1194, 1240, 1286, LANE)), PLUM_DARK)
-    c.put(c.mask(box(1200, 1246, 1280, LANE)), WOOD_DARK)
+    T(lambda p: ST.front_wall(p, x0, x1, ROOF, STOREYS, LANE))(c, k)
+    foot = ST.SHOP_LINES[1]
+    for (a, b), plants, sofa in zip(ST.SHOPS, ((70, 196), (68, 194)), (88, 86)):
+        F.fitted(F.button_sofa, (-3, -2, 135, 44), (a + sofa, foot - 30, a + sofa + 90, foot + 1))(c, k)
+        for x in plants:
+            F.fitted(F.broadleaf_plant, F.PLANT_BOX, (a + x - 28, foot - 62, a + x + 26, foot + 1))(c, k)
+    T(lambda p: ST.front_over(p, x0, x1, CANOPY))(c, k)
     for x in (1152, 1328):
-        c.put(c.mask(lambda p: (p.rect(x - 2, 1262, x + 2, 1272), p.poly([(x - 8, 1272), (x + 8, 1272), (x + 6, 1296), (x - 6, 1296)]))), PLUM_DEEP)
-        c.put(c.mask(lambda p: p.poly([(x - 5.5, 1274), (x + 5.5, 1274), (x + 4, 1293), (x - 4, 1293)])), LAMP)
-    c.put(c.mask(box(1100, CANOPY, 1380, CANOPY + 5)), MARI_LIGHT)
-    c.put(c.mask(box(1100, CANOPY + 5, 1380, CANOPY + 18)), MARI)
-    c.put(c.mask(lambda p: [p.ellipse(1100 + 14 + 28 * j, CANOPY + 18, 14, 6) for j in range(10)]), MARI_DARK)
-    c.put(c.mask(lambda p: [p.line([(x, CANOPY + 2), (x2, CANOPY - 44)], 2) for x, x2 in ((1112, 1130), (1368, 1350))]), PLUM_DEEP)
-    c.put(c.mask(box(1186, 1118, 1294, 1190)), PLUM_DARK)
-    mark(c, 1240, 1152, 25)
-    cornice(c, x0, x1, ROOF + 10, CREAM, 10)
+        _sconce(c, x, 1284)
+    mark(c, DOOR_X, 1142, 27)
 
 
-def associates_escape(c, _k):
+def associates_escape(c, k):
     """The fire escape in the gap: a landing for each jump, stairs between."""
-    x0, x1 = 640, 760
-    c.put(c.mask(lambda p: [p.rect(x, ROOF + 40, x + 4, BROKER_ROOF + 4) for x in (x0 + 4, x1 - 10)]), STEEL_DARK)
-    for n, y in enumerate(ESCAPE):
-        lower = ESCAPE[n - 1] if n else BROKER_ROOF
-        a, b = (x0 + 20, x1 - 24) if n % 2 else (x1 - 24, x0 + 20)
-        c.put(c.mask(lambda p: [p.line([(a, lower), (b, y + 8)], 5)]), PLUM_DEEP)
-        c.put(c.mask(lambda p: [p.line([(a + (b - a) * f - 5, lower + (y + 8 - lower) * f), (a + (b - a) * f + 5, lower + (y + 8 - lower) * f)], 2) for f in np.linspace(0.12, 0.88, 6)]), STEEL_LIGHT)
-        railing(c, x0, x1 - 6, y, h=20, colour=STEEL)
-        c.put(c.mask(box(x0, y, x1, y + 3)), STEEL_LIGHT)
-        c.put(c.mask(box(x0, y + 3, x1, y + 9)), STEEL_DARK)
+    T(lambda p: ST.fire_escape(p, 640, 760, ROOF, BROKER_ROOF, ESCAPE))(c, k)
 
 
-def associates_hut(c, _k):
-    """The stair head on the roof, with its door frame."""
-    c.put(c.mask(box(800, 372, 904, ROOF)), PLUM_DARK)
-    c.put(c.mask(box(800, 372, 812, ROOF)), PLUM)
-    c.put(c.mask(lambda p: p.poly([(790, 374), (914, 374), (908, 362), (796, 362)])), CREAM)
-    c.put(c.mask(box(790, 374, 914, 379)), PLUM_DEEP)
-    c.put(c.mask(box(820, 382, 884, ROOF)), PLUM_DEEP)
-    c.put(c.mask(box(824, 386, 880, ROOF)), WOOD_DARK)
-    c.put(c.mask(lambda p: (p.ellipse(893, 398, 4, 5), p.rect(890, 390, 896, 393))), LAMP)
+def associates_hut(c, k):
+    """The stair head on the roof, with its door."""
+    T(lambda p: ST.roof_hut(p, ROOF))(c, k)
+    c.light(c.mask(lambda p: p.ellipse(893, 404, 12, 14), blur=5), LAMP, 0.3)
+    F.stamp(c, _borrowed("wall light"), 886, 392, 900, 412)
 
 
-def associates_billboard(c, _k):
+def associates_billboard(c, k):
     """The billboard: SYBIL & ASSOCIATES, DISCRETE OPERATIONS. The words stand
     on a row of dots, each as far from the next as the last."""
     x0, y0, x1, y1 = BOARD
-    # Its frame on the roof, with the walk along the foot of the board.
-    legs = (1000, 1140, 1304, 1468, 1608)
-    c.put(c.mask(lambda p: [p.rect(x - 4, y1, x + 4, ROOF) for x in legs]), STEEL_DARK)
-    c.put(c.mask(lambda p: [p.line([(a, CATWALK + 8), (b, ROOF)], 3) for a, b in zip(legs, legs[1:])] + [p.line([(b, CATWALK + 8), (a, ROOF)], 3) for a, b in zip(legs, legs[1:])]), STEEL)
-    c.put(c.mask(lambda p: [p.rect(x - 9, ROOF - 5, x + 9, ROOF) for x in legs]), PLUM_DEEP)
-    # The board.
-    c.put(c.mask(box(x0 - 8, y0 - 0, x1 + 8, y1 + 8)), PLUM_DEEP)
-    c.put(c.mask(box(x0 - 8, y0, x1 + 8, y0 + 3)), STEEL_LIGHT)
-    c.put(c.mask(box(x0, y0 + 8, x1, y1)), MARI)
+    T(lambda p: ST.board_frame(p, BOARD, CATWALK, ROOF, (1000, 1140, 1304, 1468, 1608), RUNGS))(c, k)
     c.put(c.mask(box(x0 + 7, y0 + 15, x1 - 7, y1 - 7)), PLUM_DARK)
     c.put(c.mask(lambda p: p.poly([(x0 + 7, y0 + 15), (x0 + 300, y0 + 15), (x0 + 120, y1 - 7), (x0 + 7, y1 - 7)])), PLUM, 0.6)
     mark(c, x0 + 100, y0 + 126, 66)
@@ -230,54 +169,11 @@ def associates_billboard(c, _k):
     lettering(c, "ASSOCIATES", 1384, y0 + 100, 54, CREAM, 1.12, gap=1.45, under=PLUM_DEEP)
     c.put(c.mask(lambda p: [p.ellipse(1158 + 22.6 * j, y0 + 176, 3.6) for j in range(21)]), MARI)
     lettering(c, "DISCRETE OPERATIONS", 1384, y0 + 194, 27, MARI_LIGHT, 1.15, gap=1.6)
-    # The lamps along the walk look up at it.
-    c.put(c.mask(box(944, CATWALK, 1664, CATWALK + 3)), STEEL_LIGHT)
-    c.put(c.mask(box(944, CATWALK + 3, 1664, CATWALK + 9)), STEEL_DARK)
-    for x in range(1010, 1640, 146):
-        c.put(c.mask(lambda p: (p.rect(x - 2, CATWALK - 12, x + 2, CATWALK), p.poly([(x - 11, CATWALK - 24), (x + 11, CATWALK - 24), (x + 7, CATWALK - 12), (x - 7, CATWALK - 12)]))), PLUM_DEEP)
-        c.put(c.mask(box(x - 10, CATWALK - 26, x + 10, CATWALK - 22)), MARI_LIGHT)
-    # The painter's rungs up its east side.
-    c.put(c.mask(lambda p: [p.rect(x, y0 + 6, x + 4, ROOF) for x in (1668, 1732)]), STEEL_DARK)
-    for y in RUNGS:
-        c.put(c.mask(lambda p: p.poly([(1658, y + 9), (1690, y + 9), (1658, y + 24)])), STEEL_DARK)
-        c.put(c.mask(box(1656, y, 1740, y + 3)), STEEL_LIGHT)
-        c.put(c.mask(box(1656, y + 3, 1740, y + 9)), STEEL)
 
 
-def lane_brokerage(c, _k):
-    """The neighbour: a small brokerage, shut for the day. Its awning, sills
-    and balcony are the way up to the fire escape."""
-    x0, x1 = BROKER
-    c.put(c.mask(box(x0, BROKER_ROOF, x1, LANE)), STONE)
-    c.put(c.mask(lambda p: [p.rect(x0, y, x1, y + 1.6) for y in range(BROKER_ROOF + 24, LANE, 24)]), STONE_DARK, 0.4)
-    c.put(c.mask(lambda p: [p.rect(x, BROKER_ROOF + 24 * r, x + 1.6, BROKER_ROOF + 24 * r + 24) for r in range(15) for x in range(x0 + 30 + 32 * (r % 2), x1, 64)]), STONE_DARK, 0.4)
-    c.put(c.mask(lambda p: [p.rect(x, BROKER_ROOF, x + 12, LANE) for x in (x0, x1 - 12)]), STONE_LIGHT)
-    for x in (140, 236, 412, 508):
-        c.put(c.mask(box(x - 6, 1008, x + 50, BROKER_SILL - 38)), WOOD_DARK)
-        window(c, x, 1014, x + 44, 1092, lit=False)
-    # The shop front, its shutters down.
-    c.put(c.mask(box(130, 1240, 558, 1330)), STEEL_DARK)
-    for left, right in ((136, 326), (396, 552)):
-        c.put(c.mask(box(left, 1246, right, 1326)), STEEL)
-        c.put(c.mask(lambda p: [p.rect(left, y, right, y + 2.4) for y in range(1252, 1326, 9)]), STEEL_DARK)
-        c.put(c.mask(lambda p: [p.rect(left, y + 2.4, right, y + 3.6) for y in range(1252, 1322, 9)]), STEEL_LIGHT)
-    c.put(c.mask(box(338, 1240, 384, LANE)), WOOD_DARK)
-    c.put(c.mask(box(343, 1246, 379, LANE)), WOOD)
-    c.put(c.mask(lambda p: [p.rect(348, y, 374, y + 34) for y in (1254, 1298)]), WOOD_LIGHT)
-    c.put(c.mask(lambda p: p.ellipse(373, 1294, 2.4)), GOLD)
-    # The awning, sill and balcony: each a jump over the last.
-    stripes = (LEAF_DARK, CREAM)
-    for j in range(20):
-        c.put(c.mask(lambda p: p.poly([(120 + 22 * j, BROKER_AWNING), (142 + 22 * j, BROKER_AWNING), (142 + 22 * j + (j - 9) * 0.6, BROKER_AWNING + 26), (120 + 22 * j + (j - 10) * 0.6, BROKER_AWNING + 26)])), stripes[j % 2])
-    c.put(c.mask(box(120, BROKER_AWNING, 560, BROKER_AWNING + 3)), STONE_LIGHT)
-    c.put(c.mask(box(116, BROKER_SILL, 316, BROKER_SILL + 4)), STONE_LIGHT)
-    c.put(c.mask(box(120, BROKER_SILL + 4, 312, BROKER_SILL + 12)), STONE_DARK)
-    c.put(c.mask(lambda p: [p.poly([(x, BROKER_SILL + 12), (x + 16, BROKER_SILL + 12), (x + 3, BROKER_SILL + 28), (x, BROKER_SILL + 28)]) for x in (140, 280)]), STONE_DARK)
-    railing(c, 372, 576, BROKER_BALCONY, h=22, colour=PLUM_DEEP)
-    c.put(c.mask(box(368, BROKER_BALCONY, 580, BROKER_BALCONY + 4)), STONE_LIGHT)
-    c.put(c.mask(box(372, BROKER_BALCONY + 4, 576, BROKER_BALCONY + 14)), STONE_DARK)
-    c.put(c.mask(lambda p: [p.poly([(x, BROKER_BALCONY + 14), (x + 20, BROKER_BALCONY + 14), (x + 4, BROKER_BALCONY + 36), (x, BROKER_BALCONY + 36)]) for x in (396, 540)]), STONE_DARK)
-    cornice(c, x0, x1, BROKER_ROOF + 9, STONE_LIGHT, 9)
+def lane_brokerage(c, k):
+    """The neighbour: a small brokerage, shut for the day."""
+    T(lambda p: ST.brokerage(p, *BROKER, BROKER_ROOF, LANE, BROKER_AWNING, BROKER_SILL, BROKER_BALCONY))(c, k)
 
 
 # ---------------------------------------------------------------------------
@@ -482,11 +378,7 @@ def reception(c, k):
     mark(c, 110, 55, 8)
 
     def things(p):
-        # The bell: a dome on a foot, with the button on top.
-        p.shape(rect(17, 26.4, 39, 30, 1.4), OAK, ink=1.4, shade=0, lit=0)
-        p.shape("M 19.4,26.6 Q 20,15.6 28,15.6 Q 36,15.6 36.6,26.6 Z", BRASS, ink=1.6, shade=(3, 0), lit=0, dark=BRASS_DARK, marks=lambda: p.line("M 23.4,24 Q 23.6,19.4 26.6,18.4", 1.8, BRASS_LIGHT))
-        p.line("M 28,15 L 28,12.6", 2)
-        p.shape(oval(28, 11.6, 3, 1.7), BRASS_LIGHT, ink=1.3, shade=0, lit=0)
+        F.desk_bell(p, 28, 30)
         # The visitors' book, open, with its ribbon and a pen.
         p.shape("M 46,30 L 48.6,22.6 Q 58,18.6 66.4,22.6 Q 75,18.6 84.4,22.6 L 87,30 Z", (150, 40, 58), ink=1.6, shade=0, lit=0)
         p.shape("M 49,28.6 L 51,22 Q 59,18.6 66.4,22.4 L 66.4,28.8 Q 58,25.6 49,28.6 Z", (255, 250, 238), ink=1.2, shade=0, lit=0)
@@ -922,11 +814,11 @@ def readout(c, _k, t):
 
 
 PIECES: Dict[str, Piece] = {
-    "business_lane_brokerage": Piece((60, 952, 628, 1344), lane_brokerage),
-    "business_associates_front": Piece((744, 464, 1736, 1344), associates_front),
-    "business_associates_fire_escape": Piece((632, 512, 768, 984), associates_escape),
-    "business_associates_roof_hut": Piece((784, 356, 920, 480), associates_hut),
-    "business_associates_billboard": Piece((936, 136, 1744, 480), associates_billboard),
+    "business_lane_brokerage": Piece((60, 952, 628, 1344), lane_brokerage, body=(82, 976, 606, 1344)),
+    "business_associates_front": Piece((744, 464, 1736, 1344), associates_front, body=(754, 480, 1726, 1344)),
+    "business_associates_fire_escape": Piece((632, 512, 768, 984), associates_escape, body=(640, 520, 760, 980)),
+    "business_associates_roof_hut": Piece((784, 356, 920, 480), associates_hut, body=(790, 362, 914, 480)),
+    "business_associates_billboard": Piece((936, 136, 1744, 480), associates_billboard, body=(944, 144, 1740, 480)),
     "business_associates_lobby_bay": Piece((-1, 0, 302, 544), lobby_bay, body=(0, 0, 301, 544)),
     "business_associates_office_bay": Piece((-1, 0, 301, 296), office_bay, body=(0, 0, 300, 296)),
     "business_associates_top_bay": Piece((-1, 0, 301, 240), top_bay, body=(0, 0, 300, 240)),
@@ -969,6 +861,8 @@ PIECES["business_associates_sofa"] = replace(PIECES["business_associates_sofa"],
 
 # The doors to the street, which open: each is a piece that its room places.
 split_door(PIECES, "business_lane_brokerage", "business_lane_door", (DoorLeaf((343, 1246, 379, LANE)),))
+split_door(PIECES, "business_associates_front", "business_associates_front_doors", (DoorLeaf((1200, 1252, 1240, LANE)), DoorLeaf((1240, 1252, 1280, LANE), hinge="right")))
+split_door(PIECES, "business_associates_roof_hut", "business_associates_roof_door", (DoorLeaf((828, 395, 876, ROOF)),))
 TARGETS = targets(PIECES, PAL)
 
 # ---------------------------------------------------------------------------

@@ -90,6 +90,16 @@ def chain(p, x, y0, y1, s=1.0):
         p.line(f"M {x - 4 * s},{y + 2 * s} L {x - 4 * s},{y + 8 * s}", s, CHROME_LIGHT)
 
 
+def desk_bell(p, x, foot):
+    """A bell for a counter: a brass dome on a wooden foot, with the button on top."""
+    y = foot - 30
+    p.shape(rect(x - 11, y + 26.4, x + 11, foot, 1.4), OAK, ink=1.4, shade=0, lit=0)
+    p.shape(f"M {x - 8.6},{y + 26.6} Q {x - 8},{y + 15.6} {x},{y + 15.6} Q {x + 8},{y + 15.6} {x + 8.6},{y + 26.6} Z", BRASS, ink=1.6, shade=(3, 0), lit=0, dark=BRASS_DARK,
+            marks=lambda: p.line(f"M {x - 4.6},{y + 24} Q {x - 4.4},{y + 19.4} {x - 1.4},{y + 18.4}", 1.8, BRASS_LIGHT))
+    p.line(f"M {x},{y + 15} L {x},{y + 12.6}", 2)
+    p.shape(oval(x, y + 11.6, 3, 1.7), BRASS_LIGHT, ink=1.3, shade=0, lit=0)
+
+
 def brass_rail(p, x0, x1, y, high=21):
     """A brass rail on turned balusters, over the walk at `y`."""
     n = max(1, int((x1 - x0 - 15) // 13))
@@ -311,5 +321,5 @@ def open_car(frame, span, floor):
     return p.image(0, 0, *frame, frame)
 
 
-__all__ = ["T", "stamp", "rope_on_posts", "chain", "brass_rail", "baluster", "button_sofa", "broadleaf_plant", "coat_stand", "stage_lamp", "lamp_bar",
+__all__ = ["T", "stamp", "rope_on_posts", "chain", "desk_bell", "brass_rail", "baluster", "button_sofa", "broadleaf_plant", "coat_stand", "stage_lamp", "lamp_bar",
            "singers_microphone", "water_cooler_case", "open_car"]

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from ._business_kit import *  # noqa: F403
 from ._business_kit import _steps
+from . import _furniture as F
 from ._district_props import DoorLeaf, split_door, targets
 from .art_props import STILL, _publisher
 from ..characters import _art_cast_kit as K
@@ -184,7 +185,7 @@ def counter(b):
     b.block(4, 36, 206, 78, ORANGE, 4); b.rects([(x, 46, x + 40, 70) for x in (14, 62, 110, 158)], ORANGE_D); b.rects([(x + 3, 49, x + 40, 70) for x in (14, 62, 110, 158)], scale(ORANGE, 1.1))
     b.block(0, 29, 210, 38, WOOD_LIGHT, 2)
     b.block(20, 10, 60, 29, TEAL_D, 2.4); b.poly([(24, 10), (30, 0), (56, 0), (56, 10)], INKY); b.poly([(28, 9), (32, 2), (54, 2), (54, 9)], (150, 230, 190))
-    b.oval(150, 27, 11, 8, INKY); b.oval(150, 27, 9, 6.4, GOLD); b.rect(138, 27, 162, 30, INKY); b.rect(149, 16, 151, 20, INKY)
+    F.T(F.desk_bell, 150, 29)(b.c, None)
     b.lines([[(180, 24), (176, 8)], [(184, 24), (185, 5)], [(187, 24), (193, 9)]], 2.6, RED); b.block(177, 16, 191, 29, STEEL_LIGHT, 2)
 
 
