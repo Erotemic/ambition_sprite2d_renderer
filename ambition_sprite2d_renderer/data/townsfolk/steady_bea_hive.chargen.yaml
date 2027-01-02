@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Bea Hive'
+base: average_female
+family: toon
+seed: 2002
+body:
+  height_cm: 170
+  age: 0.4
+face:
+  brow: arched
+  mouth: neutral
+  eye_shape: almond
+hair:
+  style: bun
+  facial: none
+palette:
+  skin: '#f0bc54'
+  hair: '#b87c2c'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: collar
+  top_color: '#f4eed6'
+  outer: vest
+  outer_length: hip
+  outer_color: '#8860be'
+  bottom: long_skirt
+  bottom_color: '#443c68'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#f0bc54'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_steady_bea_hive
+  description: 'A resident of Steady State, in the Automaton dimension. Steady State. The warden of the houses, a gold automaton who counts the neighbours of each door twice a day. A violet vest; they parody no one.'
+  gear: [notebook]

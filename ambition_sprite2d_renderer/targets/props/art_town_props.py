@@ -409,6 +409,34 @@ def soundstage(p):
     slab(p, -248, -240, 248, -224, s.trim, 5, 3)
 
 
+#: The front of the museum: the columns of its porch, and the top of its stair.
+MUSEUM_HALF, MUSEUM_HIGH, PORCH = 272, 320, (-216, -136, 136, 216)
+
+
+def museum_front(p):
+    """The public door of the Museum of Superseded Things. One of its columns is
+    a newer version of the others, and the frieze has a place for a name."""
+    s, h, top = Style((236, 228, 222), MARBLE, (38, 58, 172), "ashlar", "pediment", "arch"), MUSEUM_HALF, -MUSEUM_HIGH
+    _roof(p, s, h, top, "museum")
+    p.shape(box(-h, top, h, -2, 2), s.wall, 3, 12, 3, lambda: _fabric(p, s, -h, top, h, 0, "museum"))
+    for x in (-176, 176):
+        _window(p, s, x, -226, 54, 120)
+    for x in (-84, 0, 84):
+        _window(p, s, x, -236, 40, 62)
+    portal(p, 0, s)
+    for n, x in enumerate(PORCH):
+        new = n == 2
+        p.shape(box(x - 17, -252, x + 17, -22, 1), GOLD if new else MARBLE, 2.6, 8, 3,
+                lambda x=x, new=new: [p.line(f"M {x + d},-250 V -24", 1.6, blend(GOLD_DARK if new else MARBLE_DARK, COOL, .25)) for d in (-8, 0, 8)])
+        slab(p, x - 25, -262, x + 25, -248, s.trim, 3, 2.4), slab(p, x - 25, -30, x + 25, -17, s.trim, 3, 2.4)
+    slab(p, -h - 8, -294, h + 8, -260, s.trim, 4, 2.8)
+    p.shape(box(-226, -288, 226, -266, 2), blend(s.roof, CONTOUR, .4), 1.6, 0, 0)
+    slab(p, -h - 12, -17, h + 12, 0, blend(s.trim, COOL, .12), 3, 2.6)
+    for x in range(-h + 2, h - 8, 24):
+        p.shape(box(x, top + 16, x + 12, top + 25, 2), s.trim, 1.6, 2.6, 1)
+    slab(p, -h - 16, top, h + 16, top + 18, s.trim, 6, 3)
+
+
 def picture_house(p):
     """The front of the Picture Palace: a marquee, a tower of light bulbs."""
     s = STYLES["crimson"]
@@ -705,6 +733,7 @@ def fg(frame, draw):
 PIECES: Dict[str, Piece] = {f"art_town_{name}": _house_piece(name, w) for name, w in HOUSES.items()}
 PIECES |= {
     "art_town_soundstage": fg((-264, -352, 264, 0), soundstage),
+    "art_town_museum_front": fg((-296, -452, 296, 0), museum_front),
     "art_town_picture_house": fg((-232, -632, 232, 0), picture_house),
     "art_town_cathedral": fg((-352, -888, 352, 0), cathedral),
     "art_town_letters": fg((-400, -168, 400, 0), hill_letters),
@@ -728,6 +757,7 @@ PIECES |= {f"art_town_tree_{kind}": fg((-w, -h, w, 0), tree(kind)) for kind, w, 
 WALKS.update({f"art_town_{name}": w.walks() for name, w in HOUSES.items()})
 WALKS.update({
     "art_town_soundstage": ((-256, -112, 80), (112, 256, 160), (-240, 240, 240)),
+    "art_town_museum_front": ((-288, 288, MUSEUM_HIGH),),
     "art_town_picture_house": ((112, 224, 80), (-224, -128, 160), (-192, 192, 240), (64, 224, 320), (-224, 224, 400)),
     "art_town_cathedral": CATHEDRAL_WALKS,
     "art_town_letters": ((-384, 384, 160),),

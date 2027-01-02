@@ -343,7 +343,34 @@ def works_board(c, k):
     board(c, -204, -76, 204, -20)
 
 
+def plinths(c, k):
+    """A plinth. It stands on a plinth."""
+    for x, foot, w, h in ((0, 0, 92, 74), (0, -74, 64, 62)):
+        c.put(c.mask(box(x - w / 2 + 7, foot - h + 9, x + w / 2 - 7, foot - 10)), WHITE)
+        c.put(c.mask(box(x - w / 2 + 15, foot - h + 18, x + w / 2 - 15, foot - 18)), mix(WHITE, IRON, .22))
+        c.put(c.mask(box(x - w / 2, foot - 10, x + w / 2, foot)), mix(WHITE, IRON, .12))
+        c.put(c.mask(box(x - w / 2, foot - h, x + w / 2, foot - h + 9)), mix(WHITE, IRON, .06))
+        c.put(c.mask(box(x - w / 2, foot - h, x + w / 2, foot - h + 2.5)), WHITE)
+
+
+def cellar(c, k):
+    """The wall under the street: stone, pipes, and the axles of the gears over it."""
+    c.put(c.mask(box(0, 0, 1200, 448)), (74, 72, 84))
+    c.tone(c.mask(box(0, 0, 1200, 448)) * (c.noise("cellar", 60, 4, 2) - .5), .25)
+    c.put(c.mask(lambda p: [p.rect(0, y, 1200, y + 2) for y in range(48, 448, 48)]), (56, 54, 66))
+    c.put(c.mask(lambda p: [p.rect(x + (y // 48 % 2) * 48, y, x + 2 + (y // 48 % 2) * 48, y + 48) for y in range(0, 448, 48) for x in range(0, 1200, 96)]), (56, 54, 66))
+    for y, colour in ((70, COPPER_DARK), (88, BRASS_DARK)):
+        c.put(c.mask(box(0, y, 1200, y + 10)), colour)
+        c.put(c.mask(box(0, y, 1200, y + 2.5)), mix(colour, WHITE, .35))
+    # Each axle comes down from the street, and is not joined to a thing.
+    for x in (420, 980):
+        c.put(c.mask(box(x - 5, 0, x + 5, 210)), IRON)
+        gear(c, x, 214, 44, 12, .1, COPPER)
+
+
 PIECES: Dict[str, Piece] = {
+    "mara_plinths": Piece.foreground((-50, -140, 50, 0), plinths, ink=INK),
+    "mara_cellar": Piece((0, 0, 1200, 448), cellar),
     "mara_works_board": Piece.foreground((-208, -80, 208, 0), works_board, ink=INK),
     "mara_house": Piece.foreground((-204, -444, 204, 0), house, ink=INK),
     "mara_clock_tower": Piece.foreground((-120, -720, 120, 0), clock_tower, ink=INK),

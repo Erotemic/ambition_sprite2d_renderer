@@ -1,0 +1,39 @@
+# A resident made by the character generator; see targets/characters/townsfolk.py.
+schema: ambition-chargen-v1
+name: 'Gran Gosper'
+base: broad_female
+family: toon
+seed: 2005
+body:
+  height_cm: 152
+  age: 0.9
+face:
+  brow: soft
+  mouth: smile
+  eye_shape: hooded
+hair:
+  style: bun
+  facial: none
+palette:
+  skin: '#d8d0b8'
+  hair: '#f0ece0'
+outfit:
+  top: blouse
+  sleeves: long
+  neckline: collar
+  top_color: '#8860be'
+  outer: cardigan
+  outer_length: hip
+  outer_color: '#3eb2a8'
+  bottom: long_skirt
+  bottom_color: '#443c68'
+  shoes: shoes
+  shoe_color: '#2c2420'
+  hat: none
+  accent_color: '#f0bc54'
+  accessories: []
+game:
+  extra_rows: [sleep_start, sleep, wake]
+  character_id: npc_steady_gran_toad
+  description: 'A resident of Steady State, in the Automaton dimension. Steady State. The oldest automaton in the town, who has sent a child out into the world every thirty years. A teal cardigan; named for the finder of the glider gun.'
+  gear: [pearls, brooch]

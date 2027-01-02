@@ -350,6 +350,14 @@ def platform_outline(c, _k):
         [(0, 7), (0, 0), (7, 0)], [(73, 0), (80, 0), (80, 7)], [(0, 17), (0, 24), (7, 24)], [(73, 24), (80, 24), (80, 17)])]), INK_LIGHT)
 
 
+def painted_platform(c, _k):
+    """The same platform when somebody has painted it: planks, and wet blue."""
+    c.put(c.mask(lambda p: p.rect(0, 0, 80, 24)), (150, 116, 84))
+    c.put(c.mask(lambda p: [p.rect(x, 9, x + 1.2, 24) for x in (20, 41, 61)]), (104, 78, 58))
+    c.put(c.mask(lambda p: [p.rect(0, 0, 80, 9), *[p.rect(x, 8, x + w, 8 + d) for x, w, d in ((6, 4, 8), (26, 5, 5), (48, 4, 11), (69, 5, 6))]]), (126, 158, 204))
+    c.put(c.mask(lambda p: p.rect(0, 0, 80, 2.4)), (206, 222, 240))
+
+
 # ---------------------------------------------------------------------------
 # The Site Office
 # ---------------------------------------------------------------------------
@@ -522,6 +530,7 @@ PIECES: Dict[str, Piece] = {
     "unfinished_paint_can_blue": Piece((0, 0, 18, 24), paint_can((126, 158, 204)), px=2.5),
     "unfinished_paint_can_white": Piece((0, 0, 18, 24), paint_can((232, 234, 238)), px=2.5),
     "unfinished_platform_outline": Piece((-2, -2, 82, 26), platform_outline, px=2.5),
+    "unfinished_painted_platform": Piece((-2, -2, 82, 26), painted_platform, px=2.5),
     # The Site Office.
     "unfinished_office_wall": Piece((0, 0, 1280, 512), office_wall),
     "unfinished_gauges": Piece((180, 32, 900, 512), gauges),
