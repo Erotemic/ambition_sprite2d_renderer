@@ -52,23 +52,23 @@ def write(source: Path, target: Path) -> None:
         shutil.copyfile(source, target)
 
 
-def compact(rendered: Path, keep: set[Path]) -> dict[Path, Path | None]:
-    """Put the review files of a render directory in their published form.
-    ``keep`` are the resolved paths of the runtime files. Return the new path
-    of each file that moved, or None for one that is gone."""
+def compact(rendered: Path, out: Path, keep: set[Path]) -> dict[Path, tuple[str, Path]]:
+    """The review files of a render directory in their published form: each
+    source that a bundle keeps, its name there, and the file to publish. A file
+    in a new form goes to ``out``. The render directory does not change: the
+    other forms of a character read its rigs and its still. ``keep`` are the
+    resolved paths of the runtime files."""
     files = {path.relative_to(rendered).as_posix(): path for path in sorted(rendered.rglob("*"))
              if path.is_file() and path.resolve() not in keep}
-    moved: dict[Path, Path | None] = {}
+    found = {}
     for name, path in files.items():
         kept = kept_name(name, files)
-        if kept == name:
+        if kept is None:
             continue
-        moved[path] = None if kept is None else rendered / kept
-        if kept is not None:
-            write(path, rendered / kept)
-    for path in moved:
-        path.unlink()
-    return moved
+        if kept != name:
+            write(path, out / kept)
+        found[path] = (kept, path if kept == name else out / kept)
+    return found
 
 
 def _rows(manifest: dict) -> dict[str, str | None]:

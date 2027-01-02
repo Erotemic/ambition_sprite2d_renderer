@@ -220,17 +220,18 @@ def _render_products(spec: dict, work: Path) -> tuple[dict, dict | None]:
             if wardrobes.is_member_table(logical, target.name):
                 row[1] = wardrobes.MEMBER_ROLE
     runtime_sources = {Path(row[0]).resolve() for row in files.values()}
-    moved = publication_review.compact(rendered, runtime_sources)
-    sheet_paths = {new for path in sheet_paths if (new := moved.get(path, path))}
-    for path in rendered.rglob("*"):
-        if path.is_file() and path.resolve() not in runtime_sources and path.parent.name != recolour.LOOKS:
-            files[f"review/{path.relative_to(rendered).as_posix()}"] = [str(path), "review", "full"]
+    review = publication_review.compact(rendered, work / "review", runtime_sources)
+    for path, (name, published) in review.items():
+        if path.parent.name != recolour.LOOKS:
+            files[f"review/{name}"] = [str(published), "review", "full"]
     if sheet and not spec.get("static_prop") and output_root == "sprites":
         table = rendered / f"{target.name}_spritesheet.ron"
         if table.is_file() and artifacts.drawn_from_parts(table.read_text()):
-            sheet["members"] = {Path(row[0]).relative_to(rendered).as_posix(): name
-                                for name, row in files.items() if Path(row[0]) in sheet_paths}
-            if len(sheet["members"]) != len(sheet_paths):
+            # A review file has its published form in a sheet that is used again.
+            local = {path: path.relative_to(rendered).as_posix() for path in sheet_paths if path.resolve() in runtime_sources}
+            local |= {published: name for path, (name, published) in review.items() if path in sheet_paths}
+            sheet["members"] = {local[Path(row[0])]: name for name, row in files.items() if Path(row[0]) in local}
+            if len(sheet["members"]) != len(local):
                 sheet = None
         else:
             sheet = None

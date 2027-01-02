@@ -100,11 +100,11 @@ def medical_shelves(c, k):
 
 
 def medical_case(c, k):
-    """A steel carrying case with a blank tie-on label."""
+    """A white carrying case with a green cross and a blank tie-on label."""
     def draw(p):
         p.line([(24, 11), (24, 5), (40, 5), (40, 11)], 3, IRON)
-        outline(p, [(4, 13), (7, 10), (57, 10), (60, 13), (60, CASE_FOOT), (4, CASE_FOOT)], STEEL_LIGHT, PLAZA_INK, 1.5)
-        p.rect(5, 22, 59, 25, STEEL_DARK)
+        outline(p, [(4, 13), (7, 10), (57, 10), (60, 13), (60, CASE_FOOT), (4, CASE_FOOT)], ENAMEL, PLAZA_INK, 1.5)
+        p.rect(5, 22, 59, 25, ENAMEL_SHADE)
         p.rect(6, 12, 58, 14, STONE_LIGHT)
         for x in (15, 46):
             p.rect(x, 19, x + 5, 28, BRONZE)

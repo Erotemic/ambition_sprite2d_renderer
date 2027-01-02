@@ -25,17 +25,21 @@ def draw(folder):
 
 
 def test_a_render_directory_keeps_the_still_and_the_design(tmp_path):
-    draw(tmp_path)
-    runtime = tmp_path / "bo_parts.png"
-    moved = review.compact(tmp_path, {runtime.resolve()})
-    found = {path.relative_to(tmp_path).as_posix() for path in tmp_path.rglob("*") if path.is_file()}
-    assert found == KEPT | {"bo_parts.png"}
-    assert moved[tmp_path / "bo.svg"] == tmp_path / "bo.svgz"
-    assert gzip.decompress((tmp_path / "bo.svgz").read_bytes()) == SVG
-    with Image.open(tmp_path / "bo_canonical.webp") as still:
+    source, out = tmp_path / "render", tmp_path / "review"
+    source.mkdir()
+    draw(source)
+    runtime = {(source / "bo_parts.png").resolve()}
+    before = sorted(source.rglob("*"))
+    found = review.compact(source, out, runtime)
+    assert {name for name, _ in found.values()} == KEPT
+    # Another form of the character reads these files after this.
+    assert sorted(source.rglob("*")) == before
+    assert gzip.decompress(found[source / "bo.svg"][1].read_bytes()) == SVG
+    with Image.open(found[source / "bo_canonical_transparent.png"][1]) as still:
         assert still.size == (40, 60) and still.convert("RGBA").getpixel((5, 5))[3] == 0
-    # A restored sheet has the small form already.
-    assert review.compact(tmp_path, {runtime.resolve()}) == {}
+    # A sheet that is used again has the small form already.
+    again = review.compact(out, tmp_path / "again", set())
+    assert {name for name, _ in again.values()} == KEPT - {"bo_notes.txt"} and not (tmp_path / "again").exists()
 
 
 def test_old_bundles_become_compact_and_their_children_follow(tmp_path):
