@@ -741,7 +741,7 @@ def _elephant(fig) -> HeadModel:
         (.90,.32,.32,.26,.015,2.),
         (1.,.22,.24,.21,.015,2.),
     ]
-    layout = {"eye_f": .44, "brow_f": .35, "eye_alpha": 50.,
+    layout = {"eye_f": .44, "brow_f": .35, "eye_alpha": 69.,
               "eye_w": .172 * fig.spec.face.eye_size, "iris": .70,
               "nose_tip_f": .54, "mouth_f": .86, "mouth_alpha": 27.,
               "nose": "elephant", "pupil": "round"}
