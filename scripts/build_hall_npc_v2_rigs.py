@@ -48,6 +48,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from ambition_sprite2d_renderer.devtools.svg_rig_tool import install_catalog  # noqa: E402
+from strike_rows import step, strike  # noqa: E402
 
 
 def _load(name: str):
@@ -65,7 +66,7 @@ CENTER_X, GROUND_Y = 280.0, 502.0
 FRAME = {"width": 400, "height": 480, "center_x": 200, "ground_y": 460, "ankle_h": 0, "supersample": 3, "render_scale": 1, "trim": False}
 #: The walk keeps a foot on the ground the body stands on in every frame, and
 #: the run's lowest stride touches it (``RigDocument.plant_offset``).
-FRAME["plant"] = {"walk": "each", "run": "row"}
+FRAME["plant"] = {"walk": "each", "run": "row", "punch": "each", "swat": "each", "key_swing": "each"}
 
 #: target id -> (art script, character key in it, display name, view label)
 CAST = {
@@ -207,7 +208,20 @@ def clips(target: str) -> dict:
     }
     if target == "general_hero_v2":
         rows.update(hero_rows(hold))
+    rows.update(STRIKES.get(target, {}))
     return rows
+
+
+#: What each one hits with: the roll of plans, the key on its staff, and a fist
+#: (her near hand keeps the strap of the pack).
+STRIKES = {
+    "architect_v2": {"swat": strike({"root_x": (-5, 15), "torso": (-6, 9), "head": (4, -8), **step((6, -24), (-4, 22), far_shin=(0, 4)),
+                                     "near_arm_u": (42, -76), "near_arm_l": (-26, 72), "near_hand": (24, 168), "far_arm_u": (-14, 30), "far_arm_l": (-10, -24)})},
+    "vault_keeper_v2": {"key_swing": strike({"root_x": (-3, 10), "torso": (-4, 5), "head": (3, -5), "near_arm_u": (14, -44), "near_arm_l": (-20, 38), "near_hand": (-34, 92),
+                                             "near_leg_u": (0, -7), "far_leg_u": (0, 6), "near_foot": (0, 7), "far_foot": (0, -6)})},
+    "merchant_prototype_v2": {"punch": strike({"root_x": (-4, 12), "torso": (-4, 6), "head": (2, -5), "far_arm_u": (46, -94), "far_arm_l": (-112, 0),
+                                               "near_leg_u": (0, -7), "far_leg_u": (0, 6), "near_foot": (0, 7), "far_foot": (0, -6)})},
+}
 
 
 def hero_rows(hold) -> dict:
@@ -292,7 +306,7 @@ def build(target: str) -> Path:
                       "rest_angle": 0})
     doc = {
         "name": target,
-        "frame": FRAME,
+        "frame": {**FRAME, "plant": {row: how for row, how in FRAME["plant"].items() if row == "run" or row in clips(target)}},
         "svg_source": {"path": f"../../../../data/characters/{target}/{target}.svg", "view": view, "ref_dpi": 25.4, "scale": SCALE},
         "sprite_tuning": {"collision_scale": 1.2, "frame_sample_inset": 1},
         "palette": {},

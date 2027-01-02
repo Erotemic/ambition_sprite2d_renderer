@@ -1,6 +1,6 @@
 """The associates who strike for Sybil: one short clip for each attack of `movesets/sybil.ron`.
 
-Each figure is the associate's own drawing (`experiments/sybil_chargen`), so a change to a look
+Each figure is the associate's own drawing (`characters/sybil_associates.py`), so a change to a look
 comes here with the next publish. What an associate holds or does with a hand is drawn here,
 at the hand (:func:`_hand`). She steps out of gold flakes, does her one job, and goes in
 gold flakes again. The picture's middle is the middle of Sybil's body, and it follows her.
@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import functools
 import math
-import tempfile
 from pathlib import Path
 
 from PIL import Image
@@ -30,32 +29,32 @@ FRAME_MS, COUNT = 45, 10
 LANDS = 2
 GOLD, PALE, AMBER = (246, 190, 62), (255, 240, 184), (190, 116, 30)
 PUFF = (150, 206, 104)
-INK, CHALK, SKIN = (44, 26, 50), (246, 242, 232), (134, 80, 48)
+INK, CHALK, SKIN = (20, 21, 43), (246, 242, 232), (169, 103, 74)
 
 #: For each attack, its figures: look, clip, place from Sybil's middle, facing, and turn in degrees.
 #: Some also move through the clip, by the last pair.
 JOBS = {
-    "jab": [("sybil_reception", "attack_side", (8, 2), 1, 0, (6, 0))],
-    "tilt_forward": [("sybil_client", "attack_side", (12, 2), 1, 0, (8, 0))],
-    "tilt_up": [("sybil_green", "attack_side", (10, -8), 1, -26, (0, -4))],
-    "tilt_down": [("sybil_rose", "attack_side", (20, 24), 1, -78, (12, 0))],
-    "dash": [("sybil_green", "walk", (-8, 2), 1, 0, (44, 0)), ("sybil_red", "walk", (14, 2), 1, 0, (44, 0)), ("sybil_blue", "attack_side", (36, 2), 1, 8, (44, 0))],
-    "smash_forward": [("sybil_guard", "attack_side", (14, 2), 1, 0, (10, 0))],
-    "smash_up": [("sybil_rose", "attack_side", (-18, -22), 1, -30, (2, -10)), ("sybil_blue", "attack_side", (30, -22), -1, 30, (-2, -10))],
-    "smash_down": [("sybil_red", "attack_side", (-26, 4), -1, 0, (-12, 0)), ("sybil_blue", "attack_side", (26, 4), 1, 0, (12, 0))],
-    "air_neutral": [(look, "attack_side", (0, 0), 1, 90 * k, (0, 0)) for k, look in enumerate(("sybil_blue", "sybil_red", "sybil_green", "sybil_rose"))],
-    "air_forward": [("sybil_director", "attack_side", (15, 0), 1, 10, (10, 4))],
-    "air_back": [("sybil_brother", "attack_side", (-15, 0), -1, 0, (-10, 0))],
-    "air_up": [("sybil_red", "attack_side", (6, -20), 1, -44, (0, -12))],
-    "air_down": [("sybil_tank", "walk", (10, 14), 1, -8, (2, 22))],
+    "jab": [("sybil_reception", "jab", (8, 2), 1, 0, (6, 0))],
+    "tilt_forward": [("sybil_client", "jab", (12, 2), 1, 0, (8, 0))],
+    "tilt_up": [("sybil_green", "jab", (10, -8), 1, -26, (0, -4))],
+    "tilt_down": [("sybil_rose", "jab", (20, 24), 1, -78, (12, 0))],
+    "dash": [("sybil_green", "walk", (-8, 2), 1, 0, (44, 0)), ("sybil_red", "walk", (14, 2), 1, 0, (44, 0)), ("sybil_blue", "jab", (36, 2), 1, 8, (44, 0))],
+    "smash_forward": [("sybil_guard", "jab", (14, 2), 1, 0, (10, 0))],
+    "smash_up": [("sybil_rose", "jab", (-18, -22), 1, -30, (2, -10)), ("sybil_blue", "jab", (30, -22), -1, 30, (-2, -10))],
+    "smash_down": [("sybil_red", "jab", (-26, 4), -1, 0, (-12, 0)), ("sybil_blue", "jab", (26, 4), 1, 0, (12, 0))],
+    "air_neutral": [(look, "jab", (0, 0), 1, 90 * k, (0, 0)) for k, look in enumerate(("sybil_blue", "sybil_red", "sybil_green", "sybil_rose"))],
+    "air_forward": [("sybil_director", "jab", (15, 0), 1, 10, (10, 4))],
+    "air_back": [("sybil_brother", "jab", (-15, 0), -1, 0, (-10, 0))],
+    "air_up": [("sybil_red", "jab", (6, -20), 1, -44, (0, -12))],
+    "air_down": [("sybil_diver", "air_down", (10, 14), 1, -8, (2, 22))],
     # The foe is 35 pixels ahead of Sybil while she holds it.
-    "grab": [("sybil_red", "attack_side", (6, 2), 1, 0, (4, 0)), ("sybil_blue", "attack_side", (68, 2), -1, 0, (-4, 0))],
-    "throw_forward": [("sybil_guard", "attack_side", (24, 2), 1, 0, (6, 0)), ("sybil_reception", "attack_side", (58, 2), 1, 0, (8, 0))],
-    "throw_back": [("sybil_guard", "attack_side", (-10, 2), -1, 0, (-6, 0)), ("sybil_reception", "attack_side", (-44, 2), -1, 0, (-8, 0))],
-    "throw_up": [("sybil_green", "attack_side", (6, 2), 1, -20, (0, 0))],
-    "throw_down": [("sybil_mother", "attack_side", (12, -6), 1, 34, (8, 12))],
+    "grab": [("sybil_red", "jab", (6, 2), 1, 0, (4, 0)), ("sybil_blue", "jab", (68, 2), -1, 0, (-4, 0))],
+    "throw_forward": [("sybil_guard", "jab", (24, 2), 1, 0, (6, 0)), ("sybil_reception", "jab", (58, 2), 1, 0, (8, 0))],
+    "throw_back": [("sybil_guard", "jab", (-10, 2), -1, 0, (-6, 0)), ("sybil_reception", "jab", (-44, 2), -1, 0, (-8, 0))],
+    "throw_up": [("sybil_green", "jab", (6, 2), 1, -20, (0, 0))],
+    "throw_down": [("sybil_mother", "jab", (12, -6), 1, 34, (8, 12))],
     # She throws Sybil up from under her feet, and falls (`smash.flight`, one for each throw).
-    "thrower": [("sybil_blue", "attack_side", (-3, 44), 1, -30, (0, 0))],
+    "thrower": [("sybil_blue", "jab", (-3, 44), 1, -30, (0, 0))],
 }
 ROWS = [(f"sybil_{job}", COUNT, FRAME_MS) for job in JOBS]
 FX = {"cue_family": "generic_action", "residency": "OwnedByCharacter", "owners": ["npc_sybil"], "fade": "InItsFrames"}
@@ -70,22 +69,25 @@ ACTOR_METADATA = {
 }
 
 
+def _body(look: str):
+    from ..characters import cast_swaps, sybil_associates
+
+    # Two of her crowd differ from Sybil only in colour.
+    plain = {"sybil_red": "crimson", "sybil_rose": "rose"}.get(look)
+    return cast_swaps._actor("sybil", "sybil_v2", plain) if plain else sybil_associates.actor(look)
+
+
 @functools.lru_cache(maxsize=None)
 def _poses(look: str, clip: str) -> tuple[Image.Image, ...]:
     """The frames of one look in one clip, on one canvas, at the size of the picture."""
-    from ...chargen import sheets
-    from ...experiments.sybil_chargen import __main__ as study
-
-    with tempfile.TemporaryDirectory(prefix="sybil-associate-") as scratch:
-        files = study.write(Path(scratch), look=look, clips=(clip,))
-        sheet = sheets.RiggedCharacter(files.rigs, (clip,))
-        ((_, count, _),) = sheet.rows()
-        # The reach of the blow is in the middle of the clip: draw back, strike, and stay on it.
-        parts = (0.12, 0.25, 0.42, 0.46, 0.5, 0.55, 0.62, 0.7, 0.78, 0.86)
-        frames = [sheet.render_frame(clip, round(part * (count - 1)), count).convert("RGBA") for part in parts]
+    body = _body(look)
+    # Draw back, strike on the third frame, and stay on it.
+    parts = (0.10, 0.18, 0.25, 0.27, 0.30, 0.33, 0.37, 0.41, 0.45, 0.50) if clip == "jab" else tuple(0.1 * k for k in range(10))
+    frames = [body.draw([(*body.posed(clip, part), 1.0, None)]) for part in parts]
     boxes = [frame.getbbox() for frame in frames]
     box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
-    scale = TALL * PX / (box[3] - box[1])
+    # From her soles to the top of her hair, in pixels of the frame.
+    scale = TALL * PX / (786 / body.scale * body.pixels)
     size = (max(1, round((box[2] - box[0]) * scale)), max(1, round((box[3] - box[1]) * scale)))
     return tuple(frame.crop(box).resize(size, Image.LANCZOS) for frame in frames)
 

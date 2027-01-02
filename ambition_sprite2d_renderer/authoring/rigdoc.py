@@ -87,6 +87,7 @@ from dataclasses import dataclass
 import json
 from contextvars import ContextVar
 import math
+from functools import lru_cache
 import os
 from pathlib import Path
 from typing import Callable, Collection, Dict, List, Mapping, Optional, Sequence, Tuple, Union
@@ -1556,6 +1557,22 @@ class RigDocument:
 # recorder can see the call.
 
 
+@lru_cache(maxsize=4)
+def _clear(size: Tuple[int, int]) -> Image.Image:
+    return Image.new("RGBA", size, (0, 0, 0, 0))
+
+
+def clear_canvas(size: Tuple[int, int]) -> Image.Image:
+    """A new transparent canvas. All of one size share their pixels, and the
+    first paint gives a canvas its own (Pillow copies a read-only image before
+    it writes). A recording paints none of its canvases, and to clear 20 MB
+    for each was a tenth of its time."""
+    shared = _clear((int(size[0]), int(size[1])))
+    canvas = shared._new(shared.im)
+    canvas.readonly = 1
+    return canvas
+
+
 def raster_input_canvas(size: Tuple[int, int]) -> Image.Image:
     """Make a transparent canvas for an effect that reads its pixels."""
     return Image.new("RGBA", size, (0, 0, 0, 0))
@@ -1604,6 +1621,19 @@ def downsampled_canvas(frame: Image.Image, size: Tuple[int, int], resample=None)
     size = detailed_size(frame.size, size)
     if resample is not None:
         return frame.resize(size, resample)
+    step = frame.width // size[0]
+    if frame.mode == "RGBA" and 1 < step < 6 and frame.size == (size[0] * step, size[1] * step):
+        # Most of a frame is empty: reduce the drawn box alone. Its edges are
+        # on whole pixels of the result, past the reach of the filter.
+        box = frame.getbbox()
+        if box is None:
+            return Image.new("RGBA", size)
+        left, top = (max(0, n // step - 3) for n in box[:2])
+        right, bottom = (min(side, -(-n // step) + 3) for n, side in zip(box[2:], size))
+        drawn = frame.crop((left * step, top * step, right * step, bottom * step))
+        reduced = Image.new("RGBA", size)
+        reduced.paste(resize_transparent_sprite(drawn, (right - left, bottom - top), reducing_gap=3.0), (left, top))
+        return reduced
     return resize_transparent_sprite(frame, size, reducing_gap=3.0)
 
 

@@ -38,6 +38,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from ambition_sprite2d_renderer.devtools.svg_rig_tool import install_catalog  # noqa: E402
+from strike_rows import step, strike  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("steel_and_straw_man_art", ROOT / "scripts" / "svg_art" / "steel_and_straw_man_art.py")
 art = importlib.util.module_from_spec(_spec)
@@ -50,7 +51,7 @@ CENTER_X, GROUND_Y = art.CX, art.GROUND
 FRAME = {"width": 400, "height": 480, "center_x": 200, "ground_y": 460, "ankle_h": 0, "supersample": 3, "render_scale": 1, "trim": False}
 #: The walk keeps a foot on the ground the body stands on in every frame, and
 #: the run's lowest stride touches it (``RigDocument.plant_offset``).
-FRAME["plant"] = {"walk": "each", "run": "row"}
+FRAME["plant"] = {"walk": "each", "run": "row", "punch": "each", "flail": "each"}
 
 #: target id -> the art's character key
 CAST = {"steel_man": "steel", "straw_man": "straw"}
@@ -131,6 +132,9 @@ def steel_clips() -> dict:
                 **arms("near", f"-24*{ramp(0.0, 0.4)} + 24*{ramp(0.6, 1.0)}", f"-30*{ramp(0.0, 0.4)} + 30*{ramp(0.6, 1.0)}"),
             },
         },
+        # One straight punch with his whole weight behind it.
+        "punch": strike({"root_x": (-4, 16), "torso": (-7, 10), "head": (3, -8), **step((6, -24), (-4, 22), far_shin=(0, 4)),
+                         "near_arm_u": (48, -98), "near_arm_l": (-112, 0), "far_arm_u": (-28, 34), "far_arm_l": (-40, -50)}),
         # A blow: steel hardly gives; a short rock back.
         "hurt": {
             "loop": False, "frames": 4, "duration_ms": 92,
@@ -215,6 +219,10 @@ def straw_clips() -> dict:
                 **arms("far", f"10*{ramp(0.0, 0.4)} - 10*{ramp(0.6, 1.0)}"),
             },
         },
+        # A windmill: the arm goes back and over, and takes the rest of him along.
+        "flail": strike({"root_x": (-7, 15), "torso": (-16, 20), "head": (-16, 18), **step((8, -26), (-6, 24), (6, 10), (4, 6)),
+                         "near_arm_u": (-205, -112), "near_arm_l": (-40, 14), "near_hand": (-30, 24), "far_arm_u": (-40, 70), "far_arm_l": (-30, -20)},
+                        **fall("chaff_1", 0.42, 0.55, 40, 24, 260), **fall("chaff_2", 0.44, 0.5, 52, 10, -200)),
         # A blow knocks him loose: he folds back, the head pops up off its
         # neck, the arms fly, and straw bursts out of him.
         "hurt": {

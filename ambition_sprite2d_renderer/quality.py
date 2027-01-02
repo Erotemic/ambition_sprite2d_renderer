@@ -276,6 +276,7 @@ class RonParser:
         self.s = text
         self.i = 0
         self.n = len(text)
+        self._emptied: frozenset[str] = frozenset()
 
     def parse(self) -> object:
         self._ws()
@@ -351,6 +352,13 @@ class RonParser:
             self._ws()
             if self.i < self.n and self.s[self.i] == ",":
                 self.i += 1
+
+    def without(self, emptied: frozenset[str]) -> object:
+        """The top-level struct, with an empty map for each field in
+        ``emptied``. Those values are skipped, not built: the draws of a part
+        flipbook are most of its text, and a tier has none of them."""
+        self._emptied = emptied
+        return self.parse()
 
     def top_field(self, name: str) -> object:
         """The value of field `name` of the top-level struct, or None.
@@ -467,6 +475,7 @@ class RonParser:
             self.i = save
 
     def _struct_body(self) -> Struct:
+        emptied, self._emptied = self._emptied, frozenset()
         fields: list[tuple[str, object]] = []
         while True:
             self._ws()
@@ -480,7 +489,11 @@ class RonParser:
             self._ws()
             assert self.s[self.i] == ":", f"struct expected ':' at {self.i}"
             self.i += 1
-            fields.append((key, self._value()))
+            if key in emptied:
+                self._skip_value()
+                fields.append((key, Map_([])))
+            else:
+                fields.append((key, self._value()))
             self._ws()
             if self.s[self.i] == ",":
                 self.i += 1
@@ -1272,6 +1285,10 @@ def part_flipbook_claims(src: Path) -> dict[Path, list[Path]]:
     return claims
 
 
+#: The fields of a part flipbook that no tier has.
+_FULL_TABLE_ONLY = ("tracks", "head_tracks", "track_parents", "pose_tracks", "baked_clips", "landmarks", "track_geometry", "paints")
+
+
 def build_parts_variant(ron_src: Path, ron_dst: Path, variant: Variant, *, sheet_ron: Path | None = None) -> int:
     """Publish one quality tier of a part flipbook: each part cropped from its
     page on its own, downsampled, and packed into fresh tier pages.
@@ -1290,7 +1307,7 @@ def build_parts_variant(ron_src: Path, ron_dst: Path, variant: Variant, *, sheet
     if not isinstance(records, List_):
         records = List_([records])
     factor = effective_scale(records, variant)
-    root = RonParser(ron_src.read_text()).parse()
+    root = RonParser(ron_src.read_text()).without(frozenset(("clips", *_FULL_TABLE_ONLY)))
     assert isinstance(root, Struct), f"{ron_src} is not a part flipbook"
     density = root.get("texel_scale")
     texel_scale = float(density.raw) if isinstance(density, Num) else 1.0
@@ -1347,7 +1364,7 @@ def build_parts_variant(ron_src: Path, ron_dst: Path, variant: Variant, *, sheet
         worn.fields = [(k, v) for k, v in worn.fields if k in ("base", "shift")]
     root.fields = [
         (k, Map_([]) if k == "clips" else v) for k, v in root.fields
-        if k not in ("tracks", "head_tracks", "track_parents", "pose_tracks", "baked_clips", "landmarks", "track_geometry", "paints")
+        if k not in _FULL_TABLE_ONLY
     ]
     ron_dst.parent.mkdir(parents=True, exist_ok=True)
     for image, name in zip(packed.pages, names):

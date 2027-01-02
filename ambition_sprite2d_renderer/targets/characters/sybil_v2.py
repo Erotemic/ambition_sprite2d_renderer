@@ -1,4 +1,4 @@
-"""Sybil, v2: one clean cartoon drawing (``_sybil_v2/drawing.py``) on the joints of the cast. Her associates keep their own sheets (``sybil``).
+"""Sybil, v2: one clean cartoon drawing (``_sybil_v2/drawing.py``) on the joints of the cast. Her associates are her in other clothes (``sybil_associates``).
 
 She has the moves of Mallory's old rig, with her own way to stand.
 """

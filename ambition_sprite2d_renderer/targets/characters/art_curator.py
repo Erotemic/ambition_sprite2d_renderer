@@ -9,7 +9,8 @@ gold with a swirl of the three primaries at its top, which glows.
 The Curator keeps the plaza's gate open. Kind, and hard to read.
 
 Rows: ``idle`` (the staff's light turns), ``walk``, ``talk`` (the hand
-that is free moves; the brim nods), ``hit`` and ``death`` (the cloak falls
+that is free moves; the brim nods), ``sweep`` (the staff comes down in front
+and its light leaves three strokes of paint), ``hit`` and ``death`` (the cloak falls
 empty and the hat on top of it).
 """
 
@@ -24,7 +25,7 @@ from . import _art_cast_kit as K
 TARGET_NAME = "art_curator"
 FRAME_SIZE = (128, 128)
 GROUND = 125.0
-ROWS: List[Tuple[str, int, int]] = [("idle", 6, 160), ("walk", 8, 110), ("talk", 6, 120), ("hit", 3, 90), ("death", 6, 120)]
+ROWS: List[Tuple[str, int, int]] = [("idle", 6, 160), ("walk", 8, 110), ("talk", 6, 120), ("hit", 3, 90), ("sweep", 10, 74), ("death", 6, 120)]
 LOOPS = {"idle", "walk", "talk"}
 
 ACTOR_METADATA = {
@@ -41,6 +42,7 @@ ACTOR_METADATA = {
         "default": {"animation": "idle", "events": []},
         "locomotion.walk": {"animation": "walk", "events": []},
         "dialogue.talk": {"animation": "talk", "events": []},
+        "action.melee.primary": {"animation": "sweep", "events": []},
         "combat.hurt": {"animation": "hit", "events": []},
         "combat.death": {"animation": "death", "events": []},
     },
@@ -74,13 +76,24 @@ def _render_frame(anim: str, i: int, n: int):
     cyc = math.tau * t
     f = K.Frame(FRAME_SIZE)
     bob, step, nod, hand, lean, fall, fade, light = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.8
-    cx = 58.0
+    cx, tilt, paint = 58.0, 0.0, 0.0
     if anim == "idle":
         bob, light = 1.0 * math.sin(cyc), 0.7 + 0.3 * math.sin(cyc)
     elif anim == "walk":
         bob, step, lean = -1.5 * abs(math.sin(cyc)), math.sin(cyc), 3.0
     elif anim == "talk":
         nod, hand = 2.0 * math.sin(cyc * 2.0), 0.5 + 0.5 * math.sin(cyc)
+    elif anim == "sweep":
+        # Up and back, down in front at 41% of the row (`bare_hands`), and home.
+        # A small step back makes room for it.
+        keys = ((0.0, 0.0, 0.0, 58.0), (0.2, -34.0, -5.0, 47.0), (0.34, -38.0, -6.0, 46.0), (0.415, 74.0, 8.0, 48.0), (0.56, 78.0, 8.0, 48.0), (1.0, 0.0, 0.0, 58.0))
+        for (t0, *a), (t1, *b) in zip(keys, keys[1:]):
+            if t0 <= t <= t1:
+                u = (t - t0) / (t1 - t0)
+                u *= u * (3.0 - 2.0 * u)
+                tilt, lean, cx = (x + (y - x) * u for x, y in zip(a, b))
+        light = 1.4 if 0.4 < t < 0.7 else 0.9
+        paint = max(0.0, 1.0 - (t - 0.415) / 0.3) if t >= 0.415 else 0.0
     elif anim == "hit":
         lean, nod = -12.0, -3.0
     elif anim == "death":
@@ -94,6 +107,13 @@ def _render_frame(anim: str, i: int, n: int):
     staff_top = GROUND - 92.0 + bob + fall * 70.0
     staff_lean = fall * 70.0
     staff = K.turn([(staff_x, GROUND - 1.0), (staff_x, staff_top)], staff_x, GROUND - 1.0, staff_lean)
+    if tilt:
+        staff = K.turn(staff, staff_x, GROUND - 48.0, tilt)
+    # The strokes that the sweep leaves: an arc of each primary behind the swirl.
+    if paint:
+        for k, colour in enumerate((K.MAGENTA, K.YELLOW, K.CYAN)):
+            arc = [K.turn([(staff_x, GROUND - 98.0 + 7.0 * k)], staff_x, GROUND - 48.0, a)[0] for a in (78.0 - 84.0 * paint * u / 9.0 for u in range(10))]
+            f.ink(arc, 4.6 * paint, colour)
     f.limb(staff, 2.8, K.GOLD)
     f.ink(staff, 0.7, K.GOLD_DARK)
     sx, sy = staff[1]

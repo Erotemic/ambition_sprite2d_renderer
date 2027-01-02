@@ -29,6 +29,11 @@ class Framing:
     @property
     def head(self): return self.chin - self.crown
 
+    def room(self, width):
+        """The box of the frame that ``portrait`` and ``face`` read."""
+        high = width * 1.25; face = self.head * (1 + UNDER_CHIN) / (1 - FACE_ROOM); top = self.crown - face * FACE_ROOM; half = max(width, face * FACE_SIZE[0] / FACE_SIZE[1]) / 2
+        return self.x - half, min(top, self.crown - high * HEADROOM), self.x + half, max(top + face, self.crown + high * (1 - HEADROOM))
+
     def portrait(self, picture, width):
         """Head and shoulders, ``width`` wide."""
         high = width * 1.25; guide = FaceGuide(self.x, self.crown, width, high, *map(float, self.frame))

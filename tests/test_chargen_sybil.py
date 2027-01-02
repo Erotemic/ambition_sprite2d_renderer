@@ -1,4 +1,4 @@
-"""Sybil and her associates: one woman with one drawn face, in many clothes."""
+"""The first look of Sybil."""
 
 from __future__ import annotations
 
@@ -29,23 +29,6 @@ def test_each_look_draws_in_each_view_with_a_face_for_each_channel(look):
         if not key.startswith("back"):
             assert {face.eyes_part(n) for n in face.FACES} <= set(parts)
             assert parts["face_blink"].opacity == "face_blink_vis"
-
-
-def test_each_associate_has_her_body_and_her_eyes():
-    """The clothes, the hair and the age differ. The face does not."""
-    her, plain = drawn("sybil"), study.character_spec("sybil")
-    for look in study.LOOKS:
-        spec, views = study.character_spec(look), drawn(look)
-        assert (spec.body.height_cm, spec.face, spec.palette.skin) == (plain.body.height_cm, plain.face, plain.palette.skin)
-        for key in ("front", "front_3q", "side"):
-            eyes = face.eyes_part("neutral")
-            assert [e.xml for e in views[key][eyes].els] == [e.xml for e in her[key][eyes].els]
-
-
-def test_no_two_looks_are_the_same():
-    looks = list(study.LOOKS.values())
-    assert all(a != b for i, a in enumerate(looks) for b in looks[i + 1:])
-    assert study.LOOKS["sybil"].head == Head()
 
 
 def test_a_target_is_published_for_each_look():

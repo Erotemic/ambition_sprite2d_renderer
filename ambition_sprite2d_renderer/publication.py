@@ -788,7 +788,7 @@ def build(scope=None, requested=(), *, force=False, jobs=1, publish=True, loose=
         performance.event("coordinator.atlases", started)
     if hashes is not None:
         started = time.monotonic()
-        shared, unshared = wardrobes.build(store, candidate, sources, chain, mode=mode, state_of=recipe_state, hashes=hashes)
+        shared, unshared = wardrobes.build(store, candidate, sources, chain, mode=mode, state_of=recipe_state, hashes=hashes, requested=requested)
         replacements.update(shared)
         for wardrobe, error in unshared.items():
             failures.append(error)

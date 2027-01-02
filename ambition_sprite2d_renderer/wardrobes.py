@@ -65,11 +65,14 @@ def is_member_table(logical: str, target: str) -> bool:
     return re.fullmatch(rf"{re.escape(target)}_parts(_\d+)?\.(ron|png)", Path(logical).name) is not None
 
 
-def build(store, bundles: dict, sources: dict, chain: dict, *, mode, state_of, hashes=None) -> tuple[dict, dict]:
+def build(store, bundles: dict, sources: dict, chain: dict, *, mode, state_of, hashes=None, requested=None) -> tuple[dict, dict]:
     """``(bundles, failed)``: the bundle of each wardrobe, new or kept, and the
     error of each wardrobe that could not be made. ``state_of`` is
-    ``publication.recipe_state``."""
-    from .publication import stale_scope
+    ``publication.recipe_state``.
+
+    ``requested``: the targets that a build named. A wardrobe that has none of
+    them, and the same members as before, is kept: a build of one character
+    does not make the wardrobes of the others again."""
 
     inputs = {name: digest(path) for name, path in sources.items() if name.endswith(CODE)}
     recipe = {"inputs": inputs, "listings": {}, "toolchain": chain, "quality": True}
@@ -86,8 +89,9 @@ def build(store, bundles: dict, sources: dict, chain: dict, *, mode, state_of, h
             continue
         key = bundles.get(unit)
         if key and store.bundle(key)["parents"] == parents and not store.integrity(key, hashes=hashes):
-            state, reasons = state_of(store.bundle(key)["recipe"], sources, chain)
-            if not mode.includes(state, stale_scope(reasons)):
+            state, _reasons = state_of(store.bundle(key)["recipe"], sources, chain)
+            # ``CODE`` belongs to no wardrobe: a change of it is shared.
+            if (requested and not set(targets) & set(requested)) or not mode.includes(state, "shared" if state == "stale" else "direct"):
                 result[unit] = key
                 continue
         with tempfile.TemporaryDirectory(prefix="ambition-art-wardrobe-") as temporary:

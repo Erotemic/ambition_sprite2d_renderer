@@ -1715,7 +1715,7 @@ def _part_first_rows(source, rendered_rows, clipped_frames, frame_padding, frame
     render_options = {} if density == 1 else {"scale": density}
 
     def padded(row, index, count):
-        canvas = Image.new("RGBA", size, (0, 0, 0, 0))
+        canvas = rigdoc.clear_canvas(size)
         rigdoc.composite_canvas(canvas, source.render_fn(row, index, count, **render_options), offset)
         return canvas
 

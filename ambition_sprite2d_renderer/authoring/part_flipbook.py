@@ -1046,16 +1046,33 @@ class _PartReductions:
     """Reuse reduced raster pixels during one flipbook recording."""
 
     _payload_limit = 2 * 1024 * 1024
+    _unchanging_limit = 1024
 
     def __init__(self, detail=1) -> None:
         self.detail = detail
         self._entries = OrderedDict()
+        #: The reductions of pictures that their painter never changes (``unchanging``).
+        self._unchanging = OrderedDict()
         self._payload_bytes = 0
         self.requests = 0
         self.hits = 0
 
     def raster(self, sprite, factor, reduce, resample, phase):
         self.requests += 1
+        if getattr(sprite, "unchanging", False):
+            # Known by its identity: no need to read its pixels.
+            key = (id(sprite), factor, resample, phase)
+            if key not in self._unchanging:
+                reduced = _reduce_part(sprite, factor, reduce, phase, min(factor, self.detail))
+                reduced[0].unchanging = True
+                # An ID is unique only while its image is alive.
+                self._unchanging[key] = (sprite, reduced)
+                if len(self._unchanging) > self._unchanging_limit:
+                    self._unchanging.popitem(last=False)
+            else:
+                self.hits += 1
+                self._unchanging.move_to_end(key)
+            return self._unchanging[key][1]
         pixels = sprite.tobytes()
         key = (sprite.mode, sprite.size, factor, resample, phase, hash(pixels))
         entry = self._entries.get(key)
@@ -1496,7 +1513,7 @@ def recorded_paint(paint: bool = True, rigid_runs: bool = False, *, reductions: 
         return originals["composite_canvas"](canvas, frame, dest) if paint else None
 
     def blank(size):
-        return Image.new("RGBA", (int(size[0]), int(size[1])), (0, 0, 0, 0))
+        return rigdoc.clear_canvas(size)
 
     def recording_downsample(frame, size, resample=None):
         ops = record.ops_for(frame)
@@ -2285,6 +2302,7 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     assert not unknown, f"part rows {unknown} are not rows of {target}"
     parts: List[PartRaster] = []
     part_index: Dict[tuple, List[int]] = {}
+    known_parts: Dict[tuple, tuple] = {}
     clips: Dict[str, Tuple[float, List[List[PartDraw]]]] = {}
     frame_opacity: Dict[str, List[float]] = {}
     observed_parents: Dict[str, set[Optional[str]]] = {}
@@ -2297,6 +2315,15 @@ def _build_rig_flipbook(target, rows, render, part_rows, feet, frame_size,
     reductions = _PartReductions(part_detail)
 
     def intern(name: str, image: Image.Image, pivot: Tuple[float, float], paint=None, family=frozenset()) -> int:
+        unchanging = (id(image), pivot, family) if getattr(image, "unchanging", False) else None
+        if unchanging in known_parts:
+            return known_parts[unchanging][1]
+        index = interned(name, image, pivot, paint, family)
+        if unchanging:
+            known_parts[unchanging] = image, index      # an ID is unique only while its image is alive
+        return index
+
+    def interned(name, image, pivot, paint, family) -> int:
         # Store a small digest, not a second copy of every raster. Equality
         # still checks bytes: a digest collision must never merge two parts.
         raw = image.tobytes()
@@ -3005,6 +3032,10 @@ def _replay_mismatch(flipbook: PartFlipbook, key: Tuple[str, int], frame: Image.
     return wrong > CONTINUOUS_REPLAY_PARITY or blob > CONTINUOUS_REPLAY_BLOB
 
 
+#: A withdrawal looks at this many failing frames, so a search for them ends there.
+FAILURES_READ = 6
+
+
 class _NearReplayChecks:
     """Reuse checks within one near-part search and its fixed paint references."""
 
@@ -3042,6 +3073,8 @@ class _NearReplayChecks:
                         self.answers.popitem(last=False)
             if mismatch:
                 failing.append(f"{row}:{index}")
+                if len(failing) == FAILURES_READ:
+                    break
             elif passed := _PASSED.get():
                 passed.add(flipbook, key)
         return failing
@@ -3397,7 +3430,7 @@ def _drawn_from_sources(flipbook: "PartFlipbook", source_of: Dict[int, tuple]) -
     used = sorted({d.part for _d, frames in clips.values() for draws in frames for d in draws})
     remap = {old: new for new, old in enumerate(used)}
     clips = {
-        row: (duration, [[_replace(d, part=remap[d.part]) for d in draws] for draws in frames])
+        row: (duration, [[d if remap[d.part] == d.part else _replace(d, part=remap[d.part]) for d in draws] for draws in frames])
         for row, (duration, frames) in clips.items()
     }
     return _replace(flipbook, parts=[parts[i] for i in used], clips=clips, rects=[], pages=[])
@@ -3892,7 +3925,7 @@ def _withdrawn_until_replayed(flipbook, rendered, chosen: dict, build, label: st
                 print(f"[part flipbook] {flipbook.target}: {label}: {len(chosen)} of {nominated} kept"
                       + (f"; replay withdrew {[flipbook.parts[p].name for p in withdrawn][:8]}" if withdrawn else ""), flush=True)
             return result
-        sample = [(row, int(index)) for row, index in (name.rsplit(":", 1) for name in failing[:6])]
+        sample = [(row, int(index)) for row, index in (name.rsplit(":", 1) for name in failing[:FAILURES_READ])]
         suspects = {d.part for row, index in sample for d in flipbook.clips[row][1][index]}
         suspects &= set(chosen)
         culprits = {part for part in suspects if check(build({part: chosen[part]}), sample)}

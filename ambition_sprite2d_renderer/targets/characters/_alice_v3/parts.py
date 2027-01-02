@@ -271,4 +271,5 @@ def picture(svg: str, reach: tuple, scale: float):
     if box[0] == 0 or box[1] == 0 or box[2] == math.ceil(w * scale) or box[3] == math.ceil(h * scale):
         raise ValueError(f"a part is larger than its reach {reach}")
     box = (box[0] - 1, box[1] - 1, box[2] + 1, box[3] + 1)
-    return im.crop(tuple(at - window[axis % 2] for axis, at in enumerate(box))), (-x * scale - box[0], -y * scale - box[1])
+    im = im.crop(tuple(at - window[axis % 2] for axis, at in enumerate(box))); im.unchanging = True         # all its users share it
+    return im, (-x * scale - box[0], -y * scale - box[1])

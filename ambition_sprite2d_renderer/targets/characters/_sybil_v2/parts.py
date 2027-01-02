@@ -6,7 +6,7 @@ from .._alice_v3.parts import _step
 from .._cast import cloth, rig
 from .._cast.figure import NAMES, Figure, turned
 from .._cast.rig import way
-from . import drawing as M
+from . import drawing as M, wardrobe as W
 
 #: Which side of a closed or open hand we see: (roll, hand), near then far.
 HAND = dict(front=((110, "left"), (250, "right")), quarter=((165, "left"), (235, "right")), side=((180, "left"), (330, "right")), back=((250, "right"), (110, "left")), rear=((200, "left"), (180, "right")))
@@ -22,6 +22,7 @@ class Placed(rig.Placed):
 def figure(look, view, pose=None):
     """Her parts, back to front, and where her joints are."""
     q = pose or rig.Pose(); v = Placed(look, view, q); f = Figure(look, v, HEAD_AT[view]); s = v.s; back, turned_view = view == "back", view in ("quarter", "side", "rear")
+    outfit = look.outfit; cut = outfit.cut if look.tunic else None; plain = cut in (None, "tunic"); coat = cut in W.LONG; suit = cut == "suit"
     trunk = lambda name, *draw: f.trunk(name, lambda p: [d(p) for d in draw]); hem = cloth.Hanging(v, v.waist, q.scarf * .4)
 
     def ink(track, outline, point, angle):
@@ -31,8 +32,9 @@ def figure(look, view, pose=None):
     def legs(which=(1, 0)):
         for i in which:
             J, (l1, l2), (g1, g2) = f.leg(i); n = NAMES[i]; thigh, shin = M.thigh(v, l1), M.shin(v, l2); o = -1 if turned_view or (i == 0) != back else 1
-            f.shoe(i, M.draw_shoe); ink(f"{n}_thigh_ink", thigh, J["hip"], g1 - 90); ink(f"{n}_shin_ink", shin, J["knee"], g2 - 90)
-            f.add(f"{n}_thigh", lambda p: p.shape(thigh, "sy_cloth", line=False), J["hip"], g1 - 90, "hang"); f.add(f"{n}_shin", lambda p: M.draw_shin(p, v, l2, o), J["knee"], g2 - 90, "hang")
+            f.shoe(i, W.draw_foot if suit else M.draw_shoe); ink(f"{n}_thigh_ink", thigh, J["hip"], g1 - 90); ink(f"{n}_shin_ink", shin, J["knee"], g2 - 90)
+            f.add(f"{n}_thigh", lambda p: p.shape(thigh, "sy_cloth", line=False), J["hip"], g1 - 90, "hang"); f.add(f"{n}_shin", lambda p: p.shape(shin, "sy_cloth", line=False) if suit else M.draw_shin(p, v, l2, o), J["knee"], g2 - 90, "hang")
+            if suit: f.add(f"{n}_stripe", lambda p: W.draw_stripe(p, l1, o), J["hip"], g1 - 90, "hang"); f.add(f"{n}_low_stripe", lambda p: W.draw_stripe(p, l2 - 8, o), J["knee"], g2 - 90, "hang")
 
     def hangs(i):
         """The sleeve is down at her side, so it goes on from her shoulder without a line."""
@@ -47,23 +49,35 @@ def figure(look, view, pose=None):
         if lined: sleeve_ink(i)
         ink(f"{n}_lower_ink", M.forearm(v, l2), J["elbow"], g)
         f.add(f"{n}_upper", lambda p: M.draw_upper(p, v, l1), J["shoulder"], u, "hang"); f.add(f"{n}_lower", lambda p: M.draw_forearm(p, v, l2, o), J["elbow"], g, "hang")
-        if look.tunic: f.add(f"{n}_cuff", lambda p: M.draw_cuff(p, v, l2), J["elbow"], g, "hang")
+        if look.tunic: f.add(f"{n}_cuff", lambda p: (M if plain else W).draw_cuff(p, v, l2), J["elbow"], g, "hang")
 
     def peplum():
-        if not look.tunic: return
-        def draw(p):
-            with cloth.bent(p, hem.bend(M.PEPLUM[view], hem.lining)): M.draw_peplum(p, v)
-        f.trunk("peplum", draw, v.waist, hem.swing)
-    mane = lambda: f.on_head("mane", lambda p: M.draw_mane(p, v), HEAD_AT[view], q.scarf * .12); chest = lambda: trunk("chest", lambda p: M.draw_chest(p, v), *[lambda p: M.draw_belt(p, v)] * look.tunic)
+        if not look.tunic or suit: return
+        if coat:
+            # From the front, its inside is behind her legs (``coat_back``), and its two fronts are over them.
+            if view in M.BEHIND: skirt("coat_back", W.coat_back(view, W.LONG[cut]), hem.lining, lambda p: W.draw_coat_back(p, v))
+            for i in (1, 0):
+                if view not in M.BEHIND and W.coat_panel(view, i, 400): skirt(f"{NAMES[i]}_coat", W.coat_panel(view, i, W.LONG[cut]), (hem.near, hem.far)[i], lambda p, i=i: W.draw_coat_panel(p, v, i))
+            return
+        skirt("peplum", M.PEPLUM[view], hem.lining, lambda p: (M.draw_peplum if plain else W.draw_short_skirt)(p, v))
+
+    def skirt(track, outline, edges, draw):
+        def go(p):
+            with cloth.bent(p, hem.bend(outline, edges)): draw(p)
+        f.trunk(track, go, v.waist, hem.swing, "wide")
+    mane = lambda: f.on_head("mane", lambda p: M.draw_mane(p, v), HEAD_AT[view], q.scarf * .12); chest = lambda: trunk("chest", lambda p: (M if plain else W).draw_chest(p, v), *([] if not look.tunic or suit else [lambda p: (M.draw_belt if plain else W.draw_waist)(p, v)]))
     def head():
-        for track, draw in (("head", M.draw_head), ("front_hair", M.draw_front_hair), ("near_ear", M.draw_near_ear)): f.head(track, lambda p: draw(p, v))
+        worn = lambda *names: [M.head_line(getattr(W, f"draw_{n}")) for n in names if getattr(outfit, n)]
+        for track, *draws in (("head", M.draw_head, *worn("moustache", "glasses")), ("front_hair", M.draw_front_hair, *worn("circlet")), ("near_ear", M.draw_near_ear)): f.head(track, lambda p: [d(p, v) for d in draws])
+        if outfit.hat: f.head("hat", lambda p: M.head_line(W.draw_hat)(p, v), "hair")
     if turned_view:
         if view != "rear": mane()
         if view == "quarter": f.head("back_rings", lambda p: M.draw_back_rings(p, v))
         arm(1)
+    if coat and view not in M.BEHIND: skirt("coat_back", W.coat_back(view, W.LONG[cut]), hem.lining, lambda p: W.draw_coat_back(p, v))
     trunk("hips_ink", lambda p: M.draw_hips(p, v, ink=True)); legs(); trunk("hips", lambda p: M.draw_hips(p, v)); peplum()
     if view == "front": mane()
-    trunk("neck", lambda p: M.draw_neck(p, v)); collar = lambda: look.tunic and trunk("collar", lambda p: M.draw_collar(p, v))
+    trunk("neck", lambda p: M.draw_neck(p, v)); collar = lambda: look.tunic and trunk("collar", lambda p: (M if plain else W).draw_collar(p, v))
     if turned_view:
         loose = look.tunic and hangs(0)
         if loose: sleeve_ink(0)
